@@ -49,6 +49,10 @@ The program is free and support is optional. [Support me on Kreosus](https://kre
 
 <a href="https://kreosus.com/bos7873228"><img src="docs/img/kreosus-qr.png" width="220" alt="QR code for the Kreosus support page"></a>
 
+From outside Turkey you can also use [Buy Me a Coffee](https://buymeacoffee.com/omerbaho):
+
+<a href="https://buymeacoffee.com/omerbaho"><img src="docs/img/buymeacoffee-qr.png" width="220" alt="QR code for the Buy Me a Coffee page"></a>
+
 ## Credits and license
 
 Adapted from [AnyController](https://github.com/wouhliss/AnyController) ([original readme](docs/ANYCONTROLLER.md)). PS5 vibration translation builds on the [octet](https://github.com/sub0x00001/octet) change and cemitoc's OmniPad CE work. Other sources are in [NOTICE](src/bluetooth/NOTICE.md).
