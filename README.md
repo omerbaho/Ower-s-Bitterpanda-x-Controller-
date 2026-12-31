@@ -42,7 +42,9 @@ Desteklenmeyen: Xbox 360 kablosuz alıcısı, Xbox One kablosuz adaptörü, USB'
 
 ## Ne denendi?
 
-Gerçek PS5'te (yazılım 14.42) Xbox ve PS4 kolunda Bluetooth titreşimi çalıştı. panel27'de Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Kolların ve özelliklerin çoğu gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
+**Gerçek PS5'te (yazılım 14.42) çalışıyor: Xbox, Nintendo Switch ve PlayStation 4 kolları.**
+
+Xbox ve PS4 kolunda Bluetooth titreşimi de doğrulandı. Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Diğer kollar ve özelliklerin çoğu gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
 
 ## Derleme
 

@@ -40,7 +40,9 @@ Not supported: Xbox 360 wireless receiver, Xbox One wireless adapter, Joy-Con ov
 
 ## What has been tested
 
-On a real PS5 (firmware 14.42), Bluetooth vibration worked with Xbox and PS4 pads. panel27 shows a battery percentage for Xbox pads; its accuracy is not yet checked. Most controllers and features have not been tried on real hardware. Please open an issue if something fails.
+**Working on a real PS5 (firmware 14.42): Xbox, Nintendo Switch and PlayStation 4 controllers.**
+
+Bluetooth vibration is also confirmed for Xbox and PS4 pads. Xbox pads show a battery percentage; its accuracy is not yet checked. Other controllers and most features have not been tried on real hardware. Please open an issue if something fails.
 
 ## Building
 
