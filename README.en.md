@@ -43,6 +43,12 @@ export PS5_PAYLOAD_SDK=/path/to/sdk
 make
 ```
 
+## Support
+
+The program is free and support is optional. [Support me on Kreosus](https://kreosus.com/bos7873228) or scan the QR code with your phone.
+
+<a href="https://kreosus.com/bos7873228"><img src="docs/img/kreosus-qr.png" width="220" alt="QR code for the Kreosus support page"></a>
+
 ## Credits and license
 
 Adapted from [AnyController](https://github.com/wouhliss/AnyController) ([original readme](docs/ANYCONTROLLER.md)). PS5 vibration translation builds on the [octet](https://github.com/sub0x00001/octet) change and cemitoc's OmniPad CE work. Other sources are in [NOTICE](src/bluetooth/NOTICE.md).

@@ -43,6 +43,12 @@ export PS5_PAYLOAD_SDK=/path/to/sdk
 make
 ```
 
+## Destek ol
+
+Program ücretsizdir, destek tamamen isteğe bağlıdır. [Kreosus sayfamdan destek olabilirsin](https://kreosus.com/bos7873228) ya da QR kodunu telefonunla okut.
+
+<a href="https://kreosus.com/bos7873228"><img src="docs/img/kreosus-qr.png" width="220" alt="Kreosus destek sayfası QR kodu"></a>
+
 ## Teşekkür ve lisans
 
 [AnyController](https://github.com/wouhliss/AnyController) projesinden uyarlanmıştır ([özgün belgesi](docs/ANYCONTROLLER.md)). PS5 titreşim çevirisi [octet](https://github.com/sub0x00001/octet) değişikliğine ve cemitoc'un OmniPad CE çalışmasına dayanır. Diğer kaynaklar [NOTICE](src/bluetooth/NOTICE.md) dosyasındadır.
