@@ -40,6 +40,14 @@ Desteklenmeyen: Xbox 360 kablosuz alıcısı, Xbox One kablosuz adaptörü, USB'
 
 <img src="docs/img/tus-ayarlama.png" width="300" alt="Tuş atama menüsü">
 
+## Son sürümden görüntüler
+
+**[Kol kol bağlanma adımları (görselli)](docs/BAGLANMA.md)**
+
+<img src="docs/img/panel27-tr.png" alt="panel27">
+
+*Son sürümün arayüzü; bilgisayarda taklit bir Xbox koluyla alındı, pil değeri örnektir.*
+
 ## Ne denendi?
 
 **Gerçek PS5'te (yazılım 14.42) çalışıyor: Xbox, Nintendo Switch ve PlayStation 4 kolları.**

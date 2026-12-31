@@ -38,6 +38,14 @@ Not supported: Xbox 360 wireless receiver, Xbox One wireless adapter, Joy-Con ov
 - Per-controller button remapping
 - Battery level in the panel and in PS5 notifications (only for pads that report it)
 
+## Screenshots of the latest version
+
+**[Connection steps for each controller, with pictures](docs/CONNECT.md)**
+
+<img src="docs/img/panel27-en.png" alt="panel27">
+
+*The latest panel, captured on a computer with a simulated Xbox pad; the battery value is a sample.*
+
 ## What has been tested
 
 **Working on a real PS5 (firmware 14.42): Xbox, Nintendo Switch and PlayStation 4 controllers.**
