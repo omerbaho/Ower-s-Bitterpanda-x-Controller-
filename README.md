@@ -42,9 +42,15 @@ Hepsi panelden açılır, başlangıçta kapalıdır.
 - **Direksiyon (USB):** Logitech, Thrustmaster, Fanatec, Moza, Hori ve başka markalar. Bu programa bağlı bir kolla birlikte çalışır: gaza basınca sürüşe geçer, sol çubukla yürüyünce yayaya döner. [Model listesi](docs/DIREKSIYON.md).
 - **GTA VI:** 1:1 fare ve araca binince değişen tuşlar. Oyunun belleğine yazar. Yalnızca tek kişilik oyunda kullan, çevrimiçi oyunda hesabın yasaklanabilir.
 
-<img src="docs/img/panel33-tr.png" alt="Bluetooth klavye kodu, klavye ve fare listesi, direksiyon ayarları">
+<p>
+<img src="docs/img/panel33/klavye-tr.png" width="32%" alt="Klavye ve fare">
+<img src="docs/img/panel33/tuslar-tr.png" width="32%" alt="Oyuna göre tuşlar">
+<img src="docs/img/panel33/direksiyon-tr.png" width="32%" alt="Direksiyon">
+</p>
 
-*Gerçek arayüz; bağlı cihazlar ve değerler örnektir.*
+<img src="docs/img/panel33/pc-tr.png" width="640" alt="Bilgisayardaki sayfa">
+
+*Gerçek arayüz; bağlı cihazlar ve değerler örnektir.* **[Bütün ekran görüntüleri](docs/GORUNTULER.md)**
 
 ## Özellikler
 
@@ -58,9 +64,13 @@ Hepsi panelden açılır, başlangıçta kapalıdır.
 
 **[Kol kol bağlanma adımları (görselli)](docs/BAGLANMA.md)**
 
-<img src="docs/img/panel27-tr.png" alt="panel27">
+<p>
+<img src="docs/img/panel33/arama-tr.png" width="32%" alt="Bluetooth ile bağlanma">
+<img src="docs/img/panel33/kol-tr.png" width="32%" alt="Kol bağlandı">
+<img src="docs/img/panel33/kod-tr.png" width="32%" alt="Bluetooth klavye kodu">
+</p>
 
-*Bilgisayarda taklit bir Xbox koluyla alındı, pil değeri örnektir.*
+*panel33, bilgisayarda taklit cihazlarla alındı. Pil değeri ve kod örnektir.*
 
 ## Ne denendi?
 

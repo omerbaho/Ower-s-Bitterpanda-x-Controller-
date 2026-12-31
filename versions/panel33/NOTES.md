@@ -8,6 +8,14 @@
 
 Klavye, fare ve direksiyonun temeli coru182'nin [PS5 Control Hub](https://github.com/coru182/PS5-Control-Hub) projesidir.
 
+<p>
+<img src="https://raw.githubusercontent.com/omerbaho/Ower-s-Bitterpanda-x-Controller-/main/docs/img/panel33/kod-tr.png" width="32%" alt="Bluetooth klavye kodu">
+<img src="https://raw.githubusercontent.com/omerbaho/Ower-s-Bitterpanda-x-Controller-/main/docs/img/panel33/klavye-tr.png" width="32%" alt="Klavye ve fare">
+<img src="https://raw.githubusercontent.com/omerbaho/Ower-s-Bitterpanda-x-Controller-/main/docs/img/panel33/direksiyon-tr.png" width="32%" alt="Direksiyon">
+</p>
+
+[Bütün ekran görüntüleri](https://github.com/omerbaho/Ower-s-Bitterpanda-x-Controller-/blob/main/docs/GORUNTULER.md) / [All screenshots](https://github.com/omerbaho/Ower-s-Bitterpanda-x-Controller-/blob/main/docs/SCREENSHOTS.md)
+
 ---
 
 **English**

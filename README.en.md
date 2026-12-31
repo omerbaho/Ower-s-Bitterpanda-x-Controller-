@@ -42,9 +42,15 @@ All of these are off until you switch them on in the panel.
 - **Racing wheels (USB):** Logitech, Thrustmaster, Fanatec, Moza, Hori and others. A wheel plays along with a controller connected through this program: pressing the gas starts driving, walking with the left stick ends it. [List of models](docs/WHEELS.md).
 - **GTA VI:** a 1:1 mouse, and keys that change by themselves in vehicles. It writes to the game's memory. Use it in single player only; online it can get your account banned.
 
-<img src="docs/img/panel33-en.png" alt="Code for a Bluetooth keyboard, list with keyboard and mouse, wheel settings">
+<p>
+<img src="docs/img/panel33/klavye-en.png" width="32%" alt="Keyboard and mouse">
+<img src="docs/img/panel33/tuslar-en.png" width="32%" alt="Keys for each game">
+<img src="docs/img/panel33/direksiyon-en.png" width="32%" alt="Racing wheel">
+</p>
 
-*The real panel; the connected devices and values are samples.*
+<img src="docs/img/panel33/pc-en.png" width="640" alt="The page on the computer">
+
+*The real panel; the connected devices and values are samples.* **[All screenshots](docs/SCREENSHOTS.md)**
 
 ## Features
 
@@ -56,9 +62,13 @@ All of these are off until you switch them on in the panel.
 
 **[Connection steps for each controller, with pictures](docs/CONNECT.md)**
 
-<img src="docs/img/panel27-en.png" alt="panel27">
+<p>
+<img src="docs/img/panel33/arama-en.png" width="32%" alt="Connecting over Bluetooth">
+<img src="docs/img/panel33/kol-en.png" width="32%" alt="Controller connected">
+<img src="docs/img/panel33/kod-en.png" width="32%" alt="Code for a Bluetooth keyboard">
+</p>
 
-*Captured on a computer with a simulated Xbox pad; the battery value is a sample.*
+*panel33, captured on a computer with simulated devices. The battery value and the code are samples.*
 
 ## What has been tested
 
