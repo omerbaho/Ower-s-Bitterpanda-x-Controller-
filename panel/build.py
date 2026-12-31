@@ -16,7 +16,7 @@ def fonts(page):
     print('not in font:',[chr(c) for c in left if c>31]); return css
 def array(name,z): return f'static const unsigned char {name}[] = {{\n'+''.join('    '+','.join(str(b) for b in z[i:i+24])+',\n' for i in range(0,len(z),24))+'};\n'
 h='/* Made from the pages, cats.py and icon0.png by panel/build.py: the pages, gzipped,\n * and the tile\'s icon. The pages embed a part of the Overpass typeface, SIL Open\n * Font License 1.1. */\n'
-for f,name,names in(('page.html','web_page',None),('start.html','web_start',('look','sleep'))):
+for f,name,names in(('page.html','web_page',None),('start.html','web_start',('look','sleep')),('play.html','web_play',('look','paw'))):
     page=open(here+'/'+f,encoding='utf8').read()
     page=page.replace('<!--CATS-->',cats.symbols()).replace('<!--CATS2-->',cats.symbols(names))
     page=page.replace('/*FONT*/',fonts(page))

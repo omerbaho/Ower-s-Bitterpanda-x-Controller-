@@ -75,6 +75,7 @@
 #define T_INTR_AFTER     500    /* interrupt channel after control */
 #define T_CONN_TIMEOUT 20000    /* paging a pad */
 #define T_SETUP_TIMEOUT 15000   /* connection to ready */
+#define T_CODE          45000   /* AnyController: for a person to type a pairing code */
 #define T_YIELD         45000   /* events left to the system after a call that is not ours: longer than two
                                  * of a DualSense's attempts, some 20 s apart, so its next one reaches the system */
 #define T_LEAVING        5000   /* ... and while the PS5 disconnects one of its controllers */
@@ -186,6 +187,7 @@
 #define T_LE_OFF_MORE    3000   /* ... nor until it has been quiet for this long */
 #define T_LE_OFF_MAX    15000   /* ... but for this long at most: its owner may be pressing its buttons */
 #define T_LE_OFF_DONE    1500   /* the same for one that did switch off: a button brings it back at once */
+#define T_AWAY_KBM     1800000  /* AnyController: keyboards and mice sleep when nobody touches them */
 #define T_AWAY_LE_SLOW 600000   /* a Switch 2 pad is waited for this long, after T_AWAY_LE with little air time */
 #define T_OWN_LATE      10000   /* the end of a link of ours, already given up on, may still come */
 #define T_PROBE_WAIT    2000    /* between probes */
@@ -228,6 +230,7 @@ typedef struct {
     uint16_t ediv;
     uint8_t rand[8], irk[16], has_irk;
     int seen;                   /* AnyController: connected since this run began; not stored */
+    uint8_t kbm;                /* AnyController: a keyboard or mouse */
 } db_rec;
 
 /* Key types of the store that are none of Bluetooth's: a DualShock 3, which has
@@ -258,6 +261,7 @@ typedef struct {
 
     int smp;                        /* SMP_* */
     int sc;                         /* LE Secure Connections */
+    uint32_t code;                  /* AnyController: typed on a keyboard, 0: none */
     uint8_t preq[7], pres[7];       /* the pairing commands, as sent */
     uint8_t na[16], nb[16], cb[16];
     uint8_t pkb[64];                /* the pad's public key, as sent */
@@ -382,6 +386,16 @@ typedef struct {
     unsigned char seen_id[4];       /* the report ids it has sent, for the log */
     int seen_n[4];
     int pin_zero;                   /* "0000" was its PIN (legacy pairing) */
+    int kbm;                        /* AnyController: a keyboard or mouse, by its class or its descriptor */
+#define KBM_MAYBE 2                 /* ... it did not say what it is */
+    int no_keys;                    /* ... a mouse alone: it cannot type a code */
+    long code_until;                /* a code is on the screen, to be typed until then */
+    struct {                        /* what it holds is asked, see kbm_ask() */
+        long t;
+        int waiting, turn, silent;
+        int trust, doubts, off;     /* its answers fit what it reported; they do not; it is not asked */
+        int fixed;                  /* reports that had been lost, as its answers showed */
+    } ask;
 } link_t;
 
 struct host {
@@ -504,6 +518,9 @@ struct host {
     int le_off_next;
     struct { unsigned char addr[6]; uint8_t used, n; } ns2_tries[HOST_MAX_PADS];    /* see ns2.c */
     link_t *asked;              /* the link a "still there?" question is about */
+    int kbm_on;                 /* keyboards and mice are let in */
+    unsigned char code_addr[6]; /* a keyboard that wants to be paired with a code */
+    int code_wanted;
 };
 
 
@@ -521,6 +538,13 @@ void link_ready(host_t *h, link_t *l);
 void link_input(host_t *h, link_t *l, const unsigned char *rep, int len);
 int  l2_send(host_t *h, link_t *l, unsigned cid, const unsigned char *d, int len);
 void init_tick(host_t *h, link_t *l, long now);
+int  code_mode(const host_t *h, const link_t *l);       /* pair it with a code on the screen */
+void code_failed(host_t *h, link_t *l);                 /* the other way next time */
+void code_show(host_t *h, link_t *l, const char *code);
+void kbm_ask(host_t *h, link_t *l, long now);
+void kbm_answer(host_t *h, link_t *l, const uint8_t *rep, int len);     /* len 0: it will not say */
+int  le_kbm_ask(host_t *h, link_t *l, int rid);
+int  read_descriptor(host_t *h, link_t *l, const uint8_t *desc, int len);
 
 db_rec *db_find(host_t *h, const unsigned char *addr);
 db_rec *db_put(host_t *h, const unsigned char *addr);

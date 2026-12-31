@@ -11,11 +11,12 @@
 
 #include "../anycontroller.h"
 #include "../controller.h"
+#include "../../src/hub/kbm_wheel.h"
 #include <stdint.h>
 
 #define USB_MAX_DEVICES     MAX_CONTROLLERS
 #define USB_MAX_ENDPOINT    15
-#define USB_REPORT_DESC_MAX 1024
+#define USB_REPORT_DESC_MAX 2048     /* those of wheels with force feedback are long */
 
 typedef struct {
     int       ctrl_fd;      /* /dev/usb/B.A.0 — held to keep the interface claimed */
@@ -25,6 +26,10 @@ typedef struct {
     uint16_t  product_id;
     char      name[16];     /* "B.A" */
     bool      active;
+    KbmWheelId wheel;       /* mode 0: not a racing wheel */
+    uint16_t  bcd;          /* its version, and what it calls itself: wheels only */
+    char      product[40];
+    bool      give_back;    /* when closed, the PS5 is to find it anew */
     int       report_desc_len;                  /* HID gamepads only */
     uint8_t   report_desc[USB_REPORT_DESC_MAX];
 } UsbDevice;
@@ -52,7 +57,40 @@ int usb_set_feature(int fd, int id, const uint8_t *buf, int len);
 /* Start-up commands to the bulk endpoint of a pad's second interface. */
 int usb_vendor_commands(int fd, const uint8_t *const *cmd, const int *len, int n);
 
+/* A request of the maker's own to the device, for wheels that change their mode.
+ * Returns the bytes read or written, -1 on error. */
+int usb_vendor_request(int fd, bool in, int request, int value, uint8_t *data, int len);
+
 int usb_set_report(int fd, int id, const uint8_t *buf, int len);
+
+/* Have the PS5 find the device again for itself once it is closed. */
+void usb_give_back(int fd);
+
+/* Look again at the devices nothing was found for: a setting changed. */
+void usb_rescan(void);
+
+/* ---- keyboards and mice, read in their boot protocol ---- */
+
+#define USB_KBM_MAX 4
+
+typedef struct {
+    bool      active;
+    char      name[16];
+    uint16_t  vendor_id, product_id;
+    int       ctrl_fd;
+    int       kb_fd, mouse_fd;          /* -1: it has none */
+    int       kb_iface, mouse_iface;
+    int       taken_again;              /* how often the PS5 had it back */
+    int       protocol_tries[2];        /* keyboard, mouse; -1: known to be right */
+} UsbKbm;
+
+/* Take one that is not held yet from the PS5. Its place 0..USB_KBM_MAX-1, or -1. */
+int  usb_kbm_open(void);
+UsbKbm *usb_kbm(int i);
+/* The PS5's driver sometimes attaches again, or has changed the protocol: put
+ * right, often at first and then now and then. False: it will not let go. */
+bool usb_kbm_keep(int i);
+void usb_kbm_close(int i, bool give_back);
 
 /* Close a controller opened by usb_open_next_controller (by its fd). */
 void usb_close_device(int fd);

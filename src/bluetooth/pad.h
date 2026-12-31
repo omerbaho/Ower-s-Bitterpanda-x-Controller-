@@ -63,6 +63,7 @@ typedef struct {
     const char *profile;
     unsigned char addr[6];
     int rumbles;                    /* it has motors that can be driven */
+    int kbm;                        /* AnyController: no pad, KBM_HID_* */
 } pad_info;
 
 static inline void pad_state_reset(pad_state *s)

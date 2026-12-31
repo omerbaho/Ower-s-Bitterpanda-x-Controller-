@@ -6,6 +6,10 @@
 #include "../../include/transport/bluetooth.h"
 #include "../../include/controller.h"
 #include "../../include/controllers/usb_hid.h"
+#include "../../include/controllers/wheel.h"
+#include "../../include/inputs.h"
+#include "../hub/hid_boot.h"
+#include "../bluetooth/log.h"
 #include "../bluetooth/util.h"
 
 #include <stdio.h>
@@ -196,6 +200,67 @@ static const ControllerDriver *match_driver(int cfd, uint16_t vid, uint16_t pid,
     return NULL;
 }
 
+/* ---- racing wheels ------------------------------------------------------- */
+
+#define WHEEL_TRIES 5          /* some change twice */
+
+/* How often a wheel was told to change to its own mode and did not. */
+static int wheel_tries;
+
+static void product_name(int cfd, char out[40])
+{
+    struct usb_device_info di;
+
+    memset(&di, 0, sizeof(di));
+    if (ioctl(cfd, USB_GET_DEVICEINFO, &di) != 0) di.udi_product[0] = 0;
+    di.udi_product[sizeof(di.udi_product) - 1] = 0;
+    snprintf(out, 40, "%s", di.udi_product);
+}
+
+/* Whether it is a racing wheel, and where its reports come from. m: the interface
+ * found for other drivers already, replaced by the wheel's. */
+static bool find_wheel(int cfd, const struct usb_device_descriptor *dd, const char *product, KbmWheelId *id,
+                       Match *m, uint8_t *desc, int *desc_len)
+{
+    static uint8_t cfg[1024];
+    static WheelHid hid;
+    uint16_t vid = UGETW(dd->idVendor), pid = UGETW(dd->idProduct), bcd = UGETW(dd->bcdDevice);
+    bool xbox = m->type == CTRL_TYPE_XBOX_360;
+    struct usb_gen_descriptor gd;
+    KbmPadLayout l;
+    Match at;
+
+    memset(&gd, 0, sizeof(gd));
+    gd.ugd_data = cfg;
+    gd.ugd_maxlen = sizeof(cfg);
+    if (ioctl(cfd, USB_GET_FULL_DESC, &gd) != 0) return false;
+    int len = gd.ugd_actlen < sizeof(cfg) ? gd.ugd_actlen : (int)sizeof(cfg);
+
+    if (wheel_identify(vid, pid, bcd, product, xbox, NULL, 0, id) && id->mode < WHEEL_HID) {     /* the hub's */
+        if (id->mode == KBM_WHEEL_XINPUT) return xbox;
+        if (!kbm_wheel_find_iface(cfg, (size_t)len, &l)) return false;
+        memset(m, 0, sizeof(*m));
+        m->type = CTRL_TYPE_GENERIC_HID;
+        m->iface_index = m->iface_number = l.iface;
+        m->ep_in = l.ep_in & 0x0F;
+        m->ep_out = l.ep_out > 0 ? l.ep_out & 0x0F : 0;
+        return true;
+    }
+    if (id->mode && m->type == CTRL_TYPE_XBOX_ONE)
+        return wheel_changes(id->mode);         /* in Xbox mode, to be changed */
+
+    /* The first interface that has something to steer with. */
+    for (int after = -1; match_interface(cfg, len, after, &at); after = at.iface_index) {
+        if (at.type != CTRL_TYPE_GENERIC_HID) continue;
+        *desc_len = read_report_desc(cfd, &at, desc);
+        if (!wheel_identify(vid, pid, bcd, product, xbox, desc, *desc_len, id)) continue;
+        if (id->mode == WHEEL_HID && !wheel_hid_setup(&hid, vid, pid, product, desc, *desc_len)) continue;
+        *m = at;
+        return true;
+    }
+    return false;
+}
+
 static int open_endpoint(const char *name, int ep, int flags)
 {
     char path[64];
@@ -304,7 +369,31 @@ static int try_open(const char *name, Controller *ctrl)
     bool by_interface = !drv;
     if (by_interface)
         drv = match_driver(cfd, vid, pid, &m, desc, &desc_len);
+    KbmWheelId wheel;
+    char product[40] = "";
+    memset(&wheel, 0, sizeof(wheel));
+    if (by_interface && inputs_wheel_on()) {
+        static uint8_t wheel_desc[USB_REPORT_DESC_MAX];
+        Match at = m;
+        int n = 0;
+        product_name(cfd, product);
+        if (find_wheel(cfd, &dd, product, &wheel, &at, wheel_desc, &n)) {
+            bool changes = wheel_changes(wheel.mode);
+            if (!changes)
+                wheel_tries = 0;
+            if (!changes || wheel_tries < WHEEL_TRIES) {
+                drv = wheel_get_driver();
+                wheel_tries += changes;
+                m = at;
+                memcpy(desc, wheel_desc, sizeof(desc));
+                desc_len = n;
+            }
+        }
+        if (drv != wheel_get_driver())
+            memset(&wheel, 0, sizeof(wheel));
+    }
     if (!drv) {
+        log_line("usb %s: %04x:%04x is not a controller for us", name, vid, pid);
         reject(name);
         close(cfd);
         return -1;
@@ -369,6 +458,10 @@ static int try_open(const char *name, Controller *ctrl)
     slot->vendor_id  = vid;
     slot->product_id = pid;
     slot->report_desc_len = desc_len;
+    slot->wheel      = wheel;
+    slot->bcd        = UGETW(dd.bcdDevice);
+    snprintf(slot->product, sizeof(slot->product), "%s", product);
+    slot->give_back  = false;
     memcpy(slot->report_desc, desc, sizeof(desc));
     snprintf(slot->name, NAME_LEN, "%s", name);
     slot->active     = true;
@@ -443,6 +536,24 @@ int usb_write_report(int fd, const uint8_t *buf, int len)
     int n = write(dev->out_fd, buf, len);
     if (n < 0) return -1;
     return n;
+}
+
+int usb_vendor_request(int fd, bool in, int request, int value, uint8_t *data, int len)
+{
+    UsbDevice *dev = find_by_in_fd(fd);
+    struct usb_ctl_request rq;
+
+    if (!dev) return -1;
+    memset(&rq, 0, sizeof(rq));
+    rq.ucr_data = data;
+    rq.ucr_flags = in ? SHORT_READ_OK : 0;
+    rq.ucr_request.bmRequestType = in ? UT_READ_VENDOR_INTERFACE : UT_WRITE_VENDOR_INTERFACE;
+    rq.ucr_request.bRequest = (uint8_t)request;
+    USETW(rq.ucr_request.wValue, value);
+    USETW(rq.ucr_request.wIndex, 0);
+    USETW(rq.ucr_request.wLength, len);
+    if (ioctl(dev->ctrl_fd, USB_DO_REQUEST, &rq) != 0) return -1;
+    return in ? rq.ucr_actlen : len;
 }
 
 int usb_set_report(int fd, int id, const uint8_t *buf, int len)
@@ -533,10 +644,25 @@ int usb_vendor_commands(int fd, const uint8_t *const *cmd, const int *len, int n
     return sent == n ? 0 : -1;
 }
 
+/* As if it was unplugged and plugged in: the PS5's own driver takes it. */
+static void hand_over(int cfd, const char *name)
+{
+    int none = 0;
+    int rc = ioctl(cfd, USB_DEVICEENUMERATE, &none);
+    klog_printf("[AnyController] usb %s: given back to the PS5, rc=%d\n", name, rc);
+}
+
+void usb_give_back(int fd)
+{
+    UsbDevice *dev = find_by_in_fd(fd);
+    if (dev) dev->give_back = true;
+}
+
 static void close_device(UsbDevice *dev)
 {
     close(dev->in_fd);
     if (dev->out_fd >= 0) close(dev->out_fd);
+    if (dev->give_back) hand_over(dev->ctrl_fd, dev->name);
     close(dev->ctrl_fd);
     dev->active = false;
 }
@@ -552,4 +678,202 @@ void usb_shutdown(void)
     for (int i = 0; i < USB_MAX_DEVICES; i++)
         if (usb_devices[i].active)
             close_device(&usb_devices[i]);
+}
+
+/* ---- keyboards and mice --------------------------------------------------- */
+
+static UsbKbm kbms[USB_KBM_MAX];
+static char   not_kbm[REJECT_MAX][NAME_LEN];    /* as `rejected`, for these */
+static int    not_kbm_count;
+
+void usb_rescan(void)
+{
+    rejected_count = 0;
+    not_kbm_count = 0;
+    wheel_tries = 0;
+}
+
+UsbKbm *usb_kbm(int i)
+{
+    return i >= 0 && i < USB_KBM_MAX && kbms[i].active ? &kbms[i] : NULL;
+}
+
+/* SET_PROTOCOL: reports as the BIOS reads them, the same from every maker. */
+static bool boot_protocol(int cfd, int iface)
+{
+    struct usb_ctl_request rq;
+
+    memset(&rq, 0, sizeof(rq));
+    rq.ucr_request.bmRequestType = UT_WRITE_CLASS_INTERFACE;
+    rq.ucr_request.bRequest = 0x0B;
+    USETW(rq.ucr_request.wValue, 0);
+    USETW(rq.ucr_request.wIndex, iface);
+    USETW(rq.ucr_request.wLength, 0);
+    return ioctl(cfd, USB_DO_REQUEST, &rq) == 0;
+}
+
+static void take_interface(int cfd, int iface)
+{
+    int i = iface;
+
+    ioctl(cfd, USB_IFACE_DRIVER_DETACH, &i);
+    i = iface;
+    ioctl(cfd, USB_CLAIM_INTERFACE, &i);
+    if (!boot_protocol(cfd, iface))
+        klog_printf("[AnyController] usb: boot protocol refused, errno=%d\n", errno);
+}
+
+/* 1: opened in slot k. 0: not now. -1: not a keyboard or mouse, or not for us. */
+static int try_kbm(const char *name, int k)
+{
+    static uint8_t cfg[1024], desc[USB_REPORT_DESC_MAX];
+    struct usb_device_descriptor dd;
+    struct usb_gen_descriptor gd;
+    HidBootLayout l;
+    KbmWheelId wheel;
+    Match m;
+    char path[64];
+    int desc_len = 0;
+
+    snprintf(path, sizeof(path), "/dev/usb/%s.0", name);
+    int cfd = open(path, O_RDWR);
+    if (cfd < 0) return 0;
+    memset(&dd, 0, sizeof(dd));
+    memset(&gd, 0, sizeof(gd));
+    memset(&m, 0, sizeof(m));
+    gd.ugd_data = cfg;
+    gd.ugd_maxlen = sizeof(cfg);
+    if (ioctl(cfd, USB_GET_DEVICE_DESC, &dd) != 0 || ioctl(cfd, USB_GET_FULL_DESC, &gd) != 0) {
+        close(cfd);
+        return 0;
+    }
+    uint16_t vid = UGETW(dd.idVendor), pid = UGETW(dd.idProduct);
+    int len = gd.ugd_actlen < sizeof(cfg) ? gd.ugd_actlen : (int)sizeof(cfg);
+    /* A gamepad's receiver may have a keyboard beside it: that stays a gamepad. */
+    if (vid == VID_SONY || !hid_boot_find(cfg, (size_t)len, &l) || controller_driver_find(vid, pid) ||
+        match_driver(cfd, vid, pid, &m, desc, &desc_len) ||
+        wheel_identify(vid, pid, UGETW(dd.bcdDevice), "", false, NULL, 0, &wheel)) {
+        close(cfd);
+        return -1;
+    }
+
+    UsbKbm *u = &kbms[k];
+    memset(u, 0, sizeof(*u));
+    u->ctrl_fd = cfd;
+    u->kb_fd = u->mouse_fd = -1;
+    u->kb_iface = l.keyboard_iface;
+    u->mouse_iface = l.mouse_iface;
+    u->vendor_id = vid;
+    u->product_id = pid;
+    snprintf(u->name, sizeof(u->name), "%s", name);
+    int one = 1;
+    if (l.keyboard_ep >= 0) {
+        take_interface(cfd, l.keyboard_iface);
+        u->kb_fd = open_endpoint(name, l.keyboard_ep & 0x0F, O_RDONLY);
+        if (u->kb_fd >= 0) ioctl(u->kb_fd, USB_SET_RX_SHORT_XFER, &one);
+    }
+    if (l.mouse_ep >= 0) {
+        take_interface(cfd, l.mouse_iface);
+        u->mouse_fd = open_endpoint(name, l.mouse_ep & 0x0F, O_RDONLY);
+        if (u->mouse_fd >= 0) ioctl(u->mouse_fd, USB_SET_RX_SHORT_XFER, &one);
+    }
+    if (u->kb_fd < 0 && u->mouse_fd < 0) {
+        klog_printf("[AnyController] usb %s: keyboard/mouse not readable, errno=%d\n", name, errno);
+        hand_over(cfd, name);
+        close(cfd);
+        return -1;
+    }
+    u->active = true;
+    klog_printf("[AnyController] usb %s: %04x:%04x keyboard ep%d mouse ep%d\n", name, vid, pid,
+                l.keyboard_ep, l.mouse_ep);
+    return 1;
+}
+
+int usb_kbm_open(void)
+{
+    char prev[REJECT_MAX][NAME_LEN];
+    int prev_count = not_kbm_count, k = 0, got = -1;
+    struct dirent *e;
+    DIR *d;
+
+    while (k < USB_KBM_MAX && kbms[k].active) k++;
+    if (k == USB_KBM_MAX || !(d = opendir("/dev"))) return -1;
+    memcpy(prev, not_kbm, sizeof(prev));
+    not_kbm_count = 0;
+    while ((e = readdir(d))) {
+        if (strncmp(e->d_name, "ugen", 4) != 0) continue;
+        const char *name = e->d_name + 4;
+        bool skip = is_held(name), no = false;
+        for (int i = 0; i < USB_KBM_MAX; i++)
+            skip |= kbms[i].active && strcmp(kbms[i].name, name) == 0;
+        for (int i = 0; i < prev_count; i++)
+            no |= strcmp(prev[i], name) == 0;
+        if (skip) continue;
+        if (!no && got < 0) {
+            int r = try_kbm(name, k);
+            if (r > 0) got = k;
+            no = r < 0;
+        }
+        if (no && not_kbm_count < REJECT_MAX)
+            snprintf(not_kbm[not_kbm_count++], NAME_LEN, "%s", name);
+    }
+    closedir(d);
+    return got;
+}
+
+/* GET_PROTOCOL: 0 boot, 1 report, -1 it does not say. */
+static int protocol(int cfd, int iface)
+{
+    struct usb_ctl_request rq;
+    uint8_t v = 0xFF;
+
+    memset(&rq, 0, sizeof(rq));
+    rq.ucr_data = &v;
+    rq.ucr_request.bmRequestType = UT_READ_CLASS_INTERFACE;
+    rq.ucr_request.bRequest = 0x03;
+    USETW(rq.ucr_request.wValue, 0);
+    USETW(rq.ucr_request.wIndex, iface);
+    USETW(rq.ucr_request.wLength, 1);
+    if (ioctl(cfd, USB_DO_REQUEST, &rq) != 0) return -1;
+    return v;
+}
+
+#define TAKE_AGAIN_MAX 20
+#define PROTOCOL_TRIES 5
+
+bool usb_kbm_keep(int i)
+{
+    UsbKbm *u = usb_kbm(i);
+
+    for (int k = 0; u && k < 2; k++) {
+        int iface = k ? u->mouse_iface : u->kb_iface, q = iface;
+        if (iface < 0) continue;
+        if (ioctl(u->ctrl_fd, USB_IFACE_DRIVER_ACTIVE, &q) == 0) {
+            if (u->taken_again >= TAKE_AGAIN_MAX) return false;
+            u->taken_again++;
+            klog_printf("[AnyController] usb %s: the PS5 had interface %d back\n", u->name, iface);
+            take_interface(u->ctrl_fd, iface);
+            u->protocol_tries[k] = 0;
+        }
+        if (u->protocol_tries[k] < 0 || u->protocol_tries[k] >= PROTOCOL_TRIES) continue;
+        if (protocol(u->ctrl_fd, iface) == 1) {
+            u->protocol_tries[k]++;
+            boot_protocol(u->ctrl_fd, iface);
+        } else {
+            u->protocol_tries[k] = -1;
+        }
+    }
+    return true;
+}
+
+void usb_kbm_close(int i, bool give_back)
+{
+    UsbKbm *u = usb_kbm(i);
+
+    if (!u) return;
+    if (u->kb_fd >= 0) close(u->kb_fd);
+    if (u->mouse_fd >= 0) close(u->mouse_fd);
+    if (give_back) hand_over(u->ctrl_fd, u->name);
+    close(u->ctrl_fd);
+    u->active = false;
 }

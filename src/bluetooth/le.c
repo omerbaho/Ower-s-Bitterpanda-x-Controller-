@@ -357,6 +357,7 @@ static void le_connect(host_t *h, uint8_t type, const uint8_t *addr, db_rec *bon
     l->le_s.addr_type = type;
     l->le_s.ns2 = ns2;
     if (bond) {
+        l->kbm = bond->kbm;
         l->le_s.bonded = 1;
         memcpy(l->le_s.id_addr, bond->addr, 6);
         l->le_s.id_type = bond->addr_type;
@@ -467,6 +468,37 @@ void le_scan_answered(int status)
     if (status && said++ < 20) log_line("le: scan command answered %#04x", status);
 }
 
+/* AnyController: a keyboard (1), a mouse (2) or a HID device that does not say what
+ * it is (3), by its appearance, or by its name if it gives none. */
+static int looks_like_kbm(const uint8_t *d, int n)
+{
+    int i = 0, hid = 0, named = 0;
+
+    while (i + 1 < n) {
+        int len = d[i], type = d[i + 1];
+        const uint8_t *v = d + i + 2;
+        if (len == 0 || i + 1 + len > n) break;
+        if (type == 0x19 && len >= 3) {
+            unsigned a = le16(v);
+            if (a == 0x03C1) return 1;
+            if (a == 0x03C2) return 2;
+            if (a == 0x03C0) return 3;
+            if (a) return 0;
+        } else if ((type == 0x02 || type == 0x03) && len >= 3) {
+            int k;
+            for (k = 0; k + 1 < len - 1; k += 2) if (le16(v + k) == UUID_HID_SERVICE) hid = 1;
+        } else if (type == 0x08 || type == 0x09) {
+            char name[32];
+            int k, m = len - 1 < 31 ? len - 1 : 31;
+            for (k = 0; k < m; k++) name[k] = (char)(v[k] | 0x20);
+            name[m] = '\0';
+            named = strstr(name, "mouse") ? 2 : strstr(name, "keyb") || strstr(name, "keys") ? 1 : 0;
+        }
+        i += 1 + len;
+    }
+    return hid ? named : 0;
+}
+
 static int looks_like_gamepad(const uint8_t *d, int n)
 {
     int i = 0, hid = 0, appearance = 0, named = 0, microsoft = 0;
@@ -559,6 +591,7 @@ static void on_advert(host_t *h, const uint8_t *r, int n)
         }
         return;
     }
+    if (bond && bond->kbm && !h->kbm_on) return;    /* AnyController: not wanted now */
     if (bond) {
         for (i = 0; i < HOST_MAX_PADS; i++)
             if (h->links[i].used && h->links[i].le &&
@@ -568,6 +601,15 @@ static void on_advert(host_t *h, const uint8_t *r, int n)
         g_pads++;
         log_show("found a Bluetooth LE gamepad, connecting");
         le_connect(h, type, addr, NULL, 0);
+    } else if (h->kbm_on && now_ms() < h->pair_until && (i = looks_like_kbm(data, dlen)) != 0) {
+        link_t *l;
+        g_pads++;
+        log_line("found a Bluetooth LE %s, connecting", i == 1 ? "keyboard" : i == 2 ? "mouse" : "input device");
+        le_connect(h, type, addr, NULL, 0);
+        if ((l = link_by_addr(h, addr)) != NULL) {
+            l->kbm = i == 3 ? KBM_MAYBE : 1;
+            l->no_keys = i == 2;
+        }
     }
 }
 
@@ -783,6 +825,7 @@ int host_retry_soon(host_t *h)
 
 static void smp_fail(host_t *h, link_t *l, uint8_t reason, const char *why)
 {
+    int code = code_mode(h, l);
     static const char *const step[] = {
         "start", "first answer", "public key", "confirm", "random", "DHKey", "check", "encryption", "keys", "done", "failed",
     };
@@ -791,6 +834,8 @@ static void smp_fail(host_t *h, link_t *l, uint8_t reason, const char *why)
              g_tries, why, l->le_s.sc || (l->le_s.preq[3] & 0x08) ? "SC" : "legacy", step[l->le_s.smp]);
     smp_send(h, l, SMP_PAIRING_FAILED, &reason, 1);
     l->le_s.smp = SMP_FAILED;
+    /* Not after one lost packet: a keyboard that takes no code is asked again without. */
+    if (code) code_failed(h, l);
     g_failure = "timeout";
     g_again = 1;
     link_disconnect(h, l, "pairing failed");
@@ -805,11 +850,22 @@ static void sc_addrs(host_t *h, link_t *l, uint8_t a[7], uint8_t b[7])
     smp_reverse(b + 1, l->addr, 6);
 }
 
+/* What both sides know: nothing (Just Works), or the code typed on a keyboard. */
+static void legacy_tk(const link_t *l, uint8_t tk[16])
+{
+    memset(tk, 0, 16);
+    tk[12] = (uint8_t)(l->le_s.code >> 24);
+    tk[13] = (uint8_t)(l->le_s.code >> 16);
+    tk[14] = (uint8_t)(l->le_s.code >> 8);
+    tk[15] = (uint8_t)l->le_s.code;
+}
+
 static void legacy_confirm(host_t *h, link_t *l, const uint8_t r[16], uint8_t out[16])
 {
-    static const uint8_t tk[16];        /* Just Works */
+    uint8_t tk[16];
     uint8_t preq[7], pres[7], ia[6], ra[6];
 
+    legacy_tk(l, tk);
     smp_reverse(preq, l->le_s.preq, 7);
     smp_reverse(pres, l->le_s.pres, 7);
     smp_reverse(ia, h->bdaddr, 6);
@@ -885,6 +941,9 @@ static void bond_save(host_t *h, link_t *l)
         d->has_irk = 0;
     }
     d->le = 1;
+    d->kbm = l->kbm == 1;
+    h->code_wanted = 0;
+    l->code_until = 0;
     if (e->sc) {
         smp_reverse(d->key, e->ltk, 16);
         d->ediv = 0;
@@ -907,16 +966,17 @@ static void bond_save(host_t *h, link_t *l)
 static void smp_start(host_t *h, link_t *l)
 {
     le_link *e = &l->le_s;
-    int sc = g_tries++ % 2 == 1;
+    int sc = g_tries++ % 2 == 1, code = code_mode(h, l);
 
+    if (code) sc = 0;
     if (sc && !h->le_pk_ok) {
         send_cmd(h, OP_LE_READ_LOCAL_P256, NULL, 0);    /* for the next time */
         sc = 0;
     }
     e->preq[0] = SMP_PAIRING_REQ;
-    e->preq[1] = 0x03;                  /* NoInputNoOutput */
+    e->preq[1] = code ? 0x00 : 0x03;    /* DisplayOnly, NoInputNoOutput */
     e->preq[2] = 0x00;                  /* no OOB data */
-    e->preq[3] = (uint8_t)(0x01 | (sc ? 0x08 : 0));   /* bonding, SC */
+    e->preq[3] = (uint8_t)(0x01 | (sc ? 0x08 : 0) | (code ? 0x04 : 0));     /* bonding, SC, MITM */
     e->preq[4] = 16;                    /* key size */
     e->preq[5] = 0x02;                  /* our identity, if the pad takes it */
     e->preq[6] = 0x03;                  /* the pad's LTK and identity */
@@ -963,6 +1023,10 @@ static void smp_step(host_t *h, link_t *l, long now)
         le_on_encryption(h, l, 0, 1);
         return;
     }
+    if (l->code_until && e->smp == SMP_WAIT_CONFIRM) {      /* someone is typing the code */
+        if (now >= l->code_until) smp_fail(h, l, 0x01, "the code was not typed");
+        return;
+    }
     if (now - e->t_smp > ((e->preq[3] & 0x08) && e->smp != SMP_WAIT_RSP ? T_SMP_STEP : T_SMP_QUICK)) smp_fail(h, l, 0x08, "timed out");
 }
 
@@ -986,6 +1050,13 @@ static void on_smp(host_t *h, link_t *l, const uint8_t *d, int n)
         } else {
             uint8_t c[16];
             le_random(e->na, 16);
+            if ((e->preq[3] & 0x04) && (d[1] == 0x02 || d[1] == 0x04)) {    /* it has keys: a code */
+                char text[12];
+                le_random((uint8_t *)&e->code, 4);
+                e->code %= 1000000;
+                snprintf(text, sizeof text, "%06u", (unsigned)e->code);
+                code_show(h, l, text);
+            }
             legacy_confirm(h, l, e->na, c);
             smp_send_rev(h, l, SMP_CONFIRM, c, 16);
             e->smp = SMP_WAIT_CONFIRM;
@@ -1025,14 +1096,14 @@ static void on_smp(host_t *h, link_t *l, const uint8_t *d, int n)
             e->t_smp = now_ms();
             smp_step(h, l, now_ms());
         } else {
-            static const uint8_t tk[16];
-            uint8_t stk[16], lsb[16];
+            uint8_t tk[16], stk[16], lsb[16];
             static const uint8_t zero[8];
             legacy_confirm(h, l, e->nb, v);
             if (memcmp(v, e->cb, 16) != 0) {
                 smp_fail(h, l, 0x04, "the pad's confirm value does not match");
                 break;
             }
+            legacy_tk(l, tk);
             smp_s1(tk, e->nb, e->na, stk);
             memcpy(e->ltk, stk, 16);
             smp_reverse(lsb, stk, 16);
@@ -1067,6 +1138,7 @@ static void on_smp(host_t *h, link_t *l, const uint8_t *d, int n)
                  n > 1 ? d[1] : 0, e->preq[3] & 0x08 ? "SC" : "legacy");
         g_failure = "refused";
         g_again = 1;
+        code_failed(h, l);
         e->smp = SMP_FAILED;
         link_disconnect(h, l, "pairing refused");
         break;
@@ -1289,7 +1361,7 @@ static void wake_hid(host_t *h, link_t *l)
 /* Settles which profile reads this pad, once its ids are known. */
 static void choose_profile(link_t *l)
 {
-    l->prof = profile_find(l->vid, l->pid);
+    l->prof = l->kbm ? NULL : profile_find(l->vid, l->pid);
     if (l->prof && l->prof->setup) l->prof->setup(l->pctx.bytes, l->vid, l->pid);
     if (!l->prof)
         log_line("le pad %s: %04x:%04x has no profile, reading its report map",
@@ -1316,6 +1388,7 @@ static void battery_tick(host_t *h, link_t *l, long now)
 {
     le_link *e = &l->le_s;
 
+    if (l->ask.waiting) return;
     if (e->req_len) {                       /* asked and never answered: let it be */
         if (now - e->t_req > T_BATTERY) e->req_len = 0;
         return;
@@ -1324,6 +1397,42 @@ static void battery_tick(host_t *h, link_t *l, long now)
     e->t_bat = now + T_BATTERY;
     if (e->bat_handle) read_handle(h, l, e->bat_handle);
     else read_by_type(h, l, 0x0001, 0xFFFF, UUID_BATTERY_LEVEL);
+}
+
+/* AnyController: a keyboard or mouse is asked for one of its reports. 0: not now, -1: it
+ * has no such report. */
+int le_kbm_ask(host_t *h, link_t *l, int rid)
+{
+    le_link *e = &l->le_s;
+    int i;
+
+    if (e->gatt != G_DONE) return 0;
+    if (e->req_len && now_ms() - e->t_req < 170) return 0;      /* the battery's */
+    for (i = 0; i < e->nch; i++)
+        if (is_input_report(&e->ch[i]) && e->ch[i].rid == rid) {
+            if (!(e->ch[i].props & 0x02)) return -1;
+            read_handle(h, l, e->ch[i].value);
+            return 1;
+        }
+    return -1;
+}
+
+static void kbm_said(host_t *h, link_t *l, int err, const uint8_t *d, int n)
+{
+    le_link *e = &l->le_s;
+    uint8_t rep[64];
+    unsigned handle = le16(e->req + 1);
+    int i;
+
+    for (i = 0; !err && i < e->nch; i++) {
+        if (e->ch[i].value != handle) continue;
+        n = n - 1 < (int)sizeof rep - 1 ? n - 1 : (int)sizeof rep - 1;
+        rep[0] = e->ch[i].rid;
+        memcpy(rep + 1, d + 1, (size_t)n);
+        kbm_answer(h, l, kbm_hid_has_ids(l->pctx.bytes) ? rep : rep + 1, kbm_hid_has_ids(l->pctx.bytes) ? n + 1 : n);
+        return;
+    }
+    kbm_answer(h, l, NULL, 0);
 }
 
 static void battery_answer(host_t *h, link_t *l, int err, const uint8_t *d, int n)
@@ -1358,7 +1467,8 @@ static void on_att_response(host_t *h, link_t *l, const uint8_t *d, int n)
 
     switch (e->gatt) {
     case G_DONE:
-        battery_answer(h, l, err, d, n);
+        if (l->ask.waiting) kbm_said(h, l, err, d, n);
+        else battery_answer(h, l, err, d, n);
         break;
 
     case G_MTU:
@@ -1470,12 +1580,11 @@ static void on_att_response(host_t *h, link_t *l, const uint8_t *d, int n)
                 break;
             }
         }
-        if (!generic_setup(l->pctx.bytes, e->map, e->map_len, l->vid, l->pid, h->map_dir)) {
+        if (!read_descriptor(h, l, e->map, e->map_len)) {
             link_disconnect(h, l, "no usable report map");
             e->gatt = G_FAILED;
             break;
         }
-        l->prof = &generic_profile;
         e->idx = 0;
         gatt_go(h, l, G_CCCD);
         break;
@@ -1632,7 +1741,7 @@ void le_step(host_t *h, link_t *l, long now)
         return;
     }
     if (l->disconnecting) return;
-    if (!l->ready && now - l->t_conn > T_SETUP) {
+    if (!l->ready && now - l->t_conn > T_SETUP + (l->code_until ? T_CODE : 0)) {
         log_show("connected, but its setup did not finish (step %d)", e->gatt);
         g_failure = "silent";
         g_again = 1;

@@ -51,3 +51,17 @@ First send the payload to the PS5 (port 9021), then open the panel: Media tile o
 ## PS2 pad + USB adapter, Twin USB
 
 <img src="img/kart/ps2-en.png" width="360" alt="PS2 pad + USB adapter, Twin USB">
+
+## Keyboard and mouse
+
+1. Switch on **Keyboard and mouse** in the panel.
+2. USB: plug the keyboard or mouse into the PS5.
+3. Bluetooth: if the device is in the PS5's own Bluetooth list, delete it there first. Put it into pairing mode and press **Search Bluetooth** in the panel.
+4. If a code appears on the screen, type it on that keyboard and press Enter.
+
+## Racing wheel
+
+1. Switch on **Racing wheel** in the panel and plug the wheel in over USB.
+2. If the pedals do the wrong thing, press **Teach pedals and buttons**.
+
+Models: [Racing wheels](WHEELS.md)

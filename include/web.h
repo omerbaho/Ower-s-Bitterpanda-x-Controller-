@@ -18,6 +18,8 @@ typedef struct {
     size_t (*state)(char *out, size_t max);
     /* A button of the page: false if there is no such command. */
     bool (*command)(const char *name, const char *arg);
+    /* Something else to read, by its name in /api/: 0 if there is no such thing. */
+    size_t (*read)(const char *name, const char *arg, char *out, size_t max);
     const char *log_path;
 } WebHooks;
 

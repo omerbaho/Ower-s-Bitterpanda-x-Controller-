@@ -8,7 +8,9 @@ Jailbreak'li PS5'te başka marka kolları **DualSense gibi** kullandıran bir pr
 
 *Gerçek arayüz; bilgisayarda, taklit bir kolla alınmıştır.*
 
-**Son sürüm: 0.6.0-panel27.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
+**Son sürüm: 0.6.0-panel33.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
+
+panel33 henüz gerçek PS5'te denenmedi. Sorun çıkarırsa [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf) sürümüne dön.
 
 ## Nasıl çalışır?
 
@@ -32,6 +34,18 @@ Bluetooth: Xbox, DualShock 4, DualShock 3, DualSense, Switch ailesi, Wii, 8BitDo
 
 Desteklenmeyen: Xbox 360 kablosuz alıcısı, Xbox One kablosuz adaptörü, USB'den Joy-Con.
 
+## Klavye, fare ve direksiyon
+
+Hepsi panelden açılır, başlangıçta kapalıdır.
+
+- **Klavye ve fare:** USB, Bluetooth ya da aynı ağdaki bir bilgisayar. Tuşlar açık olan oyuna göre seçilir, yaklaşık 50 oyunun hazır tuşu vardır.
+- **Direksiyon (USB):** Logitech, Thrustmaster, Fanatec, Moza, Hori ve başka markalar. Bu programa bağlı bir kolla birlikte çalışır: gaza basınca sürüşe geçer, sol çubukla yürüyünce yayaya döner. [Model listesi](docs/DIREKSIYON.md).
+- **GTA VI:** 1:1 fare ve araca binince değişen tuşlar. Oyunun belleğine yazar. Yalnızca tek kişilik oyunda kullan, çevrimiçi oyunda hesabın yasaklanabilir.
+
+<img src="docs/img/panel33-tr.png" alt="Bluetooth klavye kodu, klavye ve fare listesi, direksiyon ayarları">
+
+*Gerçek arayüz; bağlı cihazlar ve değerler örnektir.*
+
 ## Özellikler
 
 - Titreşim ve güç ayarı
@@ -40,19 +54,19 @@ Desteklenmeyen: Xbox 360 kablosuz alıcısı, Xbox One kablosuz adaptörü, USB'
 
 <img src="docs/img/tus-ayarlama.png" width="300" alt="Tuş atama menüsü">
 
-## Son sürümden görüntüler
+## Kol ekranı
 
 **[Kol kol bağlanma adımları (görselli)](docs/BAGLANMA.md)**
 
 <img src="docs/img/panel27-tr.png" alt="panel27">
 
-*Son sürümün arayüzü; bilgisayarda taklit bir Xbox koluyla alındı, pil değeri örnektir.*
+*Bilgisayarda taklit bir Xbox koluyla alındı, pil değeri örnektir.*
 
 ## Ne denendi?
 
 **Gerçek PS5'te (yazılım 14.42) çalışıyor: Xbox, Nintendo Switch, PlayStation 4 kolları ve DualSense.**
 
-Xbox ve PS4 kolunda Bluetooth titreşimi de doğrulandı. Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Diğer kollar ve özelliklerin çoğu gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
+Xbox ve PS4 kolunda Bluetooth titreşimi de doğrulandı. Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Diğer kollar, klavye, fare, direksiyon ve GTA VI kısmı yalnızca bilgisayardaki simülasyonla sınandı, gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
 
 ## Derleme
 
@@ -75,6 +89,6 @@ Yurt dışından destek için [Buy Me a Coffee sayfam](https://buymeacoffee.com/
 
 ## Teşekkür ve lisans
 
-[AnyController](https://github.com/wouhliss/AnyController) projesinden uyarlanmıştır ([özgün belgesi](docs/ANYCONTROLLER.md)). PS5 titreşim çevirisi [octet](https://github.com/sub0x00001/octet) değişikliğine ve cemitoc'un OmniPad CE çalışmasına dayanır. Diğer kaynaklar [NOTICE](src/bluetooth/NOTICE.md) dosyasındadır.
+[AnyController](https://github.com/wouhliss/AnyController) projesinden uyarlanmıştır ([özgün belgesi](docs/ANYCONTROLLER.md)). PS5 titreşim çevirisi [octet](https://github.com/sub0x00001/octet) değişikliğine ve cemitoc'un OmniPad CE çalışmasına dayanır. Klavye, fare ve direksiyonun temeli coru182'nin [PS5 Control Hub](https://github.com/coru182/PS5-Control-Hub), GTA VI kısmı soldsawn'ın [ps5-gta6-rawaim](https://github.com/soldsawn/ps5-gta6-rawaim) projesidir. Diğer kaynaklar: [Bluetooth](src/bluetooth/NOTICE.md), [klavye ve fare](src/hub/NOTICE.md), [direksiyon](src/controllers/NOTICE.md).
 
 GPL-3.0, bkz. [LICENSE](LICENSE). Sony, Nintendo veya Microsoft ile bağlantılı değildir.

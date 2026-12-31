@@ -117,6 +117,30 @@ button:focus-visible,summary:focus-visible{outline:3px solid currentColor;outlin
 .maprow.lit{background:var(--hold);color:var(--ink)}
 .maprow select{font:inherit;color:var(--text);background:var(--ground);border:2px solid currentColor;border-radius:.5rem;padding:.35rem .5rem;min-height:2.75rem;width:55%;flex:none}
 #mapBtns{margin-top:.75rem}
+#sInp summary{font-size:1.0625rem}
+#sInp h3{font-size:1.0625rem;font-weight:700;margin:1.6rem 0 0}
+.inp{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap;margin-top:.9rem}
+.inp output{min-width:2.2em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;align-self:center}
+.keys{margin-top:.9rem}
+.keys li{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,6.6rem));gap:.5rem;align-items:center;padding:.35rem 0;border-top:1px solid var(--rule)}
+.keys .small{padding:.5rem .3rem;overflow-wrap:anywhere;line-height:1.15}
+.keys .small.armed{background:var(--hold);border-color:var(--hold);color:var(--ink)}
+.keys .armbar{grid-column:1/-1}
+.keys small{display:block;color:var(--soft);font-size:.875rem;line-height:1.25}
+.keys .group{display:block;font-weight:700;padding:1.1rem 0 .35rem;border-top:0}
+#sInp select{font:inherit;color:var(--text);background:var(--ground);border:2px solid currentColor;border-radius:.5rem;padding:.35rem .5rem;min-height:2.75rem;max-width:100%;min-width:0;width:100%}
+#sInp .pickrow{display:block;margin-top:.9rem}
+#sInp .pickrow span{display:block;margin-bottom:.35rem}
+#whLive{margin-top:.9rem;display:grid;grid-template-columns:1fr auto;gap:.5rem 1rem;align-items:baseline}
+#whLive[hidden]{display:none}
+#whLive .turn,#whBars{grid-column:1/-1}
+.turn{display:block;height:.75rem;border:2px solid currentColor;border-radius:.5rem;position:relative}
+#whTurn{position:absolute;top:-.3rem;bottom:-.3rem;width:.4rem;margin-left:-.2rem;left:50%;background:var(--text);border-radius:.2rem}
+#whBars div{display:grid;grid-template-columns:5.5rem 1fr;gap:.75rem;align-items:center;margin-top:.45rem}
+#whBars i{display:block;height:.75rem;border:2px solid currentColor;border-radius:.5rem;overflow:hidden}
+#whBars i i{border:0;height:100%;width:0;background:var(--text);border-radius:0}
+#whTeach .ask{font-weight:700;font-size:1.25rem;margin:1rem 0 0}
+#sInp .addr{font-weight:700;overflow-wrap:anywhere;user-select:all}
 .who-pad{width:3.4rem;height:2.4rem;flex:none;fill:var(--text);overflow:visible}
 .who-pad .dot{fill:var(--ground)}
 .none{display:flex;align-items:center;gap:.9rem;color:var(--soft);margin-top:.5rem}
@@ -266,6 +290,12 @@ html.tv .hint,html.tv .who span{font-size:1.0625rem}
 <div class="rest">
   <section><h2 id="hPads"></h2><div class="none" id="none"><svg class="nap" aria-hidden="true"><use href="#c-sleep"/></svg><p class="hint" id="noPads"></p></div><ul class="rows" id="pads"></ul><p class="hint" id="rumble"></p><p class="hint" id="teachHint"></p></section>
   <section id="sMap" hidden><h2 id="hMap"></h2><p class="hint" id="pMap"></p><div id="mapRows"></div><div class="btns" id="mapBtns"></div></section>
+  <section id="sInp" hidden><h2 id="hInp"></h2><p class="hint" id="pInp"></p>
+    <h3 id="hKbm"></h3><p class="hint" id="pKbm"></p><div class="more btns" id="kbmOn" role="group" aria-labelledby="hKbm"></div><p class="hint" id="kbmNow"></p><div class="more btns" id="kbmDo"></div><p class="hint" id="kbmBt"></p><div id="kbmGame"></div>
+    <h3 id="hNet"></h3><p class="hint" id="pNet"></p><div class="more btns" id="netOn" role="group" aria-labelledby="hNet"></div><p class="hint" id="netNow"></p>
+    <h3 id="hGta"></h3><p class="hint" id="pGta"></p><div class="more btns" id="gtaOn" role="group" aria-labelledby="hGta"></div><p class="hint" id="gtaNow"></p>
+    <h3 id="hKeys"></h3><p class="hint" id="pKeys"></p><div id="keysPick"></div><div id="kbmSet"></div><details id="keysBox" class="more"><summary id="keysSum"></summary><ul class="keys" id="keys"></ul><div class="more btns" id="keysEnd"></div></details>
+    <h3 id="hWh"></h3><p class="hint" id="pWh"></p><div class="more btns" id="whOn" role="group" aria-labelledby="hWh"></div><p class="hint" id="whNow"></p><div id="whLive" hidden><b id="whName"></b><span id="whAngle"></span><i class="turn"><i id="whTurn"></i></i><div id="whBars"></div></div><div id="whTeach"></div><div id="whSet"></div><p class="hint" id="dsHint"></p></section>
   <section id="sHap"><h2 id="hHap"></h2><p class="hint" id="pHap"></p><div class="more btns" id="hap" role="group" aria-labelledby="hHap"></div><p class="hint" id="hapNow"></p><div id="sSnd"><h3 id="hSnd"></h3><p class="hint" id="pSnd"></p><div class="more btns" id="snd" role="group" aria-labelledby="hSnd"></div><p class="hint" id="sndNow"></p></div></section>
   <section id="sSaved"><h2 id="hSaved"></h2><p class="hint" id="pSaved"></p><ul class="rows" id="saved"></ul><div class="more" id="wipe"></div></section>
   <section id="sRoom"><h2 id="hRoom"></h2><p class="hint" id="pRoom"></p><div class="more btns" id="room"></div></section>
@@ -324,6 +354,26 @@ tr:{other:'English',about:function(v){return 'Sürüm '+v+'. AnyController proje
  keylost:'Bu kol çalışıyor ama kaydedilemedi. Kapatırsan yeniden eşleştirmen gerekir.',
  log:'Teknik kayıt',logP:'Sorun olursa bunu kopyalayıp gönder. Kollarının Bluetooth adresleri yazar.',copy:'Kopyala',copied:'Kopyalandı',
  stop:'Programı durdur',stopSure:'Evet, durdur',ctrl:'Kol',
+ inp:{h:'Klavye, fare ve direksiyon',p:'Bunlar PS5’te kol gibi çalışır. Açıkken PS5 onları kendisi kullanamaz: klavyeyle yazı yazamaz, oyunun kendi klavye, fare ya da direksiyon desteği çalışmaz. O oyunlarda kapat.',onoff:['Kapalı','Açık'],
+  kbm:'Klavye ve fare',kbmP:'Fare sağ çubuk, W A S D sol çubuktur. Tuşlar açık olan oyuna göre kendiliğinden seçilir. PS5 menüsünde ok tuşları ya da fare gezer, Enter seçer, Esc geri döner. Windows tuşu PS tuşudur. F6 kolu duraklatır ve gerçek DualSense’e yer açar, F8 takılan cihazı yeniden bağlar, F12 hepsini PS5’e geri verir.',none:'Klavye ya da fare yok. USB ile tak ya da Bluetooth’tan eşleştir.',bt:'Bluetooth’ta ara',btP:'Bluetooth klavyeyi ya da fareyi önce eşleştirme moduna al, ışığı hızlı yanıp sönmeli. Klavye kod isterse kod ekranda yazar. PS5’in kendi Bluetooth ayarlarında kayıtlıysa önce oradan sil.',kb:['','Klavye','Fare','Klavye ve fare'],kbAny:'Klavye ya da fare',some:function(n,on){return n+' cihaz bağlı.'+(on?'':' Başlamak için bir tuşa bas.')},
+  re:'Yeniden bağla',pause:'Duraklat',resume:'Devam et',paused:'Duraklatıldı. DualSense ile oynayabilirsin.',ds:'Panelde tuşlar yanıyor ama oyun tepki vermiyorsa DualSense’ini kapat: oyun önce onu dinler.',
+  game:function(g,k){return 'Oyun: '+g+'. Kullanılan tuşlar: '+k+'.'},noGame:function(k){return 'Açık oyun yok. Kullanılan tuşlar: '+k+'.'},noWatch:function(k){return 'Açık oyun okunamıyor. Kullanılan tuşlar: '+k+'.'},inMenu:'PS5 menüsü önde.',
+  use:'Bu oyunda',useAuto:'Kendiliğinden seç',useNative:'PS5’e bırak (oyunun kendi desteği)',hint:'Bu oyunun kendi klavye ve fare desteği var. İstersen “PS5’e bırak” seç.',nativeNow:'Bu oyunda klavye ve fare PS5’e bırakıldı.',
+  net:'Bilgisayardan kullan',netP:'PS5’e bir şey takmadan bilgisayarının klavyesini ve faresini kullan. Açıkken aynı ağdaki herkes bağlanabilir, işin bitince kapat.',netAt:'Bilgisayarda Chrome ya da Edge ile şunu aç: ',netYes:'Bilgisayar bağlı.',
+  gta:'GTA VI: 1:1 fare',gtaP:'Fare kamerayı çubuk gecikmesi olmadan çevirir, araca binince tuşlar kendiliğinden değişir. Oyunun 01.002.001, 01.002.002 ve 01.003.001 sürümlerini tanır, başka sürümde oyuna dokunmaz. Oyunun belleğine yazar. Yalnızca tek kişilik oyunda kullan: GTA Online’da hesabın yasaklanabilir. Oyun çökerse bunu kapat.',
+  gtaS:{off:'GTA VI açılınca başlar.',waiting:'GTA VI’ya bağlanılıyor, 10 saniye kadar sürer.',unsupported:'Bu oyun sürümü desteklenmiyor. Oyuna dokunulmadı, tuşlar çalışır.',blocked:'Gereken bellek boş değil, belki başka bir yama kullanıyor. Oyuna dokunulmadı, tuşlar çalışır.',attached:'Hazır. Menüde ya da duraklatılmış.',active:'1:1 fare çalışıyor.'},
+  keysH:'Tuşlar',keysSum:'Tuş listesini aç',keysP:'Bir tuşu değiştirmek için üstüne dokun, sonra klavyede ya da farede yeni tuşa bas. F10 oyunun ölü bölgesini ölçer. GTA VI’da F7 mini oyunlar içindir.',pick:'Düzenlenen tuşlar',inUse:' (kullanılan)',
+  layer:['Yaya','Araba','Her zaman','Bisiklet, motor','Uçak, helikopter'],mode:'mod değişir',ads:'Nişan alırken hız %',
+  sens:'Fare hızı',dz:'Oyunun ölü bölgesi',inv:'Yukarı aşağı ters',less:'Azalt',more:'Artır',
+  load:'Tuşlar yükleniyor.',press:'Tuşa bas…',clear:'Boşalt',cancel:'Vazgeç',empty:'Boş',needs:'Tuş değiştirmek için klavye ya da fare bağlı olmalı.',reset:'Varsayılana dön',ls:['Sol çubuk yukarı','Sol çubuk aşağı','Sol çubuk sola','Sol çubuk sağa'],
+  whNone:'Direksiyonu USB ile tak.',whWith:function(p,d){return p?p+' ile birlikte çalışıyor. '+(d?'Şu an sürüştesin.':'Şu an yayasın: gaza basınca ya da direksiyonu çevirince sürüşe geçer.'):'Kendi başına bir kol olarak çalışıyor. Bu programa bağlı bir kolu açarsan onunla birleşir, gerçek DualSense ile birleşemez.'},whAx:['Gaz','Fren','Debriyaj'],whAngle:function(a){return a?Math.abs(a)+'° '+(a>0?'sağda':'solda'):'Ortada'},
+  join:'Kol varken',joins:['Ayrı oyuncu','Kolla birlikte'],pedal:'Oyunda gaz ve fren',pedals:['Oyuna göre','R2 ve L2','✕ ve □'],
+  whTeach:'Pedalları ve tuşları öğret',whForget:'Öğretileni sil',whGuess:'Bu modelde hangi pedalın gaz, hangisinin fren olduğu tahmin edildi. Yukarıdaki çubuklar yanlış oynuyorsa öğret.',whDone:'Kaydedildi. Bu direksiyon bundan sonra böyle çalışır.',whRel:'Şimdi bırak.',
+  whAsk:{steer:'Direksiyonu sağa çevir',gas:'Gaz pedalına bas',brake:'Fren pedalına bas',clutch:'Debriyaj pedalına bas',r1:'Sağ vites kulakçığını çek',l1:'Sol vites kulakçığını çek',cross:'Çarpı olacak tuşa bas',circle:'Daire olacak tuşa bas',square:'Kare olacak tuşa bas',triangle:'Üçgen olacak tuşa bas',options:'Options olacak tuşa bas',create:'Create olacak tuşa bas',ps:'PS tuşu olacak tuşa bas'},
+  wh:'Direksiyon',whP:'Logitech, Thrustmaster, Fanatec, Moza, Hori ve başka çoğu USB direksiyonu tanır. Bütün oyunlarda çalışır: direksiyon sol çubuk, gaz R2, fren L2 olur. Oyunun kuvvet geri bildirimi gelmez. Oyun direksiyonunu zaten destekliyorsa kapalı bırak. Create ile Options’a 1 saniye basmak direksiyonu duraklatır, bir daha basmak geri getirir.',
+  deg:'Tam dönüş',spring:'Ortaya çeken yay',springs:['Yok','Hafif','Normal','Sert'],adz:'Ortadaki boşluğu atla',adzs:['Yok','Az','Çok'],
+  k:{SPACE:'Boşluk',ENTER:'Enter',BACKSPACE:'Backspace',MOUSE1:'Sol tık',MOUSE2:'Sağ tık',MOUSE3:'Orta tık',MOUSE4:'Yan tuş 1',MOUSE5:'Yan tuş 2',WHEEL_UP:'Teker yukarı',WHEEL_DOWN:'Teker aşağı',LSHIFT:'Sol Shift',RSHIFT:'Sağ Shift',LCTRL:'Sol Ctrl',RCTRL:'Sağ Ctrl',LALT:'Sol Alt',RALT:'Alt Gr',LGUI:'Windows',RGUI:'Sağ Windows',UP:'↑',DOWN:'↓',LEFT:'←',RIGHT:'→',ESC:'Esc',TAB:'Tab'}},
+ code:[function(c){return 'Klavyede '+c+' yaz, sonra Enter’a bas'},'Kodu bağlamak istediğin klavyede yaz. 45 saniyen var.'],kbmGo:'Başlamak için bir tuşa ya da fare düğmesine bas.',kbmIdle:'Klavye ya da fare hazır',
  remap:'Tuş değiştir',mapH:function(n){return n+': tuş ataması'},mapP:'Solda kolunun tuşu, üstünde yazan adıyla. Sağda PlayStation’daki karşılığı. O kolda tuşa basınca satırı yanar. Değişiklik hemen kaydedilir.',keyW:{ls:'Sol çubuk tıkı',rs:'Sağ çubuk tıkı',u:'Yön yukarı',d:'Yön aşağı',l:'Yön sol',r:'Yön sağ',menu:'Menü',view:'Görünüm (View)',xbox:'Xbox tuşu',home:'Home',capture:'Ekran görüntüsü (Capture)',south:'Alt tuş (A)',east:'Sağ tuş (B)',west:'Sol tuş (X)',north:'Üst tuş (Y)',cross:'Çarpı (✕)',circle:'Daire (○)',square:'Kare (□)',triangle:'Üçgen (△)',pad:'Dokunmatik yüzey',selstart:'Select + Start'},mapNone:'Boş (hiçbir şey)',mapReset:'Varsayılana dön',mapClose:'Kapat',mapB:['Çarpı','Daire','Kare','Üçgen','L1','R1','L2','R2','L3','R3','Yön yukarı','Yön aşağı','Yön sol','Yön sağ','Options','Create','PS tuşu','Dokunmatik yüzey'],teach:'Tuşları ayarla',unteach:'Varsayılan tuşlar',unteachSure:'Evet, dön',teachHint:'Tuşlar yanlış çalışıyorsa “Tuşları ayarla”ya bas. Panel sana sırayla hangi tuşa basacağını gösterir, sonucu bu kol için kaydeder.',
  aSkip:'Yok, geç',aBack:'Geri al',aLeave:'Vazgeç',
  letgo:'Önce bütün tuşları bırak.',usedBy:function(x){return 'Bu tuşu zaten kullandın: '+x+'. Başka bir tuşa bas ya da geri al.'},
@@ -381,6 +431,26 @@ en:{other:'Türkçe',about:function(v){return 'Version '+v+'. Adapted from the A
  keylost:'This controller works but could not be saved. If you turn it off, you will have to pair it again.',
  log:'Technical log',logP:'If something goes wrong, copy and send this. It contains your controllers’ Bluetooth addresses.',copy:'Copy',copied:'Copied',
  stop:'Stop the program',stopSure:'Yes, stop',ctrl:'Controller',
+ inp:{h:'Keyboard, mouse and racing wheel',p:'They work as a controller. While on, the PS5 cannot use them itself: no typing, and no keyboard, mouse or wheel support of a game’s own. Switch it off for those games.',onoff:['Off','On'],
+  kbm:'Keyboard and mouse',kbmP:'The mouse is the right stick, W A S D the left one. The keys follow the game that runs. In the PS5’s menus the arrow keys or the mouse move, Enter selects, Esc goes back. The Windows key is the PS button. F6 pauses, to play with a real DualSense. F8 reconnects a device that got stuck. F12 gives everything back to the PS5.',none:'No keyboard or mouse. Plug one in over USB, or pair one over Bluetooth.',bt:'Search Bluetooth',btP:'Put a Bluetooth keyboard or mouse in pairing mode first: its light should blink fast. If a keyboard wants a code, it is shown on the screen. If the PS5’s own Bluetooth settings know the device, delete it there first.',kb:['','Keyboard','Mouse','Keyboard and mouse'],kbAny:'Keyboard or mouse',some:function(n,on){return n+(n===1?' device':' devices')+' connected.'+(on?'':' Press a key to begin.')},
+  re:'Reconnect',pause:'Pause',resume:'Carry on',paused:'Paused. You can play with your DualSense.',ds:'If the panel shows your input but the game ignores it, turn your DualSense off: games listen to it first.',
+  game:function(g,k){return 'Game: '+g+'. Keys in use: '+k+'.'},noGame:function(k){return 'No game is open. Keys in use: '+k+'.'},noWatch:function(k){return 'The open game cannot be read. Keys in use: '+k+'.'},inMenu:'The PS5’s menu is in front.',
+  use:'For this game',useAuto:'Choose by itself',useNative:'Leave to the PS5 (the game’s own support)',hint:'This game supports a keyboard and mouse itself. Choose “Leave to the PS5” if you like.',nativeNow:'The keyboard and mouse are left to the PS5 for this game.',
+  net:'Use a computer’s',netP:'Use your computer’s keyboard and mouse with nothing plugged into the PS5. While on, anyone on your network can connect. Switch it off when you are done.',netAt:'On the computer, open this in Chrome or Edge: ',netYes:'The computer is connected.',
+  gta:'GTA VI: 1:1 mouse',gtaP:'The mouse turns the camera without a stick’s lag, and the keys change by themselves in vehicles. It knows the game’s versions 01.002.001, 01.002.002 and 01.003.001, and does not touch any other. It writes to the game’s memory. Use it in single player only: GTA Online may ban your account. If the game crashes, switch this off.',
+  gtaS:{off:'Begins when GTA VI is opened.',waiting:'Connecting to GTA VI. This takes about 10 seconds.',unsupported:'This game version is not supported. The game was not touched; the keys work.',blocked:'The memory it needs is not free; another patch may use it. The game was not touched; the keys work.',attached:'Ready. In a menu or paused.',active:'The 1:1 mouse is working.'},
+  keysH:'Keys',keysSum:'Show the list of keys',keysP:'To change a key, tap it, then press the new one on the keyboard or mouse. F10 measures the game’s dead zone. In GTA VI, F7 is for minigames.',pick:'Keys to edit',inUse:' (in use)',
+  layer:['On foot','Car','Always','Bicycle, motorbike','Aircraft'],mode:'changes mode',ads:'Speed while aiming %',
+  sens:'Mouse speed',dz:'The game’s dead zone',inv:'Invert up and down',less:'Less',more:'More',
+  load:'Loading the keys.',press:'Press a key…',clear:'Clear',cancel:'Cancel',empty:'None',needs:'Connect a keyboard or mouse to change keys.',reset:'Back to default',ls:['Left stick up','Left stick down','Left stick left','Left stick right'],
+  whNone:'Plug in the wheel over USB.',whWith:function(p,d){return p?'Playing along with '+p+'. '+(d?'You are driving now.':'You are on foot now: press the gas or turn the wheel to drive.'):'Working as a controller of its own. It joins a controller connected through this program, but cannot join a real DualSense.'},whAx:['Gas','Brake','Clutch'],whAngle:function(a){return a?Math.abs(a)+'° '+(a>0?'right':'left'):'Centred'},
+  join:'With a controller',joins:['Another player','Together'],pedal:'Gas and brake in the game',pedals:['As the game has it','R2 and L2','✕ and □'],
+  whTeach:'Teach pedals and buttons',whForget:'Forget what was taught',whGuess:'On this model it is a guess which pedal is the gas and which the brake. If the bars above move wrongly, teach them.',whDone:'Saved. This wheel works like this from now on.',whRel:'Now let go.',
+  whAsk:{steer:'Turn the wheel to the right',gas:'Press the gas pedal',brake:'Press the brake pedal',clutch:'Press the clutch pedal',r1:'Pull the right paddle',l1:'Pull the left paddle',cross:'Press the button to be Cross',circle:'Press the button to be Circle',square:'Press the button to be Square',triangle:'Press the button to be Triangle',options:'Press the button to be Options',create:'Press the button to be Create',ps:'Press the button to be the PS button'},
+  wh:'Racing wheel',whP:'It knows Logitech, Thrustmaster, Fanatec, Moza, Hori and most other USB wheels. Works in every game: steering is the left stick, gas is R2, brake is L2. There is no force feedback from the game. Leave it off if the game supports your wheel already. Hold Create and Options for a second to pause the wheel, and again to bring it back.',
+  deg:'Full rotation',spring:'Centering spring',springs:['None','Light','Normal','Strong'],adz:'Skip the dead centre',adzs:['None','Some','More'],
+  k:{SPACE:'Space',ENTER:'Enter',BACKSPACE:'Backspace',MOUSE1:'Left click',MOUSE2:'Right click',MOUSE3:'Middle click',MOUSE4:'Side button 1',MOUSE5:'Side button 2',WHEEL_UP:'Wheel up',WHEEL_DOWN:'Wheel down',LSHIFT:'Left Shift',RSHIFT:'Right Shift',LCTRL:'Left Ctrl',RCTRL:'Right Ctrl',LALT:'Left Alt',RALT:'Right Alt',LGUI:'Windows',RGUI:'Right Windows',UP:'↑',DOWN:'↓',LEFT:'←',RIGHT:'→',ESC:'Esc',TAB:'Tab'}},
+ code:[function(c){return 'Type '+c+' on the keyboard, then press Enter'},'Type the code on the keyboard you want to connect. You have 45 seconds.'],kbmGo:'Press a key or a mouse button to begin.',kbmIdle:'The keyboard or mouse is ready',
  remap:'Change buttons',mapH:function(n){return n+': button mapping'},mapP:'Left is your controller’s button, by the name printed on it. Right is what it is on PlayStation. Press a button on that controller and its row lights up. Changes are saved at once.',keyW:{ls:'Left stick click',rs:'Right stick click',u:'D-pad up',d:'D-pad down',l:'D-pad left',r:'D-pad right',menu:'Menu',view:'View',xbox:'Xbox button',home:'Home',capture:'Capture',south:'Bottom button (A)',east:'Right button (B)',west:'Left button (X)',north:'Top button (Y)',cross:'Cross (✕)',circle:'Circle (○)',square:'Square (□)',triangle:'Triangle (△)',pad:'Touchpad',selstart:'Select + Start'},mapNone:'Nothing',mapReset:'Back to default',mapClose:'Close',mapB:['Cross','Circle','Square','Triangle','L1','R1','L2','R2','L3','R3','D-pad up','D-pad down','D-pad left','D-pad right','Options','Create','PS button','Touchpad'],teach:'Set up buttons',unteach:'Default buttons',unteachSure:'Yes, go back',teachHint:'If buttons do the wrong thing, press “Set up buttons”. The panel shows you which one to press, one after another, and saves the result for this controller.',
  aSkip:'Skip',aBack:'Undo',aLeave:'Cancel',
  letgo:'Let go of everything first.',usedBy:function(x){return 'You have used that one already: '+x+'. Press another, or undo.'},
@@ -403,7 +473,7 @@ function text(el,s){if(el.textContent!==s)el.textContent=s}
 function btn(label,cls,fn){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=fn;return b}
 function redraw(id,key,fn){if(sig[id]===key)return;sig[id]=key;var el=$(id),had=el.contains(document.activeElement);el.textContent='';fn(el);if(had){var b=el.querySelector('button');if(b)b.focus()}}
 function post(cmd,arg){return fetch('/api/'+cmd+(arg?'?'+arg:''),{method:'POST',headers:{'X-AnyController':'1'}}).then(function(){tick()},function(){})}
-function called(p){return p.usb&&p.vid===0x0810?p.name:p.generic&&!NAMES[p.vid*65536+p.pid]&&p.vid!==0x2dc8?t.ctrl:p.vid===0x45e?'Xbox':nameOf(p)}
+function called(p){return isKbm(p)||p.name==='Direksiyon'?nameOf(p):p.usb&&p.vid===0x0810?p.name:p.generic&&!NAMES[p.vid*65536+p.pid]&&p.vid!==0x2dc8?t.ctrl:p.vid===0x45e?'Xbox':nameOf(p)}
 /* A controller that was there and is not any more: said for a moment. */
 function watch(a,b){
   b.pads.forEach(function(p){
@@ -421,7 +491,8 @@ function catIs(k){
 }
 function flash(k){done=k;show();setTimeout(function(){if(done===k){done='';show()}},1200)}
 function hex(n){return('000'+n.toString(16)).slice(-4)}
-function nameOf(p){return p.vid===0x0810?p.name:p.name&&/^NES/.test(p.name)?p.name:NAMES[p.vid*65536+p.pid]||(p.name&&!p.generic?p.name:p.vid===0x2dc8?'8BitDo':t.ctrl+(p.vid?' '+hex(p.vid)+':'+hex(p.pid):''))}
+function isKbm(p){return p.usb&&!p.vid&&p.pid===0x4b4d}
+function nameOf(p){return p.addr&&p.kbm?t.inp.kbAny:p.kbm?t.inp.kb[p.kbm]:isKbm(p)?t.inp.kbm:p.name==='Direksiyon'?t.inp.wh:p.vid===0x0810?p.name:p.name&&/^NES/.test(p.name)?p.name:NAMES[p.vid*65536+p.pid]||(p.name&&!p.generic?p.name:p.vid===0x2dc8?'8BitDo':t.ctrl+(p.vid?' '+hex(p.vid)+':'+hex(p.pid):''))}
 
 /* The shell, its nub, the fill, and a bolt while it charges. */
 function batteryIcon(pct,charging){
@@ -445,14 +516,15 @@ function scene(s){
   case'opening':return{c:'off',h:t.opening[0],p:[t.opening[1]],lamp:'off',hand:'none',cat:'look'};
   case'error':return{c:'bad',h:t.error[0],p:[t.error[1]],lamp:'off',hand:'none',cat:'sad',a:[['retry',t.aRetry]]};
   case'found':case'pairing':case'setup':
+    if(s.code)return{c:'hold',h:t.code[0](s.code),p:[t.code[1]],lamp:'off',hand:'none',cat:'look'};
     if(s.known)return{c:'wait',h:t.back[0],p:[t.back[1]],lamp:'slow',hand:'none',cat:'look'};
     r=t[s.phase];
     return{c:'wait',h:r[0],p:[r[1]+(s.phase==='pairing'&&s.tries>1?' '+t.tryN(s.tries):'')],lamp:s.phase==='setup'?'on':'fast',hand:s.phase==='found'?'lift':'none',cat:'look',step:s.phase==='found'?1:2};
   case'failed':
     if(s.known)return{c:'bad',h:t.lost[0],p:[t.lost[1]],lamp:'slow',hand:'none',cat:'sad',a:[['search',t.aSearch]]};
     return{c:'bad',h:t.failed[0],p:[t.failed[1],t.why[s.failure]||''],lamp:'fast',hand:'none',cat:'sad',step:2};
-  case'connected':r=live.filter(function(p){return p.slot===s.last})[0]||live[0];return{c:'good',cat:'paw',h:t.connected[0](r?called(r):t.ctrl),p:[t.connected[1]+' '+t.test,s.failure==='keylost'&&!s.known?t.keylost:''],lamp:'on',hand:'none',step:3,live:1};
-  case'idle':return{c:'good',cat:'duo',h:t.idle(n),p:[t.test,s.full?t.full:''],lamp:'on',hand:'none',live:1,a:s.full?null:[['search',t.aAdd]]};
+  case'connected':r=s.pads.filter(function(p){return p.kbm&&p.slot===s.last})[0];if(r)return{c:'good',cat:'paw',h:t.connected[0](nameOf(r)),p:[t.kbmGo],lamp:'on',hand:'none',step:3,live:1};r=live.filter(function(p){return p.slot===s.last})[0]||live[0];return{c:'good',cat:'paw',h:t.connected[0](r?called(r):t.ctrl),p:[t.connected[1]+' '+t.test,s.failure==='keylost'&&!s.known?t.keylost:''],lamp:'on',hand:'none',step:3,live:1};
+  case'idle':if(!n&&s.pads.some(function(p){return p.kbm}))return{c:'good',cat:'duo',h:t.kbmIdle,p:[t.kbmGo],lamp:'on',hand:'none',a:[['search',t.aAdd]]};return{c:'good',cat:'duo',h:t.idle(n),p:[t.test,s.full?t.full:''],lamp:'on',hand:'none',live:1,a:s.full?null:[['search',t.aAdd]]};
   }
   if(n&&live.every(function(p){return p.usb})&&/^(search|idle|failed|off|error|opening)$/.test(s.phase))
     return{c:'good',cat:'duo',h:t.idle(n),p:[t.test],lamp:'on',hand:'none',live:1,a:s.phase==='idle'?[['search',t.aAdd]]:null};
@@ -516,11 +588,15 @@ function play(k){
   var pic=document.querySelector('.pic');clearTimeout(playing);pic.removeAttribute('data-in');pic.getBoundingClientRect();
   pic.setAttribute('data-in',SHAPES[k].in);playing=setTimeout(function(){pic.removeAttribute('data-in');playing=0},1900);
 }
-/* The little picture of it in the list. */
-function thumb(k){
-  var n='http://www.w3.org/2000/svg',h=SHAPES[k],e=document.createElementNS(n,'svg');
+/* The little picture of it in the list. kbm: 1 a keyboard, 2 a mouse, 3 both. */
+function thumb(k,kbm){
+  var n='http://www.w3.org/2000/svg',h=SHAPES[k],e=document.createElementNS(n,'svg'),i,j;
   e.setAttribute('viewBox','36 62 328 200');e.setAttribute('class','who-pad');e.setAttribute('aria-hidden','true');
   function add(tag,a){var c=document.createElementNS(n,tag),x;for(x in a)c.setAttribute(x,a[x]);e.appendChild(c)}
+  if(kbm){
+    if(kbm&1){add('rect',{x:kbm===3?36:56,y:96,width:kbm===3?230:288,height:130,rx:18});for(j=0;j<3;j++)for(i=0;i<(kbm===3?5:6);i++)add('rect',{'class':'dot',x:(kbm===3?54:78)+i*41,y:114+j*35,width:26,height:22,rx:5})}
+    if(kbm&2){add('rect',{x:kbm===3?286:146,y:kbm===3?120:74,width:kbm===3?72:108,height:kbm===3?106:176,rx:kbm===3?36:54});add('rect',{'class':'dot',x:kbm===3?317:193,y:kbm===3?136:98,width:kbm===3?10:14,height:kbm===3?28:44,rx:6})}
+    return e}
   [h.body,h.l,h.r].forEach(function(d){if(d)add('path',{d:d})});
   function dot(at,x,y,r,side){if(h.one&&h.one!==side)return;add('circle',{'class':'dot',cx:x+(at?at[0]:0),cy:y+(at?at[1]:0),r:r})}
   if(!h.nosticks){dot(h.ls,156,172,19,'L');dot(h.rs,244,172,19,'R')}
@@ -560,7 +636,7 @@ function show(){
     live.forEach(function(p){var li=document.createElement('li'),b=document.createElement('b'),n=document.createElement('span');
       b.textContent=nameOf(p);li.appendChild(b);
       if(p.battery>=0){n.innerHTML=batteryIcon(p.battery,p.charge>=0);n.appendChild(document.createTextNode('%'+p.battery))}
-      else n.textContent=p.charge>=0?t.charge(p.charge):t.noBatt;
+      else n.textContent=p.charge>=0?t.charge(p.charge):isKbm(p)||p.name==='Direksiyon'?'':t.noBatt;
       li.appendChild(n);el.appendChild(li)})});
   $('which').hidden=!v.which;text($('whichL'),t.which);
   redraw('kind',lang,function(el){KINDS.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=t.kinds[k][0];el.appendChild(o)})});
@@ -591,16 +667,16 @@ function show(){
     s&&s.pads.forEach(function(p){
       var li=document.createElement('li'),w=document.createElement('div'),b=document.createElement('b'),d=document.createElement('span'),g=document.createElement('div');
       w.className='who';b.textContent=nameOf(p);
-      d.textContent=(p.usb?'USB, ':'')+(!p.ready?t.wait:p.player?t.player(p.player):!p.user?t.pick:t.ready)+(p.battery>=0?', '+t.battery(p.battery):'')+(p.charge>=0?', '+t.charge(p.charge):'');
-      w.append(b,d);g.className='btns';li.appendChild(thumb(shapeOf(p)));if(p.ready)li.appendChild(mini('print','mini'));
+      d.textContent=(p.usb&&!isKbm(p)?'USB, ':'')+(p.kbm?t.ready:!p.ready?t.wait:p.player?t.player(p.player):!p.user?t.pick:t.ready)+(p.battery>=0?', '+t.battery(p.battery):'')+(p.charge>=0?', '+t.charge(p.charge):'');
+      w.append(b,d);g.className='btns';li.appendChild(thumb(shapeOf(p),p.kbm));if(p.ready)li.appendChild(mini('print','mini'));
       if(p.rumbles)g.appendChild(btn(done==='z'+p.slot?t.buzzed:t.buzz,'small',function(){pick=p.slot;post('rumble','slot='+p.slot);flash('z'+p.slot)}));
-      if(p.ready&&!s.lesson)g.appendChild(btn(t.remap,'small',function(){mapSlot=p.slot;show();$('sMap').scrollIntoView()}));
+      if(p.ready&&!s.lesson)g.appendChild(btn(t.remap,'small',function(){if(isKbm(p)){$('sInp').scrollIntoView();return}mapSlot=p.slot;show();$('sMap').scrollIntoView()}));
       if(p.generic&&p.ready&&!s.lesson){
         g.appendChild(btn(t.teach,'small',function(){post('teach','slot='+p.slot);window.scrollTo({top:0,behavior:'smooth'})}));
         if(p.own)confirmPair(g,'u'+p.slot,t.unteach,t.unteachSure,function(){post('unteach','slot='+p.slot)})}
       if(!p.usb)g.appendChild(btn(t.turnOff,'small',function(){sentOff[p.slot]=Date.now();post('off','slot='+p.slot)}));
       li.append(w,g);el.appendChild(li)})});
-  drawMap(s);
+  drawMap(s);drawInputs(s);
   text($('rumble'),s&&live.some(function(p){return p.rumbles})?(s.rumble<0?t.rx:s.rumble===2?t.r2:s.rumble===1&&!(s.haptics&&s.haptics.state==='felt')?t.r1:''):'');
   text($('teachHint'),s&&!s.lesson&&live.some(function(p){return p.generic&&!p.own})?t.teachHint:'');
   $('sHap').hidden=!(s&&s.haptics);text($('hHap'),t.hap);text($('pHap'),t.hapP);
@@ -637,6 +713,7 @@ function keysOf(p){
     return set(['A','B','X','Y'],['LB','RB','LT','RT'],clicks,w.menu+' (≡)',p.usb?w.view:share?'Share':null,w.xbox,p.usb?null:w.view)}
   if(v===0x057e)return set(['B','A','Y','X'],['L','R','ZL','ZR'],clicks,'+','−',w.home,w.capture);
   if(v===0x2dc8)return set(['B','A','Y','X'],['L','R','L2','R2'],clicks,'Start','Select',w.home,null);
+  if(p.name==='Direksiyon')return set(ds,l12,['L3','R3'],'Options / Start','Share / Select','PS',null);
   return set([w.south,w.east,w.west,w.north],['L1 / LB','R1 / RB','L2 / LT','R2 / RT'],clicks,'Start','Select / Back',w.home,w.pad)}
 /* One controller's buttons, each with what the game is to get. Built again only
  * when the choice changes, so that an open list stays open. */
@@ -659,6 +736,75 @@ function drawMap(s){
   redraw('mapBtns',lang+p.slot,function(el){
     el.appendChild(btn(t.mapReset,'small',function(){post('mapreset','slot='+p.slot)}));
     el.appendChild(btn(t.mapClose,'small',function(){mapSlot=-1;show()}))});
+}
+var OUTS=['CROSS','CIRCLE','SQUARE','TRIANGLE','L1','R1','L2','R2','L3','R3','DPAD_UP','DPAD_DOWN','DPAD_LEFT','DPAD_RIGHT','OPTIONS','CREATE','PS','TOUCHPAD','LS_UP','LS_DOWN','LS_LEFT','LS_RIGHT'];
+/* The keys of the games: their list, and those that are shown. */
+var keySets=null,keySet=null,gotSet='',askSet='',editSet='';
+function read(what,ok,no){fetch('/api/'+what,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(v){ok(v);show()}).catch(no)}
+/* The keyboard, the mouse and the wheel: their switches and what goes with them. */
+function drawInputs(s){
+  var i=s&&s.inputs,x=t.inp;$('sInp').hidden=!i;if(!i)return;
+  function ask1(name,v){return function(){post('inputs',name+'='+v)}}
+  function choice(el,labels,values,now,name){labels.forEach(function(l,k){var b=btn(l,'small',ask1(name,values[k]));b.setAttribute('aria-pressed',values[k]===now);el.appendChild(b)})}
+  function row(el,label){var d=document.createElement('div'),a=document.createElement('span'),g=document.createElement('div');d.className='inp';a.textContent=label;g.className='btns';d.append(a,g);el.appendChild(d);return g}
+  function amount(el,label,send,v,step,lo,hi){var g=row(el,label),o=document.createElement('output'),a=btn('−','small',send(Math.max(lo,v-step))),b=btn('+','small',send(Math.min(hi,v+step)));
+    a.setAttribute('aria-label',label+': '+x.less);b.setAttribute('aria-label',label+': '+x.more);a.disabled=v<=lo;b.disabled=v>=hi;o.textContent=v;g.append(a,o,b)}
+  function pick(el,label,items,now,fn){var l=document.createElement('label'),n=document.createElement('span'),e=document.createElement('select');l.className='pickrow';n.textContent=label;
+    items.forEach(function(q){var o=document.createElement('option');o.value=q[0];o.textContent=q[1];e.appendChild(o)});e.value=now;e.onchange=function(){fn(this.value)};l.append(n,e);el.appendChild(l)}
+  function named(id){var q=(keySets||[]).filter(function(q){return q[0]===id})[0];return q?q[lang==='tr'?1:2]:id}
+  if(i.kbm&&!keySets){keySets=[];read('profiles',function(v){keySets=v;keySets.sort(function(a,b){return(a[3]===0?1:0)-(b[3]===0?1:0)||(a[1]<b[1]?-1:1)})},function(){keySets=null})}
+  var id=editSet||i.keys,want=id+':'+i.rev;
+  if(i.kbm&&gotSet!==want&&askSet!==want){askSet=want;read('profile?id='+id,function(v){keySet=v;gotSet=want},function(){askSet=''})}
+  var set=keySet&&keySet.id===id?keySet:null,many=keySets?keySets.length:0;
+  text($('hInp'),x.h);text($('pInp'),x.p);text($('hKbm'),x.kbm);text($('pKbm'),x.kbmP);text($('hWh'),x.wh);text($('pWh'),x.whP);
+  redraw('kbmOn',lang+i.kbm,function(el){choice(el,x.onoff,[0,1],i.kbm,'kbm')});
+  text($('kbmNow'),!i.kbm?'':i.native?x.nativeNow:i.paused?x.paused:i.devices?x.some(i.devices,s.pads.some(isKbm)):x.none);
+  text($('kbmBt'),i.kbm&&!i.devices&&!s.off?x.btP:'');
+  redraw('kbmDo',lang+i.kbm+!i.devices+i.paused+!!s.off,function(el){if(i.kbm&&!s.off)el.append(btn(x.bt,'small',function(){post('search');window.scrollTo({top:0,behavior:'smooth'})}));if(i.kbm&&i.devices)el.append(btn(x.re,'small',ask1('reconnect',1)),btn(i.paused?x.resume:x.pause,'small',ask1('pause',1)))});
+  redraw('kbmGame',i.kbm?lang+[i.title,i.keys,i.use,i.known,i.menu,i.hint,many].join():'',function(el){if(!i.kbm)return;
+    var p=document.createElement('p');p.className='hint';p.textContent=(!i.known?x.noWatch(named(i.keys)):i.title?x.game(i.game||i.title,named(i.keys)):x.noGame(named(i.keys)))+(i.menu?' '+x.inMenu:'')+(i.hint?' '+x.hint:'');el.appendChild(p);
+    if(i.title&&many)pick(el,x.use,[['auto',x.useAuto],['native',x.useNative]].concat(keySets.map(function(q){return[q[0],named(q[0])]})),i.use,function(v){post('inputs','use='+v)})});
+  ['hNet','pNet','hGta','pGta','hKeys','pKeys'].forEach(function(e){$(e).hidden=!i.kbm});$('hGta').hidden=$('pGta').hidden=!i.kbm&&!i.wheel;
+  text($('hNet'),x.net);text($('pNet'),x.netP);text($('hGta'),x.gta);text($('pGta'),x.gtaP);text($('hKeys'),x.keysH);$('keysBox').hidden=!i.kbm;text($('keysSum'),x.keysSum);text($('pKeys'),x.keysP);
+  redraw('netOn',i.kbm?lang+i.net:'',function(el){if(i.kbm)choice(el,x.onoff,[0,1],i.net,'net')});
+  redraw('netNow',i.kbm&&i.net?lang+i.pc:'',function(el){if(!i.kbm||!i.net)return;if(i.pc){el.textContent=x.netYes;return}var b=document.createElement('span');b.className='addr';b.textContent=location.origin+'/play';el.append(x.netAt,b)});
+  redraw('gtaOn',i.kbm||i.wheel?lang+i.gta:'',function(el){if(i.kbm||i.wheel)choice(el,x.onoff,[0,1],i.gta,'gta')});
+  text($('gtaNow'),(i.kbm||i.wheel)&&i.gta?x.gtaS[i.gtaState]||'':'');
+  text($('dsHint'),i.kbm||i.wheel?x.ds:'');
+  redraw('keysPick',i.kbm?lang+id+i.keys+many:'',function(el){if(!i.kbm)return;if(!many)return;
+    pick(el,x.pick,keySets.map(function(q){return[q[0],named(q[0])+(q[0]===i.keys?x.inUse:'')]}),id,function(v){editSet=v===i.keys?'':v;show()})});
+  function tune(name){return function(v){return function(){post('inputs','tune='+id+'.'+name+'.'+v)}}}
+  redraw('kbmSet',i.kbm&&set?lang+id+[set.sens,set.deadzone,set.ads_pct,set.invert_y].join():'',function(el){if(!i.kbm||!set)return;
+    amount(el,x.sens,tune('sens'),set.sens,1,1,50);amount(el,x.ads,tune('ads'),set.ads_pct,10,30,200);amount(el,x.dz,tune('deadzone'),set.deadzone,5,0,60);
+    var g=row(el,x.inv);x.onoff.forEach(function(l,k){var b=btn(l,'small',tune('invert')(k));b.setAttribute('aria-pressed',k===set.invert_y);g.appendChild(b)})});
+  redraw('keys',i.kbm?lang+want+gotSet+i.arm+!i.devices:'',function(el){if(!i.kbm)return;
+    if(!set){el.textContent=x.load;return}
+    var layers=set.layers,last=-1;
+    [2,0,1,3,4].forEach(function(layer){set.actions.forEach(function(a){if(a.layer!==layer)return;
+      if(layers&&last!==layer){last=layer;var h=document.createElement('li');h.className='group';h.textContent=x.layer[layer];el.appendChild(h)}
+      var li=document.createElement('li'),n=document.createElement('span'),to=document.createElement('small'),label=lang==='tr'?a.label:a.label_en;
+      n.textContent=label;to.textContent=a.out.split('+').map(function(o){var k=OUTS.indexOf(o);return k>=18?x.ls[k-18]:k>=0?t.mapB[k]:/^MODE/.test(o)?x.mode:o}).join(' + ');if(to.textContent!==label)n.appendChild(to);li.appendChild(n);
+      [0,1].forEach(function(k){var at=id+'.'+a.id+'.'+k,key=a.keys[k],on=i.arm===at,b=btn(on?x.press:key?x.k[key]||key.replace(/_/g,' '):x.empty,'small'+(on?' armed':''),on?ask1('cancel',1):ask1('bind',at));
+        b.disabled=!i.devices;b.setAttribute('aria-label',label+': '+b.textContent);li.appendChild(b)});
+      if(i.arm.indexOf(id+'.'+a.id+'.')===0){var g=document.createElement('div');g.className='btns armbar';g.append(btn(x.clear,'small',ask1('unbind',i.arm)),btn(x.cancel,'small',ask1('cancel',1)));li.appendChild(g)}
+      el.appendChild(li)})})});
+  redraw('keysEnd',i.kbm&&set?lang+id+!i.devices+set.mod:'',function(el){if(!i.kbm||!set)return;if(!i.devices){var p=document.createElement('p');p.className='hint';p.textContent=x.needs;el.appendChild(p)}
+    if(set.mod)el.appendChild(btn(x.reset,'small',ask1('restore',id)))});
+  redraw('whOn',lang+i.wheel,function(el){choice(el,x.onoff,[0,1],i.wheel,'wheel')});
+  function wheel(what){return function(){post('wheel',what)}}
+  var w=i.wheel&&s.wheel;
+  text($('whNow'),!i.wheel?'':w?x.whWith(w.with,w.driving):x.whNone);$('whLive').hidden=!w;
+  if(w){text($('whName'),w.name);text($('whAngle'),x.whAngle(w.angle));$('whTurn').style.left=Math.max(0,Math.min(100,50+w.angle/9))+'%';
+    redraw('whBars',lang,function(el){x.whAx.forEach(function(l){var d=document.createElement('div'),a=document.createElement('span'),o=document.createElement('i');a.textContent=l;o.appendChild(document.createElement('i'));d.append(a,o);el.appendChild(d)})});
+    [w.gas,w.brake,w.clutch].forEach(function(v,k){$('whBars').children[k].lastChild.firstChild.style.width=v+'%'})}
+  redraw('whTeach',w&&w.can?lang+ask+[w.step,w.release,w.sure,w.taught,w.done].join():'',function(el){if(!w||!w.can)return;
+    var p=document.createElement('p'),g=document.createElement('div');g.className='more btns';
+    if(w.step){p.className='ask';p.setAttribute('aria-live','polite');p.textContent=w.release?x.whRel:x.whAsk[w.step];g.append(btn(t.aSkip,'small',wheel('skip')));if(w.n)g.append(btn(t.aBack,'small',wheel('back')));g.append(btn(t.aLeave,'small',wheel('leave')))}
+    else{p.className='hint';p.textContent=w.done?x.whDone:w.sure?'':x.whGuess;g.append(btn(x.whTeach,'small',wheel('teach')));if(w.taught)confirmPair(g,'wheel',x.whForget,t.sure,wheel('forget'))}
+    el.append(p,g)});
+  redraw('whSet',i.wheel?lang+[i.deg,i.spring,i.adz,i.join,i.pedal].join():'',function(el){if(!i.wheel)return;
+    choice(row(el,x.join),[x.joins[1],x.joins[0]],[1,0],i.join,'join');choice(row(el,x.pedal),x.pedals,[0,1,2],i.pedal,'pedal');
+    choice(row(el,x.deg),['270°','360°','540°','900°'],[270,360,540,900],i.deg,'deg');choice(row(el,x.spring),x.springs,[0,20,40,70],i.spring,'spring');choice(row(el,x.adz),x.adzs,[0,12,25],i.adz,'adz')});
 }
 function confirmPair(el,key,label,sure,fn){
   if(ask===key)el.append(btn(sure,'small sure',function(){ask='';fn();show()}),btn(t.no,'small',function(){ask='';show()}));

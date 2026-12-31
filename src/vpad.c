@@ -11,6 +11,9 @@
 
 static int  g_hid_fd = -1;
 static Vpad g_vpads[MAX_CONTROLLERS];
+static unsigned g_used;
+static Vpad *g_target;
+static void (*g_mix)(NormalizedInput *);
 
 int vpad_init(void)
 {
@@ -57,6 +60,8 @@ Vpad *vpad_create(uint32_t user_id)
     vpad->report.right_stick_y = 128;
     vpad->report.active        = 1;
     vpad->report.orient_w      = 1.0f;
+    vpad->last.left_stick_x = vpad->last.left_stick_y = 128;
+    vpad->last.right_stick_x = vpad->last.right_stick_y = 128;
 
     return vpad;
 }
@@ -68,10 +73,55 @@ bool vpad_available(void)
     return false;
 }
 
+void vpad_mix(Vpad *target, void (*mix)(NormalizedInput *in))
+{
+    g_target = target;
+    g_mix = mix;
+}
+
+Vpad *vpad_in_use(const Vpad *not, unsigned *used)
+{
+    Vpad *best = NULL;
+
+    for (int i = 0; i < MAX_CONTROLLERS; i++)
+        if (g_vpads[i].active && &g_vpads[i] != not && (!best || g_vpads[i].used > best->used))
+            best = &g_vpads[i];
+    if (used) *used = best ? best->used : 0;
+    return best;
+}
+
+static bool touched(const NormalizedInput *in)
+{
+    const uint8_t s[4] = { in->left_stick_x, in->left_stick_y, in->right_stick_x, in->right_stick_y };
+
+    for (int i = 0; i < 4; i++)
+        if (s[i] < 128 - 45 || s[i] > 128 + 45) return true;
+    return in->cross || in->circle || in->square || in->triangle || in->l1 || in->r1 || in->l3 || in->r3 ||
+           in->dpad_up || in->dpad_down || in->dpad_left || in->dpad_right || in->options || in->create ||
+           in->ps_button || in->touchpad || in->l2_analog > 40 || in->r2_analog > 40;
+}
+
+static int submit(Vpad *vpad, const NormalizedInput *input);
+
 int vpad_submit_input(Vpad *vpad, const NormalizedInput *input)
 {
     if (!vpad || !vpad->active) return -1;
+    vpad->last = *input;
+    if (touched(input)) vpad->used = ++g_used;
+    return vpad_again(vpad);
+}
 
+int vpad_again(Vpad *vpad)
+{
+    if (!vpad || !vpad->active) return -1;
+    if (vpad != g_target || !g_mix) return submit(vpad, &vpad->last);
+    NormalizedInput mixed = vpad->last;
+    g_mix(&mixed);
+    return submit(vpad, &mixed);
+}
+
+static int submit(Vpad *vpad, const NormalizedInput *input)
+{
     VpadReport *rpt = &vpad->report;
     uint32_t buttons = 0;
 
@@ -130,6 +180,7 @@ void vpad_destroy(Vpad *vpad)
 
     vpad->active = false;
     vpad->handle = -1;
+    if (vpad == g_target) g_target = NULL;
 }
 
 void vpad_shutdown(void)

@@ -7,6 +7,8 @@
 #include "../../include/controller.h"
 #include "../../include/game_rumble.h"
 #include "../../include/remap.h"
+#include "../../include/inputs.h"
+#include "../../include/controllers/wheel.h"
 #include "../../include/battery_notice.h"
 #include "../../include/haptics.h"
 #include "../../include/tile.h"
@@ -29,6 +31,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 #define STATE_DIR      "/data/anycontroller"
@@ -110,6 +113,7 @@
 #define BUZZ_MS          400
 #define RUMBLE_EVERY_MS  16
 #define STEP             12
+#define KBM_ASLEEP_MS    120000  /* a keyboard not touched for this long goes without a word */
 #define SOUND_FOR_MS     4000    /* hits from a game's sound: after a pad's last press */
 #define FORCE_MS         60000
 #define DS3_SHOWN_MS     40000
@@ -167,9 +171,13 @@ typedef struct {
     long      picked_ms, cross_ms;  /* Cross: first and last time since the picker, 0: not yet */
     long      cancel_ms;        /* Circle in the picker, 0: no */
     uint32_t  held;             /* buttons of the last input */
+
+    int       kbm;              /* no pad: a keyboard or mouse, KBM_HID_*; inputs.c plays with it */
 } Pad;
 
 static Pad pads[HOST_MAX_PADS];
+static char typed_code[12];             /* what is to be typed on a keyboard that is being paired */
+_Static_assert(INPUT_BT + HOST_MAX_PADS <= INPUT_OWNERS, "a keyboard in every slot");
 
 /* ---- pads ---------------------------------------------------------------- */
 
@@ -368,12 +376,79 @@ static void merge(const Pad *a, const Pad *b, pad_state *out)
     out->charging = l->charging || r->charging;
 }
 
+/* A keyboard or mouse is connected, or gone. */
+static void kbm_here(int slot, const pad_info *info, long now)
+{
+    static bool explained;
+    Pad *p = &pads[slot];
+
+    p->used = p->typed = true;
+    p->partner = -1;
+    p->connected_ms = p->touched_ms = now;
+    p->kbm = info->kbm;
+    p->vid = info->vid;
+    p->pid = info->pid;
+    snprintf(p->name, sizeof(p->name), "%s", p->kbm == KBM_HID_KEYS ? "Klavye" : p->kbm == KBM_HID_MOUSE ? "Fare" : "Klavye ve fare");
+    force_until_ms = 0;
+    failed_tries = 0;
+    inputs_attach(INPUT_BT + slot, p->vid, p->pid);
+    log_line("slot %d: %s (%04x:%04x)", slot, p->name, p->vid, p->pid);
+    hooks.notify("Bluetooth %s bağlandı%s", p->kbm == KBM_HID_KEYS ? "klavye" : p->kbm == KBM_HID_MOUSE ? "fare" : "klavye ve fare",
+                 explained ? "" : p->kbm & KBM_HID_KEYS ? ". Bir tuşa bas" : ". Bir düğmesine bas");
+    explained = true;
+}
+
+static void kbm_gone(int slot, bool tell)
+{
+    Pad *p = &pads[slot];
+
+    inputs_detach(INPUT_BT + slot);
+    if (tell)
+        hooks.notify("Bluetooth %s ayrıldı", p->kbm == KBM_HID_KEYS ? "klavye" : p->kbm == KBM_HID_MOUSE ? "fare" : "klavye ve fare");
+    p->used = false;
+    p->kbm = 0;
+}
+
+static uint64_t time_us(void)
+{
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000 + (uint64_t)ts.tv_nsec / 1000;
+}
+
+static void on_kbm(void *ud, int slot, const uint8_t *key, const uint8_t *mouse)
+{
+    long now = now_ms();
+
+    (void)ud;
+    if (!pads[slot].used || !pads[slot].kbm)
+        return;
+    pads[slot].touched_ms = now;
+    if (key)
+        inputs_keyboard(INPUT_BT + slot, key, 8, false);
+    if (mouse)
+        inputs_mouse(INPUT_BT + slot, mouse, 8, time_us());
+}
+
+static void on_code(void *ud, const char *code)
+{
+    (void)ud;
+    snprintf(typed_code, sizeof(typed_code), "%s", code);
+    hooks.notify("Klavyede %s yaz, sonra Enter'a bas", code);
+}
+
 static void on_connect(void *ud, int slot, const pad_info *info)
 {
     Pad *p = &pads[slot];
 
     (void)ud;
     memset(p, 0, sizeof(*p));
+    typed_code[0] = 0;
+    if (info->kbm) {
+        kbm_here(slot, info, now_ms());
+        return;
+    }
     p->used = true;
     p->partner = -1;
     p->connected_ms = p->touched_ms = now_ms();
@@ -525,6 +600,8 @@ static void on_state(void *ud, int slot, const pad_state *st)
     if (!p->used)
         return;
     p->state = *st;
+    if (p->kbm)
+        return;                     /* its battery */
     if (in_use(st))
         p->touched_ms = now;
     if (!p->typed)
@@ -571,6 +648,10 @@ static void on_disconnect(void *ud, int slot)
     keen_until_ms = now_ms() + SEARCH_KEEN_MS;
     if (!p->used)
         return;
+    if (p->kbm) {                   /* asleep after a while: no news */
+        kbm_gone(slot, now_ms() - p->touched_ms < KBM_ASLEEP_MS);
+        return;
+    }
     if (p->partner >= 0) {          /* the other half plays on by itself */
         part(slot, p->partner);
         hooks.notify("%s kolunun bağlantısı kesildi", p->name);
@@ -626,6 +707,8 @@ static void switch_off(int slot)
 {
     int other = pads[slot].partner;
 
+    if (pads[slot].kbm)
+        kbm_gone(slot, false);
     if (other >= 0) {
         part(slot, slot);
         pads[other].used = false;
@@ -665,9 +748,22 @@ static void follow_removed_pads(long now)
 static void remove_pads(void)
 {
     for (int i = 0; i < HOST_MAX_PADS; i++) {
+        if (pads[i].kbm)
+            kbm_gone(i, false);
         take_vpad(i);
         pads[i].used = false;
     }
+}
+
+/* Keyboards and mice are let in while they are switched on in the panel. */
+static void follow_kbm(void)
+{
+    bool on = inputs_bt_on();
+
+    host_accept_kbm(host, on);
+    for (int i = 0; i < HOST_MAX_PADS && !on; i++)
+        if (pads[i].used && pads[i].kbm)
+            switch_off(i);
 }
 
 /* ---- players ------------------------------------------------------------- */
@@ -935,6 +1031,17 @@ void bt_usb_remap(int u, uint16_t vid, uint16_t pid, NormalizedInput *in)
     remap_apply(HOST_MAX_PADS + u, vid, pid, in);
 }
 
+const char *bt_pad_name(int32_t handle)
+{
+    for (int i = 0; i < HOST_MAX_PADS; i++)
+        if (pads[i].used && pads[i].vpad && pads[i].vpad->handle == handle)
+            return pads[i].partner >= 0 ? "Joy-Con" : pads[i].name;
+    for (int u = 0; u < BT_USB_PADS; u++)
+        if (cable[u].used && cable[u].handle == handle)
+            return cable[u].name;
+    return "Kol";
+}
+
 void bt_usb_motors(int u, uint8_t *large, uint8_t *small)
 {
     *large = u >= 0 && u < BT_USB_PADS ? cable[u].large : 0;
@@ -973,7 +1080,7 @@ static void battery_tell(long now)
     for (int i = 0; i < HOST_MAX_PADS; i++) {
         const Pad *p = &pads[i];
         /* A pair of Joy-Cons is one controller. */
-        bool here = p->used && p->vpad && !(p->partner >= 0 && p->partner < i);
+        bool here = p->used && (p->vpad || p->kbm) && !(p->partner >= 0 && p->partner < i);
         const char *name = !here ? NULL : p->generic ? "Kol" : p->name;
         int pct = here && p->state.has_battery && p->state.battery_pct <= 100 ? p->state.battery_pct : -1;
         /* An Xbox pad tells four levels only: 33 is its last but one. */
@@ -1217,7 +1324,7 @@ static int pads_in_use(void)
     int n = 0;
 
     for (int i = 0; i < HOST_MAX_PADS; i++)
-        n += pads[i].used && pads[i].vpad;
+        n += pads[i].used && (pads[i].vpad || pads[i].kbm);
     return n;
 }
 
@@ -1228,10 +1335,10 @@ static void set_ui(UiPhase phase, long now)
     if (ui == phase)
         return;
     if (phase == UI_FOUND && !ui_progress.known && ui != UI_FAILED)
-        hooks.notify("Kol bulundu, eşleştirme tuşunu bırak");
+        hooks.notify("%s bulundu, eşleştirme tuşunu bırak", ui_progress.kbm ? "Klavye ya da fare" : "Kol");
     if (phase == UI_FAILED && !ui_progress.known && (!failed_note_ms || now - failed_note_ms > NOTE_FAILED_MS)) {
         failed_note_ms = now;
-        hooks.notify("Eşleşemedi, tekrar deniyorum. Kolu eşleştirme modunda tut");
+        hooks.notify("Eşleşemedi, tekrar deniyorum. %s eşleştirme modunda tut", ui_progress.kbm ? "Klavyeyi ya da fareyi" : "Kolu");
     }
     ui = phase;
     ui_since_ms = now;
@@ -1268,7 +1375,7 @@ static void follow_progress(long now)
     } else if (n > last_pads) {
         long latest = 0;
         for (int i = 0; i < HOST_MAX_PADS; i++)
-            if (pads[i].used && pads[i].vpad && pads[i].connected_ms >= latest) {
+            if (pads[i].used && (pads[i].vpad || pads[i].kbm) && pads[i].connected_ms >= latest) {
                 latest = pads[i].connected_ms;
                 ui_slot = i;
             }
@@ -1340,6 +1447,8 @@ static size_t panel_state(char *out, size_t max)
         PUT(",\"room\":%ld", room_until_ms ? 20 : (host_room_left(host) + 999) / 1000);
     else
         asked_room = false;
+    if (typed_code[0] && (ui == UI_FOUND || ui == UI_PAIRING || ui == UI_SETUP))
+        PUT(",\"code\":\"%s\"", typed_code);
     if (ds3_shown_ms)
         PUT(",\"ds3\":%s", ds3_shown_ok ? "true" : "false");
     if (taught_ms)
@@ -1351,6 +1460,12 @@ static size_t panel_state(char *out, size_t max)
         bool one = true;
         if (!p->used)
             continue;
+        if (p->kbm) {
+            PUT("%s{\"slot\":%d,\"pair\":-1,\"kbm\":%d,\"name\":\"%s\",\"vid\":%u,\"pid\":%u,\"battery\":%d}", first ? "" : ",",
+                i, p->kbm, p->name, p->vid, p->pid, st->has_battery && st->battery_pct <= 100 ? st->battery_pct : -1);
+            first = false;
+            continue;
+        }
         pad_state both;                 /* a pair of Joy-Cons is drawn as one */
         if (p->partner >= 0) {
             merge(p, &pads[p->partner], &both);
@@ -1407,14 +1522,17 @@ static size_t panel_state(char *out, size_t max)
         PUT("}");
         first = false;
     }
-    PUT("],\"saved\":[");
+    PUT("]");
+    n += inputs_state(out + n, max - n);
+    n += wheel_state(out + n, max - n);
+    PUT(",\"saved\":[");
     first = true;
     for (int i = 0; state == BT_OPEN && i < host_saved_count(host); i++) {
         host_saved d;
         if (!host_saved_get(host, i, &d))
             break;
-        PUT("%s{\"addr\":\"%02X%02X%02X%02X%02X%02X\",\"vid\":%u,\"pid\":%u,\"slot\":%d}", first ? "" : ",",
-            d.addr[5], d.addr[4], d.addr[3], d.addr[2], d.addr[1], d.addr[0], d.vid, d.pid, d.slot);
+        PUT("%s{\"addr\":\"%02X%02X%02X%02X%02X%02X\",\"vid\":%u,\"pid\":%u,\"slot\":%d,\"kbm\":%d}", first ? "" : ",",
+            d.addr[5], d.addr[4], d.addr[3], d.addr[2], d.addr[1], d.addr[0], d.vid, d.pid, d.slot, d.kbm);
         first = false;
     }
     PUT("]}");
@@ -1434,6 +1552,10 @@ static bool panel_command(const char *name, const char *arg)
     Command c;
     bool ok = false;
 
+    if (strcmp(name, "inputs") == 0)
+        return inputs_command(arg);
+    if (strcmp(name, "wheel") == 0)
+        return wheel_command(arg);
     for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); i++)
         ok |= strcmp(name, known[i]) == 0;
     if (!ok || n_commands == (int)(sizeof(commands) / sizeof(commands[0])))
@@ -1573,7 +1695,7 @@ static void do_commands(long now)
 
 static void open_panel(void)
 {
-    const WebHooks web = { panel_state, panel_command, LOG_PATH };
+    const WebHooks web = { panel_state, panel_command, inputs_read, LOG_PATH };
 
     web_open(&web);
 }
@@ -1602,7 +1724,7 @@ static void begin_open(long delay_ms)
 
 static void try_open(void)
 {
-    host_events ev = { on_connect, on_state, on_disconnect, NULL, on_idle, on_system };
+    host_events ev = { on_connect, on_state, on_disconnect, NULL, on_idle, on_system, on_kbm, on_code };
     hci_t hci;
 
     tries++;
@@ -1651,6 +1773,8 @@ void bt_init(const BtHooks *h)
     disabled = off_by_file = access(OFF_FLAG, F_OK) == 0;
     haptics_load(HAPTICS_PATH);
     remap_load(REMAP_PATH);
+    inputs_load(STATE_DIR);
+    wheel_load(STATE_DIR "/wheels.txt");
     open_panel();
     if (disabled)
         log_line("%s exists: Bluetooth is not used", OFF_FLAG);
@@ -1688,6 +1812,7 @@ bool bt_poll(int wait_ms)
         return false;
     }
 
+    follow_kbm();
     search(now_ms());
     host_poll(host, wait_ms);
     read_console_log(now_ms());

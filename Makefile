@@ -32,6 +32,21 @@ SRCS = \
     src/pad_convert.c \
     src/remap.c \
     src/battery_notice.c \
+    src/inputs.c \
+    src/wheel_mix.c \
+    src/netinput.c \
+    src/game_watch.c \
+    src/hub/kbm_ws.c \
+    src/hub/kbm_config.c \
+    src/hub/kbm_builtin_gen.c \
+    src/hub/kbm_gta6_rawaim.c \
+    src/hub/kbm_engine.c \
+    src/hub/kbm_keys.c \
+    src/hub/kbm_hidfix.c \
+    src/hub/kbm_wheel.c \
+    src/hub/hid_boot.c \
+    src/controllers/wheel.c \
+    src/controllers/wheel_hid.c \
     src/controllers/switch_pro.c \
     src/controllers/switch_online.c \
     src/controllers/xbox360.c \
@@ -59,6 +74,10 @@ all: $(TARGET)
 
 $(TARGET): $(OBJS)
 	$(CC) -o $@ $^ $(LDFLAGS)
+
+build/src/hub/%.o: CFLAGS += -include src/hub/own_libc.h
+# Looked up while running, see src/game_watch.c.
+build/src/hub/kbm_gta6_rawaim.o: CFLAGS += -DsceKernelGetAppInfo=game_app_info -Dghostpad_status_log=log_line
 
 build/%.o: %.c
 	@mkdir -p $(@D)

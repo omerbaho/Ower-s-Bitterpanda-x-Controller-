@@ -6,12 +6,18 @@ Her sürüm numarası `0.6.0-panelN` biçimindedir. Yalnızca elimde hem derleme
 
 | Sürüm | Derleme | Kaynak kod |
 |---|---|---|
-| panel27 (son) | [ELF](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf) | deponun kendisi |
+| panel33 (son) | [ELF](versions/panel33/Owers-Bitterpanda-x-controller-panel33.elf) | [kaynak](versions/panel33/source-panel33.tar.gz) |
+| panel32 | [ELF](versions/panel32/Owers-Bitterpanda-x-controller-panel32.elf) | [kaynak](versions/panel32/source-panel32.tar.gz) |
+| panel31 | [ELF](versions/panel31/Owers-Bitterpanda-x-controller-panel31.elf) | [kaynak](versions/panel31/source-panel31.tar.gz) |
+| panel30 | [ELF](versions/panel30/Owers-Bitterpanda-x-controller-panel30.elf) | [kaynak](versions/panel30/source-panel30.tar.gz) |
+| panel29 | [ELF](versions/panel29/Owers-Bitterpanda-x-controller-panel29.elf) | [kaynak](versions/panel29/source-panel29.tar.gz) |
+| panel28 (tanı sürümü) | [ELF](versions/panel28/Owers-Bitterpanda-x-controller-panel28-tani.elf) | [kaynak](versions/panel28/source-panel28.tar.gz) |
+| panel27 | [ELF](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf) | [kaynak](https://github.com/omerbaho/ower-s-bitterpanda-x-controller-/tree/v0.6.0-panel27) |
 | panel13 | [ELF](versions/panel13/Owers-Bitterpanda-x-controller-panel13.elf) | [kaynak](versions/panel13/source-panel13.tar.gz) |
 | panel8 | [ELF](versions/panel8/Owers-Bitterpanda-x-controller-panel8.elf) | [kaynak](versions/panel8/source-panel8.tar.gz) |
 | panel6 | [ELF](versions/panel6/Owers-Bitterpanda-x-controller-panel6.elf) | [kaynak](versions/panel6/source-panel6.tar.gz) |
 
-panel6, panel8 ve panel13 kaynaklarından derlendiğinde yukarıdaki ELF dosyaları bayt bayt aynı çıkar.
+Kaynak arşivi olan sürümler derlendiğinde yukarıdaki ELF dosyaları bayt bayt aynı çıkar.
 
 ## panel6
 AnyController 0.6.0 üzerine: web paneli (port 8095), PS5 Medya bölümünde simge, kedi çıkartmaları, Bluetooth kollar.
@@ -43,19 +49,51 @@ AnyController 0.6.0 üzerine: web paneli (port 8095), PS5 Medya bölümünde sim
 ## panel27
 - Xbox Series kollarında Bluetooth pil servisi okunuyor.
 
+## panel28 (tanı sürümü)
+- panel27 ile aynı. Yalnızca USB kolların gönderdiği veriyi teknik kayda yazar. Tuşları yanlış çalışan bir 2.4 GHz kol için yapıldı.
+
+## panel29
+- USB klavye ve fare. Temeli coru182'nin PS5 Control Hub projesi.
+- Direksiyon: Logitech G29 ve G923, Thrustmaster T300 RS ve T-GT II, Hori Racing Wheel Apex.
+
+## panel30
+- Control Hub'daki düzeltmeler: F6 duraklatır, F8 yeniden bağlar, Create ile Options direksiyonu duraklatır.
+- PS5 klavyeyi ya da fareyi geri alırsa program yeniden devralır.
+
+## panel31
+- Oyuna göre tuşlar: yaklaşık 50 oyun için hazır, panelden değiştirilebilir.
+- Aynı ağdaki bilgisayarın klavyesi ve faresi (`/play` sayfası).
+- GTA VI'da 1:1 fare ve araca binince değişen tuşlar. Temeli soldsawn'ın ps5-gta6-rawaim projesi.
+
+## panel32
+- GTA VI kısmı oyunun 01.002.001, 01.002.002 ve 01.003.001 sürümlerini tanır.
+
+## panel33
+- Bluetooth klavye ve fare. Kod isteyen klavyelerde kod ekranda ve panelde çıkar.
+- Direksiyon bütün oyunlarda kolla birlikte çalışır, sürüşü gaz pedalından ya da direksiyonun dönmesinden anlar.
+- Daha çok direksiyon: Logitech G25, G27, G920, G923 (Xbox), Driving Force serisi, MOMO, PRO; Thrustmaster T150, TMX, T248, TX, T500, TS serisi; Fanatec; Moza, Simagic, PXN ve başkaları.
+- Tanınmayan direksiyonun pedalları ve tuşları panelden öğretilebilir.
+- Panelde direksiyonun açısı ve pedallar canlı görünür.
+
 ### Ne denendi?
-Gerçek PS5'te (14.42) Xbox, Nintendo Switch, PS4 kolları ve DualSense çalışıyor. Xbox ve PS4'te Bluetooth titreşimi doğrulandı; Xbox'ta pil yüzdesi görünüyor (doğruluğu kontrol edilmedi). Diğer kollar ve özelliklerin çoğu yalnızca simülasyonla sınandı.
+Gerçek PS5'te (14.42) Xbox, Nintendo Switch, PS4 kolları ve DualSense çalışıyor. Xbox ve PS4'te Bluetooth titreşimi doğrulandı; Xbox'ta pil yüzdesi görünüyor (doğruluğu kontrol edilmedi). Diğer kollar, özelliklerin çoğu ve panel28'den sonra eklenenler yalnızca simülasyonla sınandı.
 
 ---
 
 # Version history
 
-Builds are numbered `0.6.0-panelN`. Files are published only for versions whose build and source were both kept (table above). panel6, panel8 and panel13 rebuild byte for byte from their source archives; panel27's source is this repository.
+Builds are numbered `0.6.0-panelN`. Files are published only for versions whose build and source were both kept (table above). Every version with a source archive rebuilds byte for byte; panel27's source is the repository at tag v0.6.0-panel27.
 
 - **panel6:** web panel on port 8095, Media tile, cat stickers, Bluetooth controllers, on top of AnyController 0.6.0.
 - **panel8:** PS5 haptics translated to motors; vibration from game sound; "make way for the DualSense" button.
 - **panel13:** USB vibration, Twin USB, strength setting, controller shapes and animations.
 - **14:** vibration extended to USB pads and dongles. **15:** unknown pads try the Xbox rumble command. **16:** PS2 USB adapters. **17–18:** button remapping with each pad's own button names. **19:** Wii Remote vibration. **20:** battery/charging display fixed. **21–22:** PS5 battery notifications. **23:** Switch battery fixes. **24–25:** Xbox battery over USB, low warning fix. **26:** name and battery icon at the top of the panel.
 - **panel27:** reads the Bluetooth Battery Service of Xbox Series pads.
+- **panel28 (diagnostic):** the same as panel27, but logs what a USB pad sends.
+- **panel29:** USB keyboard and mouse, and racing wheels (Logitech G29/G923, Thrustmaster T300 RS/T-GT II, Hori Apex), based on coru182's PS5 Control Hub.
+- **panel30:** Control Hub's fixes: F6 pauses, F8 reconnects, Create + Options pauses a wheel, devices are taken back if the PS5 grabs them again.
+- **panel31:** keys for each of about 50 games, editable in the panel; a computer's keyboard and mouse over the network (`/play`); GTA VI 1:1 mouse and vehicle keys, based on soldsawn's ps5-gta6-rawaim.
+- **panel32:** the GTA VI part knows versions 01.002.001, 01.002.002 and 01.003.001.
+- **panel33:** Bluetooth keyboards and mice, with a code on the screen for keyboards that want one; a wheel plays along with a controller in every game and notices driving by itself; many more wheels; pedals and buttons of an unknown wheel can be taught; the wheel's angle and pedals are shown live.
 
-**Tested on a real PS5 (14.42):** Xbox, Nintendo Switch, PS4 and DualSense controllers work. Bluetooth vibration confirmed for Xbox and PS4; Xbox pads show a battery percentage (accuracy not checked). Other controllers and most features were only simulated.
+**Tested on a real PS5 (14.42):** Xbox, Nintendo Switch, PS4 and DualSense controllers work. Bluetooth vibration confirmed for Xbox and PS4; Xbox pads show a battery percentage (accuracy not checked). Other controllers, most features, and everything added after panel28 were only simulated.

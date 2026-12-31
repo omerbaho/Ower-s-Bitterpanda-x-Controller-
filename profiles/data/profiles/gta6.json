@@ -1,0 +1,588 @@
+{
+ "id": "gta6",
+ "name": "Grand Theft Auto VI",
+ "template": "tps",
+ "native_kbm_ps5": false,
+ "native_kbm_note": "GTA VI (PS5, Nov 2026) has no PC version yet; keys follow GTA V on PC, buttons follow GTA VI's Default control scheme on PS5.",
+ "ads_pct": 100,
+ "confidence": "medium",
+ "sources": [
+  "https://www.gta6map.net/wiki/gta-6/guides/gta-6-controls",
+  "https://www.g2a.com/news/gta-6-news/gta-6-controls-guide-ps5-and-xbox/",
+  "https://outputlag.com/guides/gta-6-controls/"
+ ],
+ "tips": {
+  "es": "En el juego: Ajustes → Controles → Esquema de control: Predeterminado (este perfil usa ese esquema, no el Clásico). Con GTA VI 01.002.001 el mouse gira la cámara 1:1 (sin zona muerta ni aceleración del stick) y el bridge sabe cuándo subís o bajás de un vehículo: los controles cambian solos. Dentro de una moto o aeronave apretá B para elegir el modo (auto → moto → avión → a pie); se acuerda para ese tipo de vehículo. «A pie» sirve para lo que el juego trata como vehículo pero se maneja caminando, como la silla de ruedas. Minijuegos (puentear autos, billar, pesca): F7 = modo stick (mouse = stick derecho, WASD = stick izquierdo; L1 = Tab, R1 = Q, L2 = clic derecho, R2 = clic izquierdo), F7 otra vez para volver. Pesca: Controles de pesca en Opción 2. Si la versión del juego es otra, el mouse mueve el stick como siempre: zona muerta al mínimo y F10 para medirla. Mods: F1 = R3 + derecha (abre el menú Leonida; con VI-Patch, primera persona), F2 = cámara libre de VI-Patch, F3 / F4 = siguiente / anterior canción de la radio propia de VI-Patch, F5 = L3 + Cuadrado (otros menús de mods). En el menú: flechas = cruceta, Enter = Cruz, Retroceso = Círculo. F6 apaga el mando virtual para jugar con un DualSense real.",
+  "en": "In the game: Settings → Controls → Control Scheme: Default (this profile uses that scheme, not Classic). With GTA VI 01.002.001 the mouse turns the camera 1:1 (no stick dead zone or acceleration) and the bridge knows when you get in or out of a vehicle: the controls switch by themselves. In a motorbike or aircraft press B to pick the mode (car → bike → aircraft → on foot); it is remembered for that kind of vehicle. «On foot» is for things the game treats as a vehicle but you move like walking, such as the wheelchair. Minigames (hotwiring, pool, fishing): F7 = stick mode (mouse = right stick, WASD = left stick; L1 = Tab, R1 = Q, L2 = right click, R2 = left click), F7 again to go back. Fishing: set Fishing controls to Option 2. On another game version the mouse drives the stick as before: dead zone at minimum and F10 to measure it. Mods: F1 = R3 + Right (opens the Leonida menu; with VI-Patch, first person), F2 = VI-Patch freecam, F3 / F4 = VI-Patch custom radio next / previous song, F5 = L3 + Square (other mod menus). In the menu: arrows = D-pad, Enter = Cross, Backspace = Circle. F6 turns the virtual controller off to play with a real DualSense."
+ },
+ "notes": "No PC version yet: keys follow GTA V on PC, buttons follow GTA VI's Default control scheme on PS5 as listed by gta6map.net, G2A and outputlag (they agree on foot, combat and driving). Modes like GTA V: F gets in/out (on foot ↔ car), B cycles on foot → car → bike → air. Cars, motorbikes and boats share the car layer; Shift/Ctrl lean on motorbikes; Shift is the landing gear in aircraft. Uncertain: handbrake (Cross per gta6map/G2A, outputlag says 'should be'), horn on L3 (outputlag only confirms the police siren there), landing gear L3, bicycle buttons (only gta6map lists them), helicopters (not covered). Reload isn't listed in the guides. Scope zoom uses the mouse wheel only while aiming (d-pad up/down). GTA VI 01.002.001: raw mouse aim and the in-vehicle flag come from soldsawn's ps5-gta6-rawaim (camLookAroundHelper hook, g_camGameplayDirector+0xC1C); vehicle classes are learned from the vehicle's vtable.",
+ "actions": [
+  {
+   "id": "run",
+   "label": "Correr (otra vez: esprintar) / nadar rápido",
+   "ps5": "L3",
+   "pc": [
+    "LSHIFT",
+    ""
+   ]
+  },
+  {
+   "id": "jump",
+   "label": "Saltar / trepar / salir a la superficie",
+   "ps5": "CROSS",
+   "pc": [
+    "SPACE",
+    ""
+   ]
+  },
+  {
+   "id": "crouch",
+   "label": "Agacharse (mantener: descansar)",
+   "ps5": "CIRCLE",
+   "pc": [
+    "LCTRL",
+    ""
+   ]
+  },
+  {
+   "id": "melee",
+   "label": "Golpe cuerpo a cuerpo",
+   "ps5": "SQUARE",
+   "pc": [
+    "R",
+    ""
+   ]
+  },
+  {
+   "id": "interact",
+   "label": "Interactuar / cambiar arma rápido (apuntando)",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "E",
+    ""
+   ]
+  },
+  {
+   "id": "aim",
+   "label": "Apuntar / fijar",
+   "ps5": "L2",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "id": "fire",
+   "label": "Disparar / agarrar",
+   "ps5": "R2",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "id": "cover",
+   "label": "Cubrirse (mantener: lanzar rápido) / bucear",
+   "ps5": "R1",
+   "pc": [
+    "Q",
+    ""
+   ]
+  },
+  {
+   "id": "holster",
+   "label": "Enfundar (mantener: equipamiento)",
+   "ps5": "L1",
+   "pc": [
+    "TAB",
+    ""
+   ]
+  },
+  {
+   "id": "zoom_in",
+   "label": "Mira: acercar",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "WHEEL_UP",
+    ""
+   ]
+  },
+  {
+   "id": "zoom_out",
+   "label": "Mira: alejar",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "WHEEL_DOWN",
+    ""
+   ]
+  },
+  {
+   "id": "shoulder",
+   "label": "Cambiar hombro",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "X",
+    ""
+   ]
+  },
+  {
+   "id": "throw_path",
+   "label": "Zoom / trayectoria de lanzamiento",
+   "ps5": "R3",
+   "pc": [
+    "MOUSE3",
+    ""
+   ]
+  },
+  {
+   "id": "focus",
+   "label": "Modo foco / habilidad especial",
+   "ps5": "L3+R3",
+   "pc": [
+    "V",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "vehicle",
+   "label": "Subir / bajar del vehículo",
+   "ps5": "TRIANGLE+MODE_TOGGLE",
+   "pc": [
+    "F",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "mode",
+   "label": "Cambiar modo: a pie → auto → bici → aire",
+   "ps5": "MODE_CYCLE",
+   "pc": [
+    "B",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "phone",
+   "label": "Teléfono",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "UP",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "objective",
+   "label": "Objetivo / minimapa",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "Z",
+    "DOWN"
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "dpad_left",
+   "label": "Cruceta izquierda (radio / intermitente)",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "LEFT",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "partner",
+   "label": "Explosivos / menú de compañero (mantener)",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "G",
+    "RIGHT"
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "look_back",
+   "label": "Mirar atrás",
+   "ps5": "R3",
+   "pc": [
+    "C",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "map",
+   "label": "Mapa",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "M",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "pause",
+   "label": "Pausa",
+   "ps5": "OPTIONS",
+   "pc": [
+    "ESC",
+    "P"
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "accept",
+   "label": "Aceptar (teléfono/menú)",
+   "ps5": "CROSS",
+   "pc": [
+    "ENTER",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "back",
+   "label": "Atrás (teléfono/menú)",
+   "ps5": "CIRCLE",
+   "pc": [
+    "BACKSPACE",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "veh_accel",
+   "label": "Acelerar",
+   "ps5": "R2",
+   "pc": [
+    "W",
+    ""
+   ],
+   "layer": "vehicle"
+  },
+  {
+   "id": "veh_brake",
+   "label": "Frenar / Reversa",
+   "ps5": "L2",
+   "pc": [
+    "S",
+    ""
+   ],
+   "layer": "vehicle"
+  },
+  {
+   "id": "veh_handbrake",
+   "label": "Freno de mano",
+   "ps5": "CROSS",
+   "pc": [
+    "SPACE",
+    ""
+   ],
+   "layer": "vehicle"
+  },
+  {
+   "id": "veh_fire",
+   "label": "Disparar desde el vehículo",
+   "ps5": "R1",
+   "pc": [
+    "MOUSE1",
+    ""
+   ],
+   "layer": "vehicle"
+  },
+  {
+   "id": "veh_holster",
+   "label": "Enfundar / equipamiento",
+   "ps5": "L1",
+   "pc": [
+    "TAB",
+    "MOUSE2"
+   ],
+   "layer": "vehicle"
+  },
+  {
+   "id": "veh_horn",
+   "label": "Bocina / nitro / sirena",
+   "ps5": "L3",
+   "pc": [
+    "E",
+    ""
+   ],
+   "layer": "vehicle"
+  },
+  {
+   "id": "veh_lights",
+   "label": "Luces (mantener: agacharse)",
+   "ps5": "CIRCLE",
+   "pc": [
+    "H",
+    ""
+   ],
+   "layer": "vehicle"
+  },
+  {
+   "id": "veh_melee",
+   "label": "Golpe desde el vehículo",
+   "ps5": "SQUARE",
+   "pc": [
+    "R",
+    ""
+   ],
+   "layer": "vehicle"
+  },
+  {
+   "id": "veh_indicate_l",
+   "label": "Intermitente izquierdo / radio",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "Q",
+    ""
+   ],
+   "layer": "vehicle"
+  },
+  {
+   "id": "veh_lean_fwd",
+   "label": "Moto: inclinarse adelante",
+   "ps5": "LS_UP",
+   "pc": [
+    "LSHIFT",
+    ""
+   ],
+   "layer": "vehicle"
+  },
+  {
+   "id": "veh_lean_back",
+   "label": "Moto: inclinarse atrás",
+   "ps5": "LS_DOWN",
+   "pc": [
+    "LCTRL",
+    ""
+   ],
+   "layer": "vehicle"
+  },
+  {
+   "id": "bike_pedal",
+   "label": "Pedalear",
+   "ps5": "R2",
+   "pc": [
+    "W",
+    ""
+   ],
+   "layer": "bike"
+  },
+  {
+   "id": "bike_sprint",
+   "label": "Esprintar",
+   "ps5": "CROSS",
+   "pc": [
+    "CAPSLOCK",
+    "LSHIFT"
+   ],
+   "layer": "bike"
+  },
+  {
+   "id": "bike_brake",
+   "label": "Frenar",
+   "ps5": "L2",
+   "pc": [
+    "S",
+    ""
+   ],
+   "layer": "bike"
+  },
+  {
+   "id": "bike_hop",
+   "label": "Salto (bunnyhop)",
+   "ps5": "CIRCLE",
+   "pc": [
+    "SPACE",
+    ""
+   ],
+   "layer": "bike"
+  },
+  {
+   "id": "bike_bell",
+   "label": "Timbre",
+   "ps5": "L3",
+   "pc": [
+    "E",
+    ""
+   ],
+   "layer": "bike"
+  },
+  {
+   "id": "bike_fire",
+   "label": "Disparar desde el vehículo",
+   "ps5": "R1",
+   "pc": [
+    "MOUSE1",
+    ""
+   ],
+   "layer": "bike"
+  },
+  {
+   "id": "bike_melee",
+   "label": "Golpe desde el vehículo",
+   "ps5": "SQUARE",
+   "pc": [
+    "R",
+    ""
+   ],
+   "layer": "bike"
+  },
+  {
+   "id": "air_throttle",
+   "label": "Acelerar / subir",
+   "ps5": "R2",
+   "pc": [
+    "W",
+    ""
+   ],
+   "layer": "air"
+  },
+  {
+   "id": "air_brake",
+   "label": "Frenar / bajar",
+   "ps5": "L2",
+   "pc": [
+    "S",
+    ""
+   ],
+   "layer": "air"
+  },
+  {
+   "id": "air_yaw_left",
+   "label": "Timón izquierda",
+   "ps5": "SQUARE",
+   "pc": [
+    "A",
+    ""
+   ],
+   "layer": "air"
+  },
+  {
+   "id": "air_yaw_right",
+   "label": "Timón derecha",
+   "ps5": "CIRCLE",
+   "pc": [
+    "D",
+    ""
+   ],
+   "layer": "air"
+  },
+  {
+   "id": "air_pitch_down",
+   "label": "Morro abajo",
+   "ps5": "LS_UP",
+   "pc": [
+    "KP8",
+    ""
+   ],
+   "layer": "air"
+  },
+  {
+   "id": "air_pitch_up",
+   "label": "Morro arriba",
+   "ps5": "LS_DOWN",
+   "pc": [
+    "KP5",
+    ""
+   ],
+   "layer": "air"
+  },
+  {
+   "id": "air_roll_left",
+   "label": "Alabeo izquierda",
+   "ps5": "LS_LEFT",
+   "pc": [
+    "KP4",
+    ""
+   ],
+   "layer": "air"
+  },
+  {
+   "id": "air_roll_right",
+   "label": "Alabeo derecha",
+   "ps5": "LS_RIGHT",
+   "pc": [
+    "KP6",
+    ""
+   ],
+   "layer": "air"
+  },
+  {
+   "id": "air_fire",
+   "label": "Disparar arma del avión",
+   "ps5": "R1",
+   "pc": [
+    "MOUSE1",
+    "SPACE"
+   ],
+   "layer": "air"
+  },
+  {
+   "id": "air_gear",
+   "label": "Tren de aterrizaje",
+   "ps5": "L3",
+   "pc": [
+    "LSHIFT",
+    ""
+   ],
+   "layer": "air"
+  },
+  {
+   "id": "mod_menu",
+   "label": "Menú Leonida / 1ª persona (VI-Patch)",
+   "ps5": "R3+DPAD_RIGHT",
+   "pc": [
+    "F1",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "vip_freecam",
+   "label": "Cámara libre (VI-Patch)",
+   "ps5": "R3+DPAD_LEFT",
+   "pc": [
+    "F2",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "vip_radio_next",
+   "label": "Radio propia: siguiente (VI-Patch)",
+   "ps5": "L3+DPAD_RIGHT",
+   "pc": [
+    "F3",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "vip_radio_prev",
+   "label": "Radio propia: anterior (VI-Patch)",
+   "ps5": "L3+DPAD_LEFT",
+   "pc": [
+    "F4",
+    ""
+   ],
+   "layer": "both"
+  },
+  {
+   "id": "mod_menu_alt",
+   "label": "Menú de mods (L3 + Cuadrado)",
+   "ps5": "L3+SQUARE",
+   "pc": [
+    "F5",
+    ""
+   ],
+   "layer": "both"
+  }
+ ]
+}

@@ -81,6 +81,8 @@ typedef struct {
     uint32_t    user_id;
     bool        active;
     VpadReport  report;
+    NormalizedInput last;       /* what its controller sent, before anything was mixed in */
+    unsigned    used;           /* when somebody last pressed or moved something on it, counted */
 } Vpad;
 
 /* Open /dev/hid. Returns 0 on success. */
@@ -94,6 +96,14 @@ bool vpad_available(void);
 
 /* Translate and submit one frame of input. Returns 0 on success. */
 int vpad_submit_input(Vpad *vpad, const NormalizedInput *input);
+
+/* A wheel plays along with one of the pads: mix changes what is sent to it. target NULL:
+ * none. vpad_again() sends that pad's last input once more, mixed anew. */
+void vpad_mix(Vpad *target, void (*mix)(NormalizedInput *in));
+int  vpad_again(Vpad *vpad);
+/* The pad in use: the one touched last, or any if none was. not: leave that one out.
+ * *used: its count, to tell whether another pad was used since. */
+Vpad *vpad_in_use(const Vpad *not, unsigned *used);
 
 /* Remove a virtual pad. A pad left registered outlives the payload. */
 void vpad_destroy(Vpad *vpad);

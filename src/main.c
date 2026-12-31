@@ -12,8 +12,14 @@
 #include "../include/web.h"
 #include "../include/transport/usb.h"
 #include "../include/controllers/usb_hid.h"
+#include "../include/controllers/wheel.h"
+#include "../include/inputs.h"
+#include "../include/netinput.h"
+#include "../include/wheel_mix.h"
+#include "../include/game_watch.h"
 #include "../include/transport/bluetooth.h"
 #include "../include/tile.h"
+#include "bluetooth/log.h"
 #include "bluetooth/ps5_power.h"
 #include "bluetooth/suspend.h"
 #include "bluetooth/util.h"
@@ -57,9 +63,10 @@
 
 static Controller controllers[MAX_CONTROLLERS];
 #define PORTS 2
-static Vpad      *vpads[MAX_CONTROLLERS][PORTS];
+#define KBM_SLOT MAX_CONTROLLERS        /* the keyboard and mouse, together one pad */
+static Vpad      *vpads[MAX_CONTROLLERS + 1][PORTS];
 /* Where each virtual pad stands among the BT_USB_PADS shown and rumbled, -1: none. */
-static int        units[MAX_CONTROLLERS][PORTS] = { { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 } };
+static int        units[MAX_CONTROLLERS + 1][PORTS] = { { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 } };
 
 static volatile bool running = true;
 static bool awake = true;
@@ -158,6 +165,11 @@ typedef struct {
     bool     refused;             /* the virtual pad took no input last time */
     uint8_t  motors[PORTS][2];    /* as last sent */
     uint64_t motors_us[PORTS];
+    bool     paused;              /* a wheel that made way for a real DualSense */
+    bool     combo_done;
+    uint64_t combo_us;            /* Create and Options are held since */
+    bool     heard;               /* a wheel's input has come: it may be silent while nothing moves */
+    uint64_t alone_us;            /* ... and it has had no pad to go with since */
 } Slot;
 
 static Slot      slots[MAX_CONTROLLERS];
@@ -183,7 +195,7 @@ static bool add_vpad(int i, int port)
     int u = 0;
     bool taken[BT_USB_PADS] = { false };
 
-    for (int c = 0; c < MAX_CONTROLLERS; c++)
+    for (int c = 0; c <= KBM_SLOT; c++)
         for (int p = 0; p < PORTS; p++)
             if (units[c][p] >= 0)
                 taken[units[c][p]] = true;
@@ -248,8 +260,89 @@ static void drive_motors(int i, uint64_t now)
     }
 }
 
+/* ---- a wheel that goes with a controller ----------------------------------- */
+
+#define WHEEL_ALONE_US  1500000ULL      /* its controller may be back in a moment */
+#define WHEEL_IDLE_US   30000000ULL     /* nobody drives: it may go with another one */
+
+static struct {
+    int      slot;                      /* the wheel's, -1: it goes with none */
+    Vpad    *with;
+    uint64_t touched_us;
+    int      angle;
+    WheelMix m;
+} join = { .slot = -1 };
+
+static void wheel_mixed(NormalizedInput *in) { wheel_mix_apply(&join.m, in); }
+
+static void wheel_leaves(int i)
+{
+    Vpad *with = join.with;
+
+    if (join.slot != i)
+        return;
+    join.slot = -1;
+    join.with = NULL;
+    vpad_mix(NULL, NULL);
+    vpad_again(with);                   /* without what the wheel held */
+    inputs_driving(false);
+}
+
+/* True: its input went to a controller's virtual pad. False: it needs its own, and has
+ * it, or will soon. */
+static bool wheel_joins(int i, const NormalizedInput *in, bool fresh, uint64_t now)
+{
+    Vpad *other = inputs_wheel_joins() && !slots[i].paused ? vpad_in_use(vpads[i][0], NULL) : NULL;
+    int angle = wheel_angle(), turned = angle > join.angle ? angle - join.angle : join.angle - angle;
+
+    if (!other || (join.slot >= 0 && join.slot != i)) {
+        wheel_leaves(i);
+        wheel_plays_with("", vpads[i][0] != NULL);
+        return false;
+    }
+    if (join.slot < 0) {
+        join.slot = i;
+        join.with = NULL;
+    }
+    if (in->l2_analog > 30 || in->r2_analog > 30 || turned > 10) {
+        join.touched_us = now;
+        join.angle = angle;
+    }
+    if (!join.with || !join.with->active ||
+        (other != join.with && other->used > join.with->used && now - join.touched_us > WHEEL_IDLE_US)) {
+        vpad_mix(NULL, NULL);
+        vpad_again(join.with);
+        join.with = other;
+        join.touched_us = now;
+        join.angle = angle;
+        wheel_mix_reset(&join.m, angle);
+        if (vpads[i][0]) {
+            vpad_destroy(vpads[i][0]);
+            vpads[i][0] = NULL;
+            bt_usb_pad(units[i][0], -1, "", 0, 0, false, NULL);
+            units[i][0] = -1;
+        }
+        log_line("wheel: goes with %s", bt_pad_name(other->handle));
+        notice("Direksiyon %s ile birlikte çalışıyor. Gaza basınca sürüşe geçer", bt_pad_name(other->handle));
+        fresh = true;
+    }
+    bool was = join.m.driving;
+    wheel_mix_step(&join.m, in, &join.with->last, angle, inputs_drive_known(), inputs_in_menu(), now);
+    if (was != join.m.driving) {
+        inputs_driving(join.m.driving);
+        fresh = true;
+    }
+    vpad_mix(join.with, wheel_mixed);
+    if (fresh)
+        vpad_again(join.with);
+    wheel_plays_with(bt_pad_name(join.with->handle), join.m.driving);
+    slots[i].alone_us = 0;
+    return true;
+}
+
 static void drop_slot(int i, const char *why)
 {
+    wheel_leaves(i);
     klog_printf("[AnyController] slot %d: %s\n", i, why);
     for (int p = 0; p < PORTS; p++) {
         if (controllers[i].state == CTRL_STATE_CONNECTED && vpads[i][p] &&
@@ -284,8 +377,10 @@ static void begin_grace(int i, uint64_t now)
 {
     klog_printf("[AnyController] slot %d: USB lost, holding DualSense for %llu ms\n",
                 i, (unsigned long long)(RESUME_GRACE_US / 1000));
+    wheel_leaves(i);
     release_usb(i);
     submit_neutral(i);
+    slots[i].heard = false;
     slots[i].grace_deadline_us = now + RESUME_GRACE_US;
     slots[i].last_keepalive_us = 0;
 }
@@ -308,7 +403,8 @@ static int pick_slot(const ControllerDriver *drv)
             return i;
     for (int i = 0; i < MAX_CONTROLLERS; i++)
         if (controllers[i].state != CTRL_STATE_CONNECTED &&
-            !slots[i].grace_deadline_us && !vpads[i][0] && !vpads[i][1] && vpad_available())
+            !slots[i].grace_deadline_us && !vpads[i][0] && !vpads[i][1] &&
+            (vpad_available() || (drv == wheel_get_driver() && inputs_wheel_joins())))
             return i;
     return -1;
 }
@@ -369,6 +465,12 @@ static void attach_new_controllers(void)
             continue;
         }
 
+        /* A wheel goes with the controller that is there. */
+        if (ctrl->driver == wheel_get_driver() && inputs_wheel_joins() && vpad_in_use(NULL, NULL)) {
+            ctrl->state = CTRL_STATE_CONNECTED;
+            continue;
+        }
+
         if (!add_vpad(i, 0)) {
             klog_printf("[AnyController] vpad_create failed errno=%d\n", errno);
             drop_slot(i, "no virtual pad");
@@ -384,7 +486,10 @@ static void attach_new_controllers(void)
         klog_printf("[AnyController] slot %d: %s -> vpad handle=%d\n",
                     i, ctrl->driver->name, vpads[i][0]->handle);
         show_usb(i, 0, NULL);
-        notice("%s bağlandı (USB)", ctrl->driver->name);
+        if (ctrl->driver == wheel_get_driver())
+            notice("Direksiyon bağlandı. Oyun tepki vermezse DualSense'i kapat");
+        else
+            notice("%s bağlandı (USB)", ctrl->driver->name);
     }
 }
 
@@ -401,6 +506,75 @@ static void send_keepalive(int i)
                                          out, sizeof(out));
     if (len > 0)
         usb_write_report(ctrl->fd, out, len);
+}
+
+/* Diagnosis: what a pad on the cable really sends, in the panel's log. */
+static void diag_report(int i, const Controller *ctrl, const uint8_t *r, int n, uint64_t now)
+{
+    static uint8_t last[MAX_CONTROLLERS][16];
+    static uint64_t at[MAX_CONTROLLERS];
+    static int lines[MAX_CONTROLLERS], fd[MAX_CONTROLLERS];
+    const UsbDevice *dev = usb_device(ctrl->fd);
+    char hex[3 * 32 + 1];
+    int k, len = n < 16 ? n : 16;
+
+    if (!dev)
+        return;
+    if (fd[i] != ctrl->fd + 1) {
+        fd[i] = ctrl->fd + 1;
+        lines[i] = 0;
+        memset(last[i], 0, sizeof(last[i]));
+        log_line("TANI usb %04x:%04x driver \"%s\" descriptor %d bytes", dev->vendor_id, dev->product_id,
+                 ctrl->driver->name, dev->report_desc_len);
+        for (int d = 0; d < dev->report_desc_len; d += 32) {
+            for (k = 0; k < 32 && d + k < dev->report_desc_len; k++)
+                snprintf(hex + 3 * k, 4, "%02x ", dev->report_desc[d + k]);
+            log_line("TANI desc %d: %s", d, hex);
+        }
+    }
+    if (lines[i] >= 200 || now - at[i] < 300000 || !memcmp(last[i], r, (size_t)len))
+        return;
+    memset(last[i], 0, sizeof(last[i]));
+    memcpy(last[i], r, (size_t)len);
+    at[i] = now;
+    lines[i]++;
+    for (k = 0; k < len; k++)
+        snprintf(hex + 3 * k, 4, "%02x ", r[k]);
+    log_line("TANI rapor (%d): %s", n, hex);
+}
+
+/* Create and Options held for a second on a wheel: its pad goes, for a real
+ * DualSense to play, or comes back. The game gets neither while both are held. */
+static void wheel_combo(int i, NormalizedInput *in, uint64_t now)
+{
+    Slot *st = &slots[i];
+
+    if (!in->create || !in->options) {
+        st->combo_us = 0;
+        st->combo_done = false;
+        return;
+    }
+    in->create = in->options = false;
+    if (!st->combo_us)
+        st->combo_us = now;
+    if (st->combo_done || now - st->combo_us < 1000000)
+        return;
+    st->combo_done = true;
+    if (!st->paused) {
+        st->paused = true;
+        if (vpads[i][0]) {
+            vpad_destroy(vpads[i][0]);
+            vpads[i][0] = NULL;
+            bt_usb_pad(units[i][0], -1, "", 0, 0, false, NULL);
+            units[i][0] = -1;
+        }
+        notice("Direksiyon duraklatıldı. DualSense'i PS tuşuyla aç");
+    } else if ((inputs_wheel_joins() && vpad_in_use(NULL, NULL)) || add_vpad(i, 0)) {
+        st->paused = false;
+        notice("Direksiyon geri geldi. DualSense'i kapat");
+    } else {
+        notice("Direksiyon için yer yok: önce bir kolu kapat");
+    }
 }
 
 static bool pressed(const NormalizedInput *in)
@@ -430,6 +604,7 @@ static void poll_slot(int i, uint64_t now)
         }
         if (n == 0)
             break;
+        diag_report(i, ctrl, buf, n, now);
         int each = ctrl->driver->report_len > 0 ? ctrl->driver->report_len : n;
         for (int at = 0; at < n; at += each) {
             NormalizedInput one;
@@ -444,6 +619,31 @@ static void poll_slot(int i, uint64_t now)
         }
     }
 
+    if (ctrl->driver == wheel_get_driver()) {
+        /* Some wheels are silent while nothing moves: the last report counts on. */
+        bool fresh = have[0];
+        if (fresh)
+            ctrl->input = input[0];
+        st->heard |= fresh;
+        have[0] = fresh || st->combo_us;
+        input[0] = ctrl->input;
+        if (have[0])
+            wheel_combo(i, &input[0], now);
+        if (st->heard) {
+            NormalizedInput whole = input[0];
+            inputs_pedals(&whole);
+            if (wheel_joins(i, &whole, fresh, now)) {
+                have[0] = false;
+            } else if (!vpads[i][0] && !st->paused) {
+                if (!st->alone_us)
+                    st->alone_us = now;
+                if (now - st->alone_us > WHEEL_ALONE_US && add_vpad(i, 0)) {
+                    st->alone_us = 0;
+                    notice("Direksiyon artık kendi başına bir kol");
+                }
+            }
+        }
+    }
     for (int p = 0; p < PORTS; p++) {
         if (!have[p] || !vpads[i][p])
             continue;
@@ -452,6 +652,8 @@ static void poll_slot(int i, uint64_t now)
         const UsbDevice *dev = usb_device(ctrl->fd);
         if (dev && units[i][p] >= 0)
             bt_usb_remap(units[i][p], dev->vendor_id, dev->product_id, &told);
+        if (ctrl->driver == wheel_get_driver())
+            inputs_pedals(&told);
         bool refused = vpad_submit_input(vpads[i][p], &told) != 0;
         if (refused && !st->refused)
             klog_printf("[AnyController] slot %d: input refused errno=%d\n", i, errno);
@@ -466,6 +668,233 @@ static void poll_slot(int i, uint64_t now)
     }
 }
 
+/* ---- keyboard and mouse ---------------------------------------------------- */
+
+#define KBM_EVERY_US    4000ULL         /* a mouse is finer than a stick */
+#define KBM_SCAN_US     1000000ULL
+#define KBM_KEEP_US     100000ULL       /* right after taking them */
+#define KBM_KEEP_FOR_US 1500000ULL
+#define KBM_KEEP_LATER  5000000ULL
+#define KBM_SILENT_US   20000000ULL
+#define KBM_SETTLE_US   5000000ULL      /* the PS5 is taking them back */
+
+static uint64_t kbm_scan_us, kbm_taken_us;
+static unsigned kbm_keys, kbm_moves;    /* reports since then */
+
+static void kbm_drop_pad(void)
+{
+    if (!vpads[KBM_SLOT][0])
+        return;
+    vpad_destroy(vpads[KBM_SLOT][0]);
+    vpads[KBM_SLOT][0] = NULL;
+    bt_usb_pad(units[KBM_SLOT][0], -1, "", 0, 0, false, NULL);
+    units[KBM_SLOT][0] = -1;
+}
+
+/* Those on the cable. Returns how many there were. */
+static int kbm_unplug(bool give_back)
+{
+    int n = 0;
+
+    for (int i = 0; i < USB_KBM_MAX; i++)
+        if (usb_kbm(i)) {
+            usb_kbm_close(i, give_back);
+            inputs_detach(i);
+            n++;
+        }
+    return n;
+}
+
+static void kbm_let_go(bool give_back)
+{
+    kbm_unplug(give_back);
+    netinput_drop();
+    kbm_drop_pad();
+}
+
+/* False: it is gone. */
+static bool kbm_read(int i, uint64_t now)
+{
+    UsbKbm *u = usb_kbm(i);
+    uint8_t r[64];
+    int n;
+
+    for (int k = 0; u->kb_fd >= 0 && k < 16; k++) {
+        if ((n = usb_read_report(u->kb_fd, r, sizeof(r))) < 0)
+            return false;
+        if (!n)
+            break;
+        inputs_keyboard(i, r, n, u->mouse_fd >= 0);
+        kbm_keys++;
+    }
+    for (int k = 0; u->mouse_fd >= 0 && k < 16; k++) {
+        if ((n = usb_read_report(u->mouse_fd, r, sizeof(r))) < 0)
+            return false;
+        if (!n)
+            break;
+        inputs_mouse(i, r, n, now);
+        kbm_moves++;
+    }
+    return true;
+}
+
+/* The PS5 lets go of them slowly, or takes them back: looked at often at first. */
+static void kbm_keep(uint64_t now)
+{
+    static uint64_t next_us;
+    static bool stuck_told, silent_told;
+    bool mouse = false;
+
+    if (now < next_us || !kbm_taken_us)
+        return;
+    next_us = now + (now - kbm_taken_us < KBM_KEEP_FOR_US ? KBM_KEEP_US : KBM_KEEP_LATER);
+    for (int i = 0; i < USB_KBM_MAX; i++) {
+        if (!usb_kbm(i))
+            continue;
+        mouse |= usb_kbm(i)->mouse_fd >= 0;
+        if (!usb_kbm_keep(i) && !stuck_told) {
+            stuck_told = true;
+            notice("PS5 klavyeyi ya da fareyi bırakmıyor. Çıkarıp yeniden tak");
+        }
+    }
+    if (mouse && !silent_told && now - kbm_taken_us > KBM_SILENT_US && kbm_keys >= 40 && !kbm_moves) {
+        silent_told = true;
+        notice("Fareden veri gelmiyor. Takılıysa F8'e bas");
+    }
+}
+
+/* F6: away, so that a real DualSense can play, and back. F8: opened anew.
+ * True: the pad is to come back now. */
+static bool kbm_requests(uint64_t now)
+{
+    int asked = inputs_asked();
+
+    if (asked & INPUT_RECONNECT) {
+        kbm_unplug(false);
+        inputs_release_far();
+        kbm_scan_us = now;              /* the pad stays meanwhile */
+        notice("Klavye ve fare yeniden bağlanıyor");
+    }
+    if (!(asked & INPUT_PAUSE))
+        return false;
+    inputs_set_paused(!inputs_paused());
+    if (!inputs_paused())
+        return true;
+    kbm_drop_pad();
+    notice("Klavye ve fare duraklatıldı. DualSense'i PS tuşuyla aç. Dönmek için F6");
+    return false;
+}
+
+static void kbm_tick(uint64_t now)
+{
+    static uint64_t next_us, gone_us;
+    static bool no_pad_told, explained;
+    NormalizedInput in;
+    int i;
+
+    if (now < next_us)
+        return;
+    next_us = now + KBM_EVERY_US - 500;
+    game_watch_tick();
+    netinput_poll(now);
+    const char *words = inputs_say();
+    if (words)
+        notice("%s", words);
+    if (!inputs_cable_on() && kbm_unplug(true)) {
+        kbm_scan_us = now + KBM_SETTLE_US;
+        notice("Klavye ve fare PS5'e geri verildi");
+    }
+    if (!inputs_kbm_on()) {
+        inputs_idle(now);
+        if (vpads[KBM_SLOT][0]) {
+            kbm_drop_pad();
+            inputs_set_paused(false);
+        }
+        inputs_asked();
+        return;
+    }
+    if (inputs_cable_on() && now >= kbm_scan_us) {
+        kbm_scan_us = now + KBM_SCAN_US;
+        while ((i = usb_kbm_open()) >= 0) {
+            const UsbKbm *u = usb_kbm(i);
+            inputs_attach(i, u->vendor_id, u->product_id);
+            log_line("usb %s: %04x:%04x taken as%s%s", u->name, u->vendor_id, u->product_id,
+                     u->kb_fd >= 0 ? " keyboard" : "", u->mouse_fd >= 0 ? " mouse" : "");
+            if (!vpads[KBM_SLOT][0])
+                notice("%s alındı. Bir tuşa bas%s",
+                       u->kb_fd >= 0 && u->mouse_fd >= 0 ? "Klavye ve fare" : u->kb_fd >= 0 ? "Klavye" : "Fare",
+                       explained ? "" : ". PS5'in 'bağlantı kesildi' demesi normal");
+            explained = true;
+            kbm_taken_us = now;
+            kbm_keys = kbm_moves = 0;
+        }
+    }
+    for (i = 0; i < USB_KBM_MAX; i++)
+        if (usb_kbm(i) && !kbm_read(i, now)) {
+            usb_kbm_close(i, false);
+            inputs_detach(i);
+            if (!inputs_devices())
+                inputs_set_paused(false);
+        }
+    if (!inputs_kbm_on())
+        return;                         /* F12 just now */
+    kbm_keep(now);
+    bool back = kbm_requests(now);
+
+    bool down = inputs_frame(now, &in);
+    if (inputs_devices()) {
+        gone_us = 0;
+    } else if (vpads[KBM_SLOT][0]) {    /* unplugged for a moment, or for good */
+        if (!gone_us)
+            gone_us = now;
+        if (now - gone_us > RESUME_GRACE_US) {
+            kbm_drop_pad();
+            notice("Klavye ve fare bağlantısı kesildi");
+            return;
+        }
+    }
+    if (inputs_paused())
+        return;
+    if (!vpads[KBM_SLOT][0]) {
+        if (!(down || back) || !inputs_devices())
+            return;
+        if (!add_vpad(KBM_SLOT, 0)) {
+            if (!no_pad_told)
+                notice("Klavye ve fare için yer yok: önce bir kolu kapat");
+            no_pad_told = true;
+            return;
+        }
+        no_pad_told = false;
+        notice("Klavye ve fare bağlandı. Oyun tepki vermezse DualSense'i kapat");
+    }
+    vpad_submit_input(vpads[KBM_SLOT][0], &in);
+    bt_usb_pad(units[KBM_SLOT][0], vpads[KBM_SLOT][0]->handle, "Klavye ve fare", 0, KBM_PID, false, &in);
+}
+
+/* The wheels' switch in the panel was changed: what is held is opened anew, with
+ * the other driver, or left to the PS5. */
+static void follow_wheel_setting(void)
+{
+    static int was = -1;
+    int on = inputs_wheel_on();
+
+    if (was == on)
+        return;
+    if (was >= 0) {
+        for (int i = 0; i < MAX_CONTROLLERS; i++) {
+            const UsbDevice *dev = usb_device(controllers[i].fd);
+            if (controllers[i].state != CTRL_STATE_CONNECTED || !dev || !dev->wheel.mode)
+                continue;
+            if (!on)
+                usb_give_back(controllers[i].fd);
+            drop_slot(i, "wheel setting changed");
+        }
+        usb_rescan();
+        next_attach_us = get_time_us() + (on ? 0 : RETRY_BACKOFF_US);
+    }
+    was = on;
+}
+
 /* One round of USB work, at most every POLL_INTERVAL_US. Also called by the
  * Bluetooth host while it waits for the chip. */
 static void service_usb(void)
@@ -476,11 +905,15 @@ static void service_usb(void)
     notice_tick();
 
     uint64_t now = get_time_us();
-    if (!running || !awake || now < next_us)
+    if (!running || !awake)
+        return;
+    kbm_tick(now);
+    if (now < next_us)
         return;
     /* A little early, so a sleep of one interval never lands just before it. */
     next_us = now + POLL_INTERVAL_US - 500;
 
+    follow_wheel_setting();
     if (frame++ % SCAN_EVERY_N == 0)
         attach_new_controllers();
 
@@ -519,6 +952,7 @@ static bool console_awake(void)
             for (int i = 0; i < MAX_CONTROLLERS; i++)
                 if (controllers[i].state == CTRL_STATE_CONNECTED || vpads[i][0] || vpads[i][1])
                     drop_slot(i, "rest mode");
+            kbm_let_go(false);
             bt_sleep();
             break;
         case SUS_DO_RESUME:
@@ -619,6 +1053,8 @@ int main(void)
     for (int i = 0; i < MAX_CONTROLLERS; i++)
         if (controllers[i].state == CTRL_STATE_CONNECTED || vpads[i][0] || vpads[i][1])
             drop_slot(i, "shutdown");
+    kbm_let_go(true);
+    inputs_shutdown();
     bt_shutdown();
     vpad_shutdown();
     usb_shutdown();

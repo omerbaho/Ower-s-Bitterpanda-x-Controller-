@@ -8,7 +8,9 @@ An ELF payload that lets you use third-party controllers on a jailbroken PS5 **a
 
 *The real panel, captured on a computer with a simulated controller.*
 
-**Latest version: 0.6.0-panel27.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
+**Latest version: 0.6.0-panel33.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
+
+panel33 has not been tried on a real PS5 yet. If it gives you trouble, go back to [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf).
 
 ## How it works
 
@@ -32,25 +34,37 @@ Bluetooth: Xbox, DualShock 4, DualShock 3, DualSense, the Switch family, Wii, 8B
 
 Not supported: Xbox 360 wireless receiver, Xbox One wireless adapter, Joy-Con over USB.
 
+## Keyboard, mouse and racing wheels
+
+All of these are off until you switch them on in the panel.
+
+- **Keyboard and mouse:** over USB, Bluetooth, or from a computer on the same network. The keys follow the game that runs; about 50 games have a layout ready.
+- **Racing wheels (USB):** Logitech, Thrustmaster, Fanatec, Moza, Hori and others. A wheel plays along with a controller connected through this program: pressing the gas starts driving, walking with the left stick ends it. [List of models](docs/WHEELS.md).
+- **GTA VI:** a 1:1 mouse, and keys that change by themselves in vehicles. It writes to the game's memory. Use it in single player only; online it can get your account banned.
+
+<img src="docs/img/panel33-en.png" alt="Code for a Bluetooth keyboard, list with keyboard and mouse, wheel settings">
+
+*The real panel; the connected devices and values are samples.*
+
 ## Features
 
 - Vibration with a strength setting
 - Per-controller button remapping
 - Battery level in the panel and in PS5 notifications (only for pads that report it)
 
-## Screenshots of the latest version
+## Controller screen
 
 **[Connection steps for each controller, with pictures](docs/CONNECT.md)**
 
 <img src="docs/img/panel27-en.png" alt="panel27">
 
-*The latest panel, captured on a computer with a simulated Xbox pad; the battery value is a sample.*
+*Captured on a computer with a simulated Xbox pad; the battery value is a sample.*
 
 ## What has been tested
 
 **Working on a real PS5 (firmware 14.42): Xbox, Nintendo Switch, PlayStation 4 and DualSense controllers.**
 
-Bluetooth vibration is also confirmed for Xbox and PS4 pads. Xbox pads show a battery percentage; its accuracy is not yet checked. Other controllers and most features have not been tried on real hardware. Please open an issue if something fails.
+Bluetooth vibration is also confirmed for Xbox and PS4 pads. Xbox pads show a battery percentage; its accuracy is not yet checked. Other controllers, keyboards, mice, wheels and the GTA VI part were only tested in simulation on a computer, not on real hardware. Please open an issue if something fails.
 
 ## Building
 
@@ -73,6 +87,6 @@ From outside Turkey you can also use [Buy Me a Coffee](https://buymeacoffee.com/
 
 ## Credits and license
 
-Adapted from [AnyController](https://github.com/wouhliss/AnyController) ([original readme](docs/ANYCONTROLLER.md)). PS5 vibration translation builds on the [octet](https://github.com/sub0x00001/octet) change and cemitoc's OmniPad CE work. Other sources are in [NOTICE](src/bluetooth/NOTICE.md).
+Adapted from [AnyController](https://github.com/wouhliss/AnyController) ([original readme](docs/ANYCONTROLLER.md)). PS5 vibration translation builds on the [octet](https://github.com/sub0x00001/octet) change and cemitoc's OmniPad CE work. Keyboard, mouse and wheel support is based on coru182's [PS5 Control Hub](https://github.com/coru182/PS5-Control-Hub), the GTA VI part on soldsawn's [ps5-gta6-rawaim](https://github.com/soldsawn/ps5-gta6-rawaim). Other sources: [Bluetooth](src/bluetooth/NOTICE.md), [keyboard and mouse](src/hub/NOTICE.md), [wheels](src/controllers/NOTICE.md).
 
 GPL-3.0, see [LICENSE](LICENSE). Not affiliated with Sony, Nintendo or Microsoft.

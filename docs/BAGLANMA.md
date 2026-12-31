@@ -51,3 +51,17 @@
 ## PS2 kolu + USB adaptör, Twin USB
 
 <img src="img/kart/ps2-tr.png" width="360" alt="PS2 kolu + USB adaptör, Twin USB">
+
+## Klavye ve fare
+
+1. Panelde **Klavye ve fare** bölümünü aç.
+2. USB: klavyeyi ya da fareyi PS5'e tak.
+3. Bluetooth: cihaz PS5'in kendi Bluetooth listesindeyse önce oradan sil. Cihazı eşleştirme moduna al, panelde **Bluetooth'ta ara** düğmesine bas.
+4. Ekranda bir kod çıkarsa o klavyede yaz, sonra Enter'a bas.
+
+## Direksiyon
+
+1. Panelde **Direksiyon** bölümünü aç, direksiyonu USB ile tak.
+2. Pedallar yanlış çalışıyorsa **Pedalları ve tuşları öğret** düğmesine bas.
+
+Modeller: [Direksiyonlar](DIREKSIYON.md)

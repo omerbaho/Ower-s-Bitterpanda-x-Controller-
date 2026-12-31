@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ower’s Bitterpanda x controller</title>
+<link rel="icon" href="data:,">
+<style>
+/*FONT*/
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#ffc22e;color:#13212b;font:400 1.25rem/1.45 Overpass,system-ui,sans-serif;transition:background-color .3s,color .3s;cursor:pointer}
+body[data-c=wait]{background:#4b5b67;color:#fff}
+body[data-c=live]{background:#0a7a4c;color:#fff;cursor:none}
+main{min-height:100%;max-width:46rem;margin:0 auto;padding:2.5rem 2rem;display:flex;flex-direction:column;justify-content:center}
+svg.cat{width:8rem;height:8rem;overflow:visible}
+h1{font-size:3.25rem;line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:1rem 0 .5rem}
+p{margin:.35rem 0;max-width:36em}
+ul{margin:1.25rem 0 0;padding:0;list-style:none}
+li{padding:.5rem 0;border-top:2px solid currentColor}
+b{font-weight:700}
+</style>
+</head>
+<body data-c="wait">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><!--CATS2--></svg>
+<main><svg class="cat" aria-hidden="true"><use id="cat" href="#c-look"/></svg><h1 id="big" aria-live="polite"></h1><p id="say"></p><ul id="tips"></ul></main>
+<script>
+(function(){
+'use strict';
+var tr=/^tr/i.test(navigator.language||'tr'),stored;try{stored=localStorage.getItem('lang')}catch(e){}if(stored)tr=stored==='tr';
+var T=tr?{wait:['PS5’e bağlanılıyor','Olmuyorsa panelde “Bilgisayardan kullan” açık olmalı. Aynı anda tek bilgisayar bağlanabilir.'],ready:['Oynamak için tıkla','Sayfa tam ekran olur, klavye ve fare PS5’e gider.'],live:['Klavye ve fare PS5’te','Geri almak için Esc’ye bas.'],
+ tips:['<b>Esc</b> yerine sol üstteki, 1’in solundaki tuşa bas. Tarayıcı Esc’yi kendine ayırıyor.','<b>PS tuşu</b> için Windows tuşu ya da Home.','<b>Ctrl + W</b> sekmeyi kapatır. Eğilme tuşun Ctrl ise panelden başka bir tuş seç.','F6 duraklatır, F12 klavyeyi ve fareyi tamamen kapatır.']}
+ :{wait:['Connecting to the PS5','If it does not, “Use a computer’s” has to be on in the panel. One computer at a time can connect.'],ready:['Click to play','The page fills the screen, and the keyboard and mouse go to the PS5.'],live:['Keyboard and mouse are on the PS5','Press Esc to get them back.'],
+ tips:['For <b>Esc</b>, press the key left of 1. The browser keeps Esc for itself.','For the <b>PS button</b>, the Windows key or Home.','<b>Ctrl + W</b> closes the tab. If you crouch with Ctrl, choose another key in the panel.','F6 pauses, F12 switches the keyboard and mouse off.']};
+document.documentElement.lang=tr?'tr':'en';
+var $=function(i){return document.getElementById(i)};
+$('tips').innerHTML=T.tips.map(function(x){return'<li>'+x+'</li>'}).join('');
+/* KeyboardEvent.code to USB HID usage */
+var HID={Enter:40,Escape:41,Backquote:41,Backspace:42,Tab:43,Space:44,Minus:45,Equal:46,BracketLeft:47,BracketRight:48,Backslash:49,IntlHash:50,Semicolon:51,Quote:52,Comma:54,Period:55,Slash:56,CapsLock:57,PrintScreen:70,ScrollLock:71,Pause:72,Insert:73,PageUp:75,Delete:76,End:77,PageDown:78,ArrowRight:79,ArrowLeft:80,ArrowDown:81,ArrowUp:82,NumLock:83,NumpadDivide:84,NumpadMultiply:85,NumpadSubtract:86,NumpadAdd:87,NumpadEnter:88,Numpad0:98,NumpadDecimal:99,IntlBackslash:100,ContextMenu:101},i;
+for(i=0;i<26;i++)HID['Key'+String.fromCharCode(65+i)]=4+i;
+for(i=1;i<=9;i++){HID['Digit'+i]=29+i;HID['Numpad'+i]=88+i}
+HID.Digit0=39;for(i=1;i<=12;i++)HID['F'+i]=57+i;
+var MOD={ControlLeft:1,ShiftLeft:2,AltLeft:4,MetaLeft:8,Home:8,ControlRight:16,ShiftRight:32,AltRight:64,MetaRight:128,OSLeft:8,OSRight:128};
+var ws=null,live=false,mods=0,keys=[],btn=0;
+function show(){var up=ws&&ws.readyState===1,k=!up?'wait':live?'live':'ready';document.body.dataset.c=k;$('big').textContent=T[k][0];$('say').textContent=T[k][1];$('cat').setAttribute('href',live&&up?'#c-paw':'#c-look')}
+function send(a){if(ws&&ws.readyState===1)ws.send(new Uint8Array(a))}
+function sendKeys(){var k=keys.slice(0,6);while(k.length<6)k.push(0);send([75,mods,0].concat(k))}
+function sendMouse(x,y,w){function c(v){return Math.max(-32767,Math.min(32767,Math.round(v)))}x=c(x);y=c(y);send([77,btn&31,x&255,x>>8&255,y&255,y>>8&255,w&255])}
+function letGo(){mods=0;keys=[];btn=0;sendKeys();sendMouse(0,0,0)}
+function connect(){ws=new WebSocket('ws://'+location.hostname+':8100/');ws.binaryType='arraybuffer';ws.onopen=show;ws.onclose=function(){ws=null;show();setTimeout(connect,2000)};show()}
+connect();setInterval(function(){send([80])},1000);
+var root=document.documentElement;
+document.addEventListener('click',function(){if(live||!ws||ws.readyState!==1)return;
+  /* The mouse first, the full screen once it is here: asking for that uses the click up. */
+  var p=root.requestPointerLock();if(p&&p.catch)p.catch(function(){})});
+function fill(){if(!root.requestFullscreen||document.fullscreenElement)return;root.requestFullscreen().then(function(){if(navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock().catch(function(){})},function(){})}
+document.addEventListener('pointerlockchange',function(){live=document.pointerLockElement===root;if(live)fill();else letGo();show()});
+window.addEventListener('blur',letGo);
+window.addEventListener('beforeunload',function(e){if(live){letGo();e.preventDefault();e.returnValue=''}});
+function key(e,down){if(!live)return;e.preventDefault();var m=MOD[e.code],u=HID[e.code];
+  if(m){mods=down?mods|m:mods&~m;sendKeys();return}if(!u)return;var at=keys.indexOf(u);
+  if(down&&at<0)keys.push(u);else if(!down&&at>=0)keys.splice(at,1);else return;sendKeys()}
+document.addEventListener('keydown',function(e){key(e,true)});document.addEventListener('keyup',function(e){key(e,false)});
+document.addEventListener('mousemove',function(e){if(live&&(e.movementX||e.movementY))sendMouse(e.movementX,e.movementY,0)});
+function buttons(e){if(!live)return;e.preventDefault();btn=e.buttons&31;sendMouse(0,0,0)}
+document.addEventListener('mousedown',buttons);document.addEventListener('mouseup',buttons);
+document.addEventListener('contextmenu',function(e){e.preventDefault()});
+document.addEventListener('wheel',function(e){if(!live)return;e.preventDefault();if(e.deltaY)sendMouse(0,0,e.deltaY>0?-1:1)},{passive:false});
+})();
+</script>
+</body>
+</html>

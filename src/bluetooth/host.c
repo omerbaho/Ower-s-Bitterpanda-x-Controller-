@@ -202,6 +202,7 @@ void db_save(host_t *h)
         memcpy(r + 31, d->rand, 8);
         memcpy(r + 39, d->irk, 16);
         r[55] = d->has_irk;
+        r[56] = d->kbm;
         fwrite(r, 1, sizeof r, f);
     }
     ok = fflush(f) == 0 && !ferror(f);
@@ -237,6 +238,7 @@ static void db_load(host_t *h)
         memcpy(d->rand, r + 31, 8);
         memcpy(d->irk, r + 39, 16);
         d->has_irk = r[55];
+        d->kbm = r[56] != 0;
     }
     fclose(f);
     log_line("store: %d paired pad(s)", h->ndb);
@@ -762,6 +764,40 @@ static void sdp_start(link_t *l, int query)
     l->sdp_have_records = l->sdp_nrec = l->sdp_irec = 0;
 }
 
+/* AnyController: what a device without a profile is, from its own descriptor. A
+ * gamepad that says so stays one; a keyboard or mouse only counts while they are
+ * let in. 0: nothing that can be used. */
+int read_descriptor(host_t *h, link_t *l, const uint8_t *desc, int len)
+{
+    db_rec *r;
+
+    if (!l->kbm || (l->kbm == KBM_MAYBE && hid_is_pad(desc, len))) {
+        if (generic_setup(l->pctx.bytes, desc, len, l->vid, l->pid, h->map_dir)) {
+            l->prof = &generic_profile;
+            l->kbm = 0;
+            return 1;
+        }
+    }
+    if (!h->kbm_on || !kbm_hid_setup(l->pctx.bytes, desc, len)) {
+        /* Its class said keyboard, but it is a pad after all. */
+        if (!l->kbm || !generic_setup(l->pctx.bytes, desc, len, l->vid, l->pid, h->map_dir)) return 0;
+        l->kbm = 0;
+        l->prof = &generic_profile;
+    } else {
+        int has = kbm_hid_has(l->pctx.bytes);
+        l->kbm = 1;
+        l->prof = &kbm_profile;
+        log_line("pad %s: %04x:%04x is a%s%s", addr_str(l->addr), l->vid, l->pid, has & KBM_HID_KEYS ? " keyboard" : "",
+                 has & KBM_HID_MOUSE ? " mouse" : "");
+    }
+    r = db_find(h, link_id_addr(l));
+    if (r && r->kbm != l->kbm) {
+        r->kbm = l->kbm == 1;
+        db_save(h);
+    }
+    return 1;
+}
+
 /* A query is over: use what it brought, or what failing means. A pad that
  * did not answer the one-step query is asked again in two steps first. */
 static int ids_from_name(const char *name, uint16_t *vid, uint16_t *pid);
@@ -803,12 +839,8 @@ static void sdp_finish(host_t *h, link_t *l, int ok)
     } else if (query == SDP_Q_DESC) {
         const unsigned char *desc;
         int dlen;
-        if (ok && sdp_find_descriptor(l->sdp_buf, l->sdp_len, &desc, &dlen) &&
-            generic_setup(l->pctx.bytes, desc, dlen, l->vid, l->pid, h->map_dir)) {
-            l->prof = &generic_profile;
-        } else {
+        if (!ok || !sdp_find_descriptor(l->sdp_buf, l->sdp_len, &desc, &dlen) || !read_descriptor(h, l, desc, dlen))
             link_disconnect(h, l, "no usable HID descriptor");
-        }
     }
 }
 
@@ -972,6 +1004,8 @@ static void on_hid(host_t *h, link_t *l, const chan *c, const unsigned char *d, 
     if (len < 1) return;
     if (c == &l->ctrl) {
         if (d[0] == HID_CONTROL_UNPLUG) link_disconnect(h, l, "virtual cable unplugged");
+        else if (l->ask.waiting && d[0] == HID_DATA_INPUT) kbm_answer(h, l, d + 1, len - 1);
+        else if (l->ask.waiting && d[0] >= 0x01 && d[0] <= 0x0F) kbm_answer(h, l, NULL, 0);   /* handshake: an error */
         return;                         /* handshakes and feature data unused */
     }
     if (d[0] != HID_DATA_INPUT || len < 2) return;
@@ -980,6 +1014,88 @@ static void on_hid(host_t *h, link_t *l, const chan *c, const unsigned char *d, 
 
 static void announce(host_t *h, link_t *l, int report_id, int len);
 static void note_report(link_t *l, int id);
+
+/* AnyController: a report of a keyboard or a mouse. */
+static void kbm_input(host_t *h, link_t *l, const unsigned char *rep, int len)
+{
+    uint8_t key[8], mouse[8];
+    int got = kbm_hid_read(l->pctx.bytes, rep, len, key, mouse);
+
+    if (!got || !l->ready || !h->ev.on_kbm) return;
+    if (now_ms() < h->acl_hold_until) got &= ~KBM_HID_MOUSE;    /* old movement; keys are held, not old */
+    if (got) h->ev.on_kbm(h->ev.ud, slot_of(h, l), got & KBM_HID_KEYS ? key : NULL, got & KBM_HID_MOUSE ? mouse : NULL);
+}
+
+/* A keyboard only tells what changes, and each packet goes to whoever reads first,
+ * this program or the system's driver: a key let go of could stay down here for good.
+ * So it is asked what it holds, quickly while a key is down. Not every device answers
+ * that with the truth: its answers count once one has fitted a key known to be held. */
+#define ASK_HELD_MS    90
+#define ASK_IDLE_MS    180
+#define ASK_FOR_MS     4000         /* ... after its last report, with nothing held */
+#define ASK_ANSWER_MS  400
+#define ASK_LATE_MS    170
+#define ASK_DOUBTS     10
+#define ASK_SILENT     6
+
+void kbm_ask(host_t *h, link_t *l, long now)
+{
+    int rid, held, sent;
+
+    if (l->prof != &kbm_profile || !l->ready || l->ask.off || now < h->acl_hold_until) return;
+    if (l->ask.waiting) {
+        if (now - l->ask.t < (l->ask.trust ? ASK_LATE_MS : ASK_ANSWER_MS)) return;
+        l->ask.waiting = 0;
+        if (++l->ask.silent > ASK_SILENT && !l->ask.trust) l->ask.off = 1;
+    }
+    held = kbm_hid_held(l->pctx.bytes, &rid);
+    if (!held && (!l->ask.trust || !l->t_rx || now - l->t_rx > ASK_FOR_MS)) return;
+    if (now - (l->t_rx > l->ask.t ? l->t_rx : l->ask.t) < (!l->ask.trust ? 20 : held ? ASK_HELD_MS : ASK_IDLE_MS)) return;
+    if (!held && (rid = kbm_hid_asked(l->pctx.bytes, l->ask.turn++)) < 0) {
+        l->ask.turn = 1;
+        if ((rid = kbm_hid_asked(l->pctx.bytes, 0)) < 0) return;
+    }
+    if (l->le) {
+        sent = le_kbm_ask(h, l, rid);
+    } else {
+        unsigned char q[2] = { 0x41, (unsigned char)rid };      /* GET_REPORT, input */
+        sent = l->ctrl.st == CH_OPEN && l2_send(h, l, l->ctrl.dcid, q, kbm_hid_has_ids(l->pctx.bytes) ? 2 : 1) > 0;
+    }
+    l->ask.t = now;
+    l->ask.waiting = sent > 0;
+    if (sent < 0) l->ask.off = 1;
+}
+
+void kbm_answer(host_t *h, link_t *l, const uint8_t *rep, int len)
+{
+    uint8_t key[8], mouse[8];
+    int got, rid;
+
+    l->ask.waiting = 0;
+    l->ask.silent = 0;
+    if (l->prof != &kbm_profile || !l->ready) return;
+    if (len < 1) {
+        if (!l->ask.trust && ++l->ask.doubts >= ASK_DOUBTS) l->ask.off = 1;
+        return;
+    }
+    if (!l->ask.trust) {
+        if (!kbm_hid_held(l->pctx.bytes, &rid) || (kbm_hid_has_ids(l->pctx.bytes) && rep[0] != rid)) return;
+        if (kbm_hid_same(l->pctx.bytes, rep, len)) {
+            l->ask.trust = 1;
+            log_line("pad %s: it says what it holds when asked", addr_str(l->addr));
+        } else if (++l->ask.doubts >= ASK_DOUBTS) {
+            l->ask.off = 1;
+            log_line("pad %s: it does not say what it holds: not asked any more", addr_str(l->addr));
+        }
+        return;
+    }
+    if (kbm_hid_same(l->pctx.bytes, rep, len) || now_ms() < h->acl_hold_until) return;
+    if (l->ask.fixed++ < 3) log_line("pad %s: a report was lost, put right", addr_str(l->addr));
+    got = kbm_hid_read(l->pctx.bytes, rep, len, key, mouse);
+    memset(mouse + 1, 0, 7);            /* the movement is an old one */
+    if (got && h->ev.on_kbm)
+        h->ev.on_kbm(h->ev.ud, slot_of(h, l), got & KBM_HID_KEYS ? key : NULL, got & KBM_HID_MOUSE ? mouse : NULL);
+}
 
 /* One input report, id first, from either transport. */
 void link_input(host_t *h, link_t *l, const unsigned char *rep, int len)
@@ -990,6 +1106,10 @@ void link_input(host_t *h, link_t *l, const unsigned char *rep, int len)
     l->n_rx++;
     if (!l->prof || len < 1) return;
     note_report(l, rep[0]);
+    if (l->prof == &kbm_profile) {
+        kbm_input(h, l, rep, len);
+        return;
+    }
     r = l->prof->parse(l->pctx.bytes, rep, len, &l->st);
     if (r == PARSE_REINIT) {
         /* It dropped its report mode (a Wii pad after a status report):
@@ -1021,6 +1141,8 @@ void link_ready(host_t *h, link_t *l)
         h->repage_at = 0;
     }
     log_line("%s: ready in slot %d, waiting for its input", pad_label(l), slot_of(h, l));
+    /* AnyController: a keyboard may stay silent for long, and needs no virtual pad. */
+    if (l->prof == &kbm_profile) announce(h, l, 0, 0);
 }
 
 /* The pad's virtual DualSense is created at its first input, not when its
@@ -1036,9 +1158,10 @@ static void announce(host_t *h, link_t *l, int report_id, int len)
     info.vid = l->vid;
     info.pid = l->pid;
     info.profile = l->prof->name;
-    info.rumbles = profile_rumbles(l->prof, l->pctx.bytes, l->pid);
+    if (l->prof == &kbm_profile) info.kbm = kbm_hid_has(l->pctx.bytes);
+    else info.rumbles = profile_rumbles(l->prof, l->pctx.bytes, l->pid);
     memcpy(info.addr, l->addr, 6);
-    log_line("%s: first input (report %#04x, %d bytes)", pad_label(l), report_id, len);
+    if (!info.kbm) log_line("%s: first input (report %#04x, %d bytes)", pad_label(l), report_id, len);
     if (h->ev.on_connect) h->ev.on_connect(h->ev.ud, slot_of(h, l), &info);
 }
 
@@ -1183,14 +1306,39 @@ static void on_acl(host_t *h, const unsigned char *pkt, int len)
 
 static int is_banned(const host_t *h, const unsigned char *addr);
 
+/* AnyController: some keyboards only pair with a code that is shown here and typed
+ * on them. The others need no code, which is less trouble: so that comes first, and
+ * after a refusal the two take turns. */
+int code_mode(const host_t *h, const link_t *l)
+{
+    return l->kbm && !l->no_keys && h->code_wanted && memcmp(h->code_addr, l->addr, 6) == 0;
+}
+
+void code_failed(host_t *h, link_t *l)
+{
+    if (!l->kbm || l->no_keys) return;
+    h->code_wanted = !code_mode(h, l);
+    memcpy(h->code_addr, l->addr, 6);
+    if (h->code_wanted) log_line("pad %s: next time with a code on the screen", addr_str(l->addr));
+}
+
+void code_show(host_t *h, link_t *l, const char *code)
+{
+    l->code_until = now_ms() + T_CODE;
+    log_line("pad %s: its code is on the screen", addr_str(l->addr));
+    if (h->ev.on_code) h->ev.on_code(h->ev.ud, code);
+}
+
 static void send_io_cap_reply(host_t *h, const unsigned char *addr)
 {
     unsigned char p[9];
+    const link_t *l = link_by_addr(h, addr);
+    int code = l && code_mode(h, l);
 
     memcpy(p, addr, 6);
-    p[6] = 0x03;                        /* NoInputNoOutput */
+    p[6] = code ? 0x00 : 0x03;          /* DisplayOnly, NoInputNoOutput */
     p[7] = 0x00;                        /* no OOB data */
-    p[8] = 0x04;                        /* general bonding, no MITM */
+    p[8] = code ? 0x05 : 0x04;          /* general bonding, MITM only with a code */
     send_cmd(h, OP_IO_CAP_REPLY, p, 9);
 }
 
@@ -1212,6 +1360,8 @@ static void pair_with(host_t *h, const unsigned char *rec)
     }
     l->pairing = 1;
     l->cod = (uint32_t)rec[8] | (uint32_t)rec[9] << 8 | (uint32_t)rec[10] << 16;
+    l->kbm = profile_class_is_kbm(l->cod);
+    l->no_keys = l->kbm && !(l->cod & 0x40);
     memcpy(h->last_call, rec, sizeof h->last_call);
     if (!h->in_repage) h->repage_left = REPAGE_TRIES;      /* a new call gets its extra tries */
     if (h->inquiring) send_cmd(h, OP_INQUIRY_CANCEL, NULL, 0);
@@ -1273,6 +1423,14 @@ static void ban_load(host_t *h)
     log_line("ban list: %d address(es) the search will never look at", h->n_ban);
 }
 
+/* AnyController: what a search is for. */
+static int class_wanted(const host_t *h, uint32_t cod)
+{
+    return profile_class_is_gamepad(cod) || (h->kbm_on && profile_class_is_kbm(cod));
+}
+
+void host_accept_kbm(host_t *h, int on) { h->kbm_on = on != 0; }
+
 /* An inquiry record: addr 6, page scan mode 1, reserved 1, class 3,
  * clock offset 2, RSSI 1. */
 /* What a pad in range says about itself before any connection (its
@@ -1285,7 +1443,7 @@ static void log_eir(host_t *h, const unsigned char *rec, const unsigned char *ei
     char out[200];
     int pos = 0, i;
 
-    if (now_ms() >= h->pair_until || !profile_class_is_gamepad(cod)) return;
+    if (now_ms() >= h->pair_until || !class_wanted(h, cod)) return;
     for (i = 0; i + 1 < n && eir[i] > 0 && i + 1 + eir[i] <= n; i += 1 + eir[i]) {
         int type = eir[i + 1], dlen = eir[i] - 1, k;
         const unsigned char *d = eir + i + 2;
@@ -1326,6 +1484,7 @@ static void eir_name(const unsigned char *eir, int n, char *out, int max)
  * already refused "0000"), "0000" for the rest. */
 static int pin_is_address(const host_t *h, const link_t *l)
 {
+    if (l->kbm) return 0;
     if (strncmp(l->name, "Nintendo RVL-", 13) == 0) return 1;
     if (l->cod == 0x002504) return 1;               /* peripheral, joystick: the Wii Remote */
     return h->pin_addr_set && memcmp(h->pin_addr, l->addr, 6) == 0;
@@ -1396,7 +1555,7 @@ static void on_found(host_t *h, const unsigned char *rec, const unsigned char *e
 
     if (now_ms() >= h->pair_until) return;
     if (is_banned(h, rec)) return;          /* banned: not even looked at */
-    if (!profile_class_is_gamepad(cod)) return;
+    if (!class_wanted(h, cod)) return;
     /* Empty EIR is not proof of USB truncation. Keep the existing bounded
      * wait heuristic, but validate framing separately before reaching here. */
     if (eir && !eir_has_fields(eir, eir_len)) {
@@ -1410,8 +1569,8 @@ static void on_found(host_t *h, const unsigned char *rec, const unsigned char *e
     }
     if (h->defer_at && memcmp(h->defer_rec, rec, 6) == 0) h->defer_at = 0;
     if (!not_the_systems(h, rec)) memcpy(h->mine[h->n_mine++ % HOST_MINE], rec, 6);
-    log_line("found gamepad %s (class %06x) after %ld ms of search", addr_str(rec), (unsigned)cod,
-             now_ms() - h->search_started);
+    log_line("found %s %s (class %06x) after %ld ms of search", profile_class_is_gamepad(cod) ? "gamepad" : "keyboard or mouse",
+             addr_str(rec), (unsigned)cod, now_ms() - h->search_started);
     pair_with(h, rec);
     {
         link_t *nl = link_by_addr(h, rec);
@@ -1783,8 +1942,9 @@ static void awaited(const host_t *h, long now, int *classic, int *le)
         int linked = 0;
         for (j = 0; j < HOST_MAX_PADS; j++)
             linked |= h->links[j].used && memcmp(link_id_addr(&h->links[j]), d->addr, 6) == 0;
-        if (linked || !h->away_since) continue;
-        if (d->le) *le |= away < (ns2_known(d) ? T_AWAY_LE_SLOW : T_AWAY_LE);
+        if (linked || !h->away_since || (d->kbm && !h->kbm_on)) continue;
+        if (d->kbm) *(d->le ? le : classic) |= away < T_AWAY_KBM;
+        else if (d->le) *le |= away < (ns2_known(d) ? T_AWAY_LE_SLOW : T_AWAY_LE);
         else *classic |= d->seen ? away < T_AWAY_CLASSIC : now - h->opened_at < T_START_CLASSIC;
     }
 }
@@ -2048,6 +2208,13 @@ static void system_lost_end(host_t *h, unsigned handle)
     log_show("the end of the PS5's own link %#05x was read here", handle);
 }
 
+static int known_kbm(host_t *h, const unsigned char *addr)
+{
+    const db_rec *r = db_find(h, addr);
+
+    return r && r->kbm;
+}
+
 static void on_event(host_t *h, const unsigned char *ev, int len)
 {
     unsigned char p[32];
@@ -2142,6 +2309,12 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
                 break;
             }
             if (!r || r->le) break;                                 /* not ours */
+            if (r->kbm && !h->kbm_on) {                             /* ours, but not wanted now */
+                memcpy(p, ev + 2, 6);
+                p[6] = 0x0D;
+                send_cmd(h, OP_REJECT_CONNECTION, p, 7);
+                break;
+            }
             l = link_by_addr(h, ev + 2);
             if (l) {
                 /* The controller lets no one call over a link it still has:
@@ -2164,6 +2337,7 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
             break;
         }
         l->cod = (uint32_t)ev[8] | (uint32_t)ev[9] << 8 | (uint32_t)ev[10] << 16;
+        l->kbm = known_kbm(h, ev + 2);
         p[6] = 0x00;                    /* become central, as a host does */
         send_cmd(h, OP_ACCEPT_CONNECTION, p, 7);
         log_line("pad %s: reconnecting", addr_str(ev + 2));
@@ -2237,6 +2411,7 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
             h->pin_addr_set = 1;
             log_line("pad %s: it refused the PIN 0000; next time this console's address", addr_str(l->addr));
         }
+        if (l->pairing) code_failed(h, l);
         if (!l->pairing) db_forget(h, l->addr);     /* the pad lost its key */
         link_disconnect(h, l, "authentication failed");
         break;
@@ -2405,7 +2580,8 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
         } else {
             p[6] = 4;
             memcpy(p + 7, "0000", 4);
-            l->pin_zero = 1;
+            l->pin_zero = !l->kbm;
+            if (l->kbm && !l->no_keys) code_show(h, l, "0000");     /* typed there, it has to be the same */
         }
         send_cmd(h, OP_PIN_CODE_REPLY, p, 23);
         break;
@@ -2432,9 +2608,12 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
             db_rec *r = db_put(h, ev + 2);
             memcpy(r->key, ev + 8, 16);
             r->type = ev[24];
+            r->kbm = l->kbm == 1;
             db_save(h);
         }
         l->t_key = now_ms();
+        l->code_until = 0;
+        h->code_wanted = 0;
         log_line("pad %s: paired, key stored", addr_str(ev + 2));
         break;
 
@@ -2449,6 +2628,16 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
         if (len < 8 || !(l = link_by_addr(h, ev + 2))) break;
         send_cmd(h, OP_USER_CONFIRM_REPLY, ev + 2, 6);
         l->ssp_stage = 3;
+        break;
+
+    case 0x3B:  /* User Passkey Notification: address, passkey (AnyController) */
+        if (len < 12 || !(l = link_by_addr(h, ev + 2))) break;
+        {
+            char code[12];
+            snprintf(code, sizeof code, "%06u", (unsigned)(le16(ev + 8) | le16(ev + 10) << 16));
+            l->ssp_stage = 3;
+            code_show(h, l, code);
+        }
         break;
 
     default:
@@ -2518,6 +2707,7 @@ static void link_step(host_t *h, link_t *l, long now)
         return;
     }
     if (l->ready && l->prof && !l->le_s.ns2) motors_tick(h, l, now);
+    if (l->kbm) kbm_ask(h, l, now);
     if (l->le) {
         le_step(h, l, now);
         return;
@@ -2543,7 +2733,9 @@ static void link_step(host_t *h, link_t *l, long now)
         }
         l->t_ssp = now;
     }
-    if (!l->ready && now - l->t_conn > T_SETUP_TIMEOUT) {
+    if (l->code_until && now < l->code_until) return;       /* someone is typing */
+    if (!l->ready && now - l->t_conn > T_SETUP_TIMEOUT + (l->code_until ? T_CODE : 0)) {
+        if (l->pairing && !l->t_key) code_failed(h, l);
         link_disconnect(h, l, "setup did not finish");
         return;
     }
@@ -2617,7 +2809,7 @@ static void link_step(host_t *h, link_t *l, long now)
         }
     }
     if (l->ids_known && !l->prof && !l->sdp_query) {
-        l->prof = profile_find(l->vid, l->pid);
+        l->prof = l->kbm ? NULL : profile_find(l->vid, l->pid);
         if (l->prof && l->prof->setup) l->prof->setup(l->pctx.bytes, l->vid, l->pid);
         if (!l->prof) {
             log_line("pad %s: %04x:%04x has no profile, reading its HID descriptor",
@@ -3220,6 +3412,7 @@ void host_progress_get(const host_t *h, host_progress *out)
         out->stage = stage;
         out->known = l->le ? l->le_s.bonded && !l->pairing : !l->pairing;
         out->tries = l->le ? le_tries() : 0;
+        out->kbm = l->kbm;
     }
 }
 
@@ -3234,6 +3427,7 @@ int host_saved_get(const host_t *h, int i, host_saved *out)
     out->vid = h->db[i].vid;
     out->pid = h->db[i].pid;
     out->slot = -1;
+    out->kbm = h->db[i].kbm;
     for (k = 0; k < HOST_MAX_PADS; k++) {
         const link_t *l = &h->links[k];
         if (l->used && l->ready && !l->disconnecting &&

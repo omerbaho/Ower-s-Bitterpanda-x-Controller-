@@ -32,6 +32,8 @@ void bt_usb_pad(int u, int32_t handle, const char *name, uint16_t vid, uint16_t 
 /* The button choice made on the panel, for the pad in place unit. */
 void bt_usb_remap(int unit, uint16_t vid, uint16_t pid, NormalizedInput *in);
 void bt_usb_motors(int u, uint8_t *large, uint8_t *small);
+/* Whose virtual pad that is, for the person: wireless ones and those on the cable. */
+const char *bt_pad_name(int32_t handle);
 
 void bt_init(const BtHooks *hooks);
 

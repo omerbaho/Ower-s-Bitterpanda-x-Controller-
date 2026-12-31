@@ -44,6 +44,11 @@ typedef struct {
     void (*idle)(void *ud);
     /* AnyController: about controllers that are not ours. NULL: ignored. */
     void (*on_system)(void *ud, host_system_news what);
+    /* AnyController: what a keyboard or mouse holds now, in place of on_state (see
+     * kbm_hid_read(); NULL: nothing new of that). */
+    void (*on_kbm)(void *ud, int slot, const uint8_t *key, const uint8_t *mouse);
+    /* A keyboard being paired: this has to be typed on it, then Enter. */
+    void (*on_code)(void *ud, const char *code);
 } host_events;
 
 /* Prepares the controller and loads the paired pads from db_path. Returns
@@ -56,6 +61,10 @@ void host_poll(host_t *h, int timeout_ms);
 /* AnyController: one short search, meant to be repeated. Returns 0 if it cannot
  * start now: a pad is being linked, or the system is being left alone. */
 int  host_search(host_t *h, int ms);
+
+/* AnyController: whether keyboards and mice are looked for and let in too. Those
+ * that are connected stay: see host_power_off(). */
+void host_accept_kbm(host_t *h, int on);
 
 /* AnyController: what the PS5's log tells. It has a new controller: its link is
  * set up. It disconnects one of its own: the events of that are for the system. */
@@ -98,6 +107,7 @@ enum { HOST_NOTHING, HOST_FOUND, HOST_PAIRING, HOST_SETUP };
 typedef struct {
     int stage;                  /* HOST_* */
     int known;                  /* paired before: it reconnects */
+    int kbm;                    /* a keyboard or mouse */
     unsigned tries;             /* which try this is */
 } host_progress;
 void host_progress_get(const host_t *h, host_progress *out);
@@ -118,6 +128,7 @@ typedef struct {
     unsigned char addr[6];
     uint16_t vid, pid;
     int slot;                   /* where it is connected, -1: it is not */
+    int kbm;                    /* a keyboard or mouse */
 } host_saved;
 int  host_saved_count(const host_t *h);
 int  host_saved_get(const host_t *h, int i, host_saved *out);

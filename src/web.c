@@ -23,7 +23,7 @@
 
 #define CLIENTS      8
 #define REQUEST_MAX  4096
-#define BODY_MAX     12288
+#define BODY_MAX     32768
 #define LOG_TAIL     8192
 #define T_CLIENT     6000       /* ms for a request and its reply */
 #define T_REOPEN     3000
@@ -192,6 +192,17 @@ static void answer(Client *c)
         reply(c, "200 OK", "application/json", c->own, n, false);
     } else if (strcmp(method, "GET") == 0 && strcmp(path, "/api/log") == 0) {
         reply_log(c);
+    } else if (strcmp(method, "GET") == 0 && is_route(path, "/play")) {
+        reply(c, "200 OK", "text/html; charset=utf-8", web_play, sizeof(web_play), true);
+    } else if (strcmp(method, "GET") == 0 && strncmp(path, "/api/", 5) == 0) {
+        char *arg = strchr(path, '?');
+        if (arg)
+            *arg++ = '\0';
+        size_t n = hooks.read ? hooks.read(path + 5, arg ? arg : "", c->own, sizeof(c->own)) : 0;
+        if (n)
+            reply(c, "200 OK", "application/json", c->own, n, false);
+        else
+            reply_json(c, "404 Not Found", "{\"error\":\"not found\"}");
     } else if (strcmp(method, "POST") == 0 && strncmp(path, "/api/", 5) == 0) {
         char *arg = strchr(path, '?');
         if (arg)

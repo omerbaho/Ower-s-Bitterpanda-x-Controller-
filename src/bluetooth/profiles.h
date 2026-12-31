@@ -137,4 +137,26 @@ int  generic_map_forget(void *ctx, const char *map_dir);
 int  generic_map_is_own(const void *ctx);       /* it came from a file */
 int  generic_rumbles(const void *ctx);          /* always: unknown ones are tried as Xbox */
 
+/* ---- keyboards and mice (kbm_hid.c), AnyController ---- */
+
+#define KBM_HID_KEYS  1
+#define KBM_HID_MOUSE 2
+extern const pad_profile kbm_profile;
+
+/* Prepares ctx from the report descriptor. Returns which it is, 0: neither. */
+int kbm_hid_setup(void *ctx, const uint8_t *desc, int len);
+int kbm_hid_has(const void *ctx);
+int hid_is_pad(const uint8_t *desc, int len);   /* it has a gamepad or a joystick in it */
+/* One report. What it holds is written as a boot keyboard report, and as a mouse
+ * report with 16-bit movement: buttons, 0, 0, wheel, X, Y. Returns which of them. */
+int kbm_hid_read(void *ctx, const uint8_t *rep, int len, uint8_t key[8], uint8_t mouse[8]);
+/* These devices report changes only, and a report that the system's driver gets is
+ * lost here: a key would stay down. So the device is asked now and then what it holds. */
+int kbm_hid_held(const void *ctx, int *rid);    /* a key or button is down, in report *rid (0: it has no ids) */
+int kbm_hid_asked(const void *ctx, int i);      /* the i-th report that has any, -1: no more */
+int kbm_hid_has_ids(const void *ctx);
+int kbm_hid_same(const void *ctx, const uint8_t *rep, int len);    /* it says what is known already */
+/* Class of device: a keyboard, a mouse, or both in one. */
+int profile_class_is_kbm(uint32_t class_of_device);
+
 #endif
