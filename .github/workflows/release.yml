@@ -1,0 +1,31 @@
+name: Release olustur
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/release.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          make_release() {
+            n=$1; title=$2; latest=$3; shift 3
+            tag=v0.6.0-panel$n
+            if gh release view "$tag" >/dev/null 2>&1; then
+              gh release upload "$tag" "$@" --clobber
+            else
+              gh release create "$tag" "$@" --target "$GITHUB_SHA" --latest=$latest \
+                --title "panel$n: $title" --notes "$title. Ayrinti: CHANGELOG.md. GPL-3.0."
+            fi
+          }
+          f() { echo versions/panel$1/Owers-Bitterpanda-x-controller-panel$1.elf; }
+          s() { echo versions/panel$1/source-panel$1.tar.gz; }
+          make_release 8 "PS5 oyun titresimi" false "$(f 8)" "$(s 8)"
+          make_release 13 "USB titresimi ve guc ayari" false "$(f 13)" "$(s 13)"
+          make_release 27 "Tus atama, pil bilgisi, daha fazla kol" true "$(f 27)"
+          gh release upload v0.6.0-panel6 "$(s 6)" --clobber
