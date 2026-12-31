@@ -6,6 +6,8 @@
 #include "../../include/console_log.h"
 #include "../../include/controller.h"
 #include "../../include/game_rumble.h"
+#include "../../include/remap.h"
+#include "../../include/battery_notice.h"
 #include "../../include/haptics.h"
 #include "../../include/tile.h"
 #include "../../include/pad_convert.h"
@@ -35,6 +37,7 @@
 #define DB_PATH        STATE_DIR "/pads.db"
 #define OFF_FLAG       STATE_DIR "/no_bluetooth"
 #define HAPTICS_PATH   STATE_DIR "/haptics.txt"
+#define REMAP_PATH     STATE_DIR "/buttons.txt"
 #define PLAYERS_BUSY   STATE_DIR "/players_busy"
 
 #define OPEN_TRIES     5
@@ -358,7 +361,11 @@ static void merge(const Pad *a, const Pad *b, pad_state *out)
     out->ry = r->half_y;
     out->l2 = out->buttons & PAD_L2 ? 255 : 0;
     out->r2 = out->buttons & PAD_R2 ? 255 : 0;
-    out->battery_pct = l->battery_pct < r->battery_pct ? l->battery_pct : r->battery_pct;
+    /* The emptier of the two halves that told theirs. */
+    const pad_state *low = !r->has_battery || (l->has_battery && l->battery_pct < r->battery_pct) ? l : r;
+    out->has_battery = low->has_battery;
+    out->battery_pct = low->battery_pct;
+    out->charging = l->charging || r->charging;
 }
 
 static void on_connect(void *ud, int slot, const pad_info *info)
@@ -546,6 +553,7 @@ static void on_state(void *ud, int slot, const pad_state *st)
     repick((int)(owner - pads), buttons, now);
     if (!owner->vpad)
         return;
+    remap_apply((int)(owner - pads), owner->vid, owner->pid, &input);
     if (vpad_submit_input(owner->vpad, &input) == 0) {
         owner->refused_since = 0;
     } else if (!owner->refused_since) {
@@ -922,6 +930,11 @@ void bt_usb_pad(int u, int32_t handle, const char *name, uint16_t vid, uint16_t 
     }
 }
 
+void bt_usb_remap(int u, uint16_t vid, uint16_t pid, NormalizedInput *in)
+{
+    remap_apply(HOST_MAX_PADS + u, vid, pid, in);
+}
+
 void bt_usb_motors(int u, uint8_t *large, uint8_t *small)
 {
     *large = u >= 0 && u < BT_USB_PADS ? cable[u].large : 0;
@@ -937,8 +950,50 @@ static uint8_t in_steps(uint8_t v)
     return (uint8_t)(r > 255 ? 255 : r);
 }
 
+/* Since when each place has been charging, 0: it is not. */
+static long charge_since[HOST_MAX_PADS + BT_USB_PADS];
+
+static void charge_note(int slot, bool charging, long now)
+{
+    if (!charging)
+        charge_since[slot] = 0;
+    else if (!charge_since[slot])
+        charge_since[slot] = now;
+}
+
+/* Minutes on charge as far as the program has seen, -1: not charging. */
+static long charge_min(int slot)
+{
+    return charge_since[slot] ? (now_ms() - charge_since[slot]) / 60000 : -1;
+}
+
+/* Notifications: the battery once told, running out, charging, full. */
+static void battery_tell(long now)
+{
+    for (int i = 0; i < HOST_MAX_PADS; i++) {
+        const Pad *p = &pads[i];
+        /* A pair of Joy-Cons is one controller. */
+        bool here = p->used && p->vpad && !(p->partner >= 0 && p->partner < i);
+        const char *name = !here ? NULL : p->generic ? "Kol" : p->name;
+        int pct = here && p->state.has_battery && p->state.battery_pct <= 100 ? p->state.battery_pct : -1;
+        /* An Xbox pad tells four levels only: 33 is its last but one. */
+        battery_notice(i, name, pct, here && p->state.charging, p->vid == 0x045E ? 33 : 25, now);
+    }
+    for (int u = 0; u < BT_USB_PADS; u++) {
+        const NormalizedInput *in = &cable[u].in;
+        bool here = cable[u].used;
+        int pct = here && in->has_battery && in->battery_level <= 100 ? in->battery_level : -1;
+        battery_notice(HOST_MAX_PADS + u, here ? cable[u].name : NULL, pct, here && in->charging, cable[u].vid == 0x045E ? 33 : 25, now);
+    }
+}
+
 static void rumble(long now)
 {
+    battery_tell(now);
+    for (int i = 0; i < HOST_MAX_PADS; i++)
+        charge_note(i, pads[i].used && pads[i].state.charging, now);
+    for (int u = 0; u < BT_USB_PADS; u++)
+        charge_note(HOST_MAX_PADS + u, cable[u].used && cable[u].in.charging, now);
     static long next_ms;
     bool wanted = false;
     long touched = 0;
@@ -1238,6 +1293,20 @@ static void follow_progress(long now)
     last_pads = n;
 }
 
+/* ,"map":[18 targets] of a controller whose buttons were changed */
+static void put_remap(char *out, size_t max, size_t *n, int slot, uint16_t vid, uint16_t pid)
+{
+    const uint8_t *to = remap_get(slot, vid, pid);
+
+    for (int b = -1; to && b <= REMAP_N; b++) {
+        int k = b < 0 ? snprintf(out + *n, max - *n, ",\"map\":[")
+              : b == REMAP_N ? snprintf(out + *n, max - *n, "]")
+              : snprintf(out + *n, max - *n, "%s%u", b ? "," : "", to[b]);
+        if (k > 0)
+            *n += (size_t)k < max - *n ? (size_t)k : max - *n - 1;
+    }
+}
+
 static size_t panel_state(char *out, size_t max)
 {
     static const char *const phase[] = { "opening", "error", "search", "found", "pairing", "setup", "failed",
@@ -1289,18 +1358,20 @@ static size_t panel_state(char *out, size_t max)
         }
         const void *ctx = state == BT_OPEN ? host_generic(host, i) : NULL;
         PUT("%s{\"slot\":%d,\"pair\":%d,\"name\":\"%s\",\"vid\":%u,\"pid\":%u,\"ready\":%s,\"player\":%d,\"user\":%s,\"rumbles\":%s,\"generic\":%s,\"own\":%s,"
-            "\"battery\":%d,\"strong\":%u,\"weak\":%u,\"lx\":%u,\"ly\":%u,\"rx\":%u,\"ry\":%u,\"l2\":%u,\"r2\":%u,\"buttons\":[",
+            "\"battery\":%d,\"charge\":%ld,\"strong\":%u,\"weak\":%u,\"lx\":%u,\"ly\":%u,\"rx\":%u,\"ry\":%u,\"l2\":%u,\"r2\":%u,\"buttons\":[",
             first ? "" : ",", i, p->partner, p->name, p->vid, p->pid, p->vpad ? "true" : "false", p->light,
             p->user || !players_known ? "true" : "false", p->rumbles ? "true" : "false",
             p->generic ? "true" : "false", ctx && generic_map_is_own(ctx) ? "true" : "false",
-            st->has_battery ? st->battery_pct : -1, p->strong, p->weak,
+            st->has_battery && st->battery_pct <= 100 ? st->battery_pct : -1, charge_min(i), p->strong, p->weak,
             st->lx, st->ly, st->rx, st->ry, st->l2, st->r2);
         for (size_t b = 0; b < sizeof(names) / sizeof(names[0]); b++)
             if (st->buttons & names[b].bit) {
                 PUT("%s\"%s\"", one ? "" : ",", names[b].name);
                 one = false;
             }
-        PUT("]}");
+        PUT("]");
+        put_remap(out, max, &n, i, p->vid, p->pid);
+        PUT("}");
         first = false;
     }
     for (int u = 0; u < BT_USB_PADS; u++) {
@@ -1310,17 +1381,20 @@ static size_t panel_state(char *out, size_t max)
             { in->triangle, "triangle" }, { in->l1, "l1" }, { in->r1, "r1" }, { in->l3, "l3" },
             { in->r3, "r3" }, { in->dpad_up, "up" }, { in->dpad_down, "down" },
             { in->dpad_left, "left" }, { in->dpad_right, "right" }, { in->options, "options" },
-            { in->create, "create" }, { in->ps_button, "ps" },
+            { in->create, "create" }, { in->ps_button, "ps" }, { in->touchpad, "touchpad" },
+            { in->l2_analog > 128, "l2" }, { in->r2_analog > 128, "r2" },
         };
         bool one = true;
         if (!cable[u].used)
             continue;
         /* Its slot is one past the wireless ones: one digit, as the commands take. */
         PUT("%s{\"slot\":%d,\"pair\":-1,\"usb\":true,\"name\":\"%s\",\"vid\":%u,\"pid\":%u,\"ready\":true,\"player\":0,"
-            "\"user\":true,\"rumbles\":%s,\"generic\":false,\"own\":false,\"battery\":-1,\"strong\":%u,\"weak\":%u,"
+            "\"user\":true,\"rumbles\":%s,\"generic\":false,\"own\":false,\"battery\":%d,\"charge\":%ld,\"strong\":%u,\"weak\":%u,"
             "\"lx\":%u,\"ly\":%u,\"rx\":%u,\"ry\":%u,\"l2\":%u,\"r2\":%u,\"buttons\":[",
             first ? "" : ",", HOST_MAX_PADS + u, cable[u].name, cable[u].vid, cable[u].pid,
-            cable[u].rumbles ? "true" : "false", cable[u].large, cable[u].small,
+            cable[u].rumbles ? "true" : "false",
+            in->has_battery && in->battery_level <= 100 ? in->battery_level : -1, charge_min(HOST_MAX_PADS + u),
+            cable[u].large, cable[u].small,
             in->left_stick_x, in->left_stick_y, in->right_stick_x, in->right_stick_y,
             in->l2_analog, in->r2_analog);
         for (size_t b = 0; b < sizeof(keys) / sizeof(keys[0]); b++)
@@ -1328,7 +1402,9 @@ static size_t panel_state(char *out, size_t max)
                 PUT("%s\"%s\"", one ? "" : ",", keys[b].name);
                 one = false;
             }
-        PUT("]}");
+        PUT("]");
+        put_remap(out, max, &n, HOST_MAX_PADS + u, cable[u].vid, cable[u].pid);
+        PUT("}");
         first = false;
     }
     PUT("],\"saved\":[");
@@ -1354,7 +1430,7 @@ static int hex(char c)
 static bool panel_command(const char *name, const char *arg)
 {
     static const char *const known[] = { "search", "cancel", "rumble", "off", "forget", "forgetall", "retry", "stop",
-                                         "teach", "skip", "back", "leave", "unteach", "tile", "room", "haptics", "sound" };
+                                         "teach", "skip", "back", "leave", "unteach", "tile", "room", "haptics", "sound", "map", "mapreset" };
     Command c;
     bool ok = false;
 
@@ -1377,6 +1453,17 @@ static bool panel_command(const char *name, const char *arg)
                 return false;
             c.addr[5 - i] = (unsigned char)(hi << 4 | lo);
         }
+    }
+    if (strcmp(name, "map") == 0 || strcmp(name, "mapreset") == 0) {
+        /* slot=N, and for "map" &from=B&to=T: handed over in the address */
+        int slot = -1, from = 0, to = 0;
+        int got = sscanf(arg, "slot=%d&from=%d&to=%d", &slot, &from, &to);
+        if (got != (name[3] ? 1 : 3) || slot < 0 || slot >= HOST_MAX_PADS + BT_USB_PADS ||
+            from < 0 || from >= REMAP_N || to < 0 || to > REMAP_NONE)
+            return false;
+        c.slot = slot;
+        c.addr[0] = (unsigned char)from;
+        c.addr[1] = (unsigned char)to;
     }
     if ((strcmp(name, "rumble") == 0 || strcmp(name, "off") == 0 || strcmp(name, "teach") == 0 ||
          strcmp(name, "unteach") == 0 || strcmp(name, "haptics") == 0 || strcmp(name, "sound") == 0) && c.slot < 0)
@@ -1419,6 +1506,16 @@ static void do_commands(long now)
                 cable[u].buzz_until = now_ms() + 500;
         } else if (strcmp(c->name, "sound") == 0) {
             haptics_set_sound(c->slot);
+        } else if (strncmp(c->name, "map", 3) == 0) {
+            int u = c->slot - HOST_MAX_PADS;
+            if (u < 0 ? !pads[c->slot].used : !cable[u].used)
+                continue;
+            uint16_t vid = u < 0 ? pads[c->slot].vid : cable[u].vid;
+            uint16_t pid = u < 0 ? pads[c->slot].pid : cable[u].pid;
+            if (c->name[3])
+                remap_reset(c->slot, vid, pid);
+            else
+                remap_set(c->slot, vid, pid, c->addr[0], c->addr[1]);
         } else if (strcmp(c->name, "tile") == 0) {
             tile_install(true);
         } else if (strcmp(c->name, "retry") == 0) {
@@ -1553,6 +1650,7 @@ void bt_init(const BtHooks *h)
     }
     disabled = off_by_file = access(OFF_FLAG, F_OK) == 0;
     haptics_load(HAPTICS_PATH);
+    remap_load(REMAP_PATH);
     open_panel();
     if (disabled)
         log_line("%s exists: Bluetooth is not used", OFF_FLAG);

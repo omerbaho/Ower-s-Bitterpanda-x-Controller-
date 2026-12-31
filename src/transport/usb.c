@@ -289,8 +289,8 @@ static int try_open(const char *name, Controller *ctrl)
     uint16_t vid = UGETW(dd.idVendor);
     uint16_t pid = UGETW(dd.idProduct);
 
-    if (vid == VID_SONY && pid == PID_DS3) {
-        if (ds3_introduce(cfd)) reject(name);           /* until it is plugged in again */
+    /* It learns the console's address first, then plays on its cable. */
+    if (vid == VID_SONY && pid == PID_DS3 && !ds3_introduce(cfd)) {
         close(cfd);
         return -1;
     }
@@ -449,7 +449,7 @@ int usb_set_report(int fd, int id, const uint8_t *buf, int len)
 {
     UsbDevice *dev = find_by_in_fd(fd);
     struct usb_ctl_request rq;
-    uint8_t data[16];
+    uint8_t data[64];
 
     if (!dev || len > (int)sizeof(data)) return -1;
     memcpy(data, buf, len);
@@ -461,6 +461,76 @@ int usb_set_report(int fd, int id, const uint8_t *buf, int len)
     USETW(rq.ucr_request.wIndex, 0);
     USETW(rq.ucr_request.wLength, len);
     return ioctl(dev->ctrl_fd, USB_DO_REQUEST, &rq) == 0 ? 0 : -1;
+}
+
+int usb_set_feature(int fd, int id, const uint8_t *buf, int len)
+{
+    UsbDevice *dev = find_by_in_fd(fd);
+    uint8_t data[64];
+
+    if (!dev || len > (int)sizeof(data)) return -1;
+    memcpy(data, buf, len);
+    return feature_report(dev->ctrl_fd, id, true, data, len) ? 0 : -1;
+}
+
+/* The bulk endpoints of a device's own (class 0xFF) interface. */
+static bool vendor_endpoints(int cfd, int *iface, int *in, int *out)
+{
+    static uint8_t cfg[1024];
+    struct usb_gen_descriptor gd;
+    int index = -1;
+    bool inside = false;
+
+    memset(&gd, 0, sizeof(gd));
+    gd.ugd_data = cfg;
+    gd.ugd_maxlen = sizeof(cfg);
+    if (ioctl(cfd, USB_GET_FULL_DESC, &gd) != 0) return false;
+    int len = gd.ugd_actlen < sizeof(cfg) ? gd.ugd_actlen : (int)sizeof(cfg);
+
+    *in = *out = 0;
+    for (int i = 0; i + 2 <= len && cfg[i] >= 2 && i + cfg[i] <= len; i += cfg[i]) {
+        const uint8_t *d = &cfg[i];
+        if (d[1] == DESC_INTERFACE && d[0] >= 9) {
+            if (d[3] != 0) { inside = false; continue; }
+            index++;
+            if (*out) break;
+            inside = d[5] == 0xFF;
+            if (inside) *iface = index;
+        } else if (inside && d[1] == DESC_ENDPOINT && d[0] >= 7 && (d[3] & 3) == 2) {
+            if (d[2] & 0x80) *in = d[2] & 0x0F;
+            else             *out = d[2] & 0x0F;
+        }
+    }
+    return *out != 0;
+}
+
+int usb_vendor_commands(int fd, const uint8_t *const *cmd, const int *len, int n)
+{
+    UsbDevice *dev = find_by_in_fd(fd);
+    int iface = 0, ep_in = 0, ep_out = 0, sent = 0;
+    uint8_t reply[64];
+
+    if (!dev || !vendor_endpoints(dev->ctrl_fd, &iface, &ep_in, &ep_out)) return -1;
+    int i = iface;
+    ioctl(dev->ctrl_fd, USB_IFACE_DRIVER_DETACH, &i);
+    i = iface;
+    ioctl(dev->ctrl_fd, USB_CLAIM_INTERFACE, &i);
+
+    int out = open_endpoint(dev->name, ep_out, O_WRONLY);
+    int in = open_endpoint(dev->name, ep_in, O_RDONLY);
+    if (out >= 0) {
+        int one = 1;
+        if (in >= 0) ioctl(in, USB_SET_RX_SHORT_XFER, &one);
+        for (; sent < n; sent++) {
+            if (write(out, cmd[sent], len[sent]) != len[sent]) break;
+            /* each is answered before the next is taken */
+            for (int w = 0; in >= 0 && w < 100 && read(in, reply, sizeof(reply)) <= 0; w++)
+                usleep(1000);
+        }
+        close(out);
+    }
+    if (in >= 0) close(in);
+    return sent == n ? 0 : -1;
 }
 
 static void close_device(UsbDevice *dev)

@@ -5,6 +5,7 @@
 
 #include "../../include/controllers/switch_pro.h"
 #include "../../include/transport/usb.h"
+#include "../bluetooth/profiles.h"
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -125,9 +126,10 @@ static int parse_full_report(Controller *ctrl, const SwitchFullReport *rpt,
     }
 
     /* --- Battery --- */
-    out->battery_level = ((rpt->battery_conn >> 4) & 0x0E) * 12;
+    out->battery_level = ((rpt->battery_conn >> 4) & 0x0E) * 100 / 8;    /* 0 .. 8 */
     if (out->battery_level > 100) out->battery_level = 100;
     out->charging = !!(rpt->battery_conn & 0x10);
+    out->has_battery = true;
 
     return 0;
 }
@@ -236,35 +238,10 @@ int switch_pro_build_output(Controller *ctrl,
 
     if (max_len < 10) return 0;
 
-    /* Switch Pro rumble encoding (simplified HD rumble) */
-    memset(buf, 0, 10);
     buf[0] = SWITCH_REPORT_RUMBLE_ONLY;
     buf[1] = priv->output_counter++ & 0x0F;
-
-    if (large_motor > 0 || small_motor > 0) {
-        /* Low-band frequency ~160Hz for large motor, high-band ~320Hz for small */
-        float low_amp  = (float)large_motor / 255.0f;
-        float high_amp = (float)small_motor / 255.0f;
-
-        /* Encode amplitude (simplified — proper HD rumble has complex encoding) */
-        uint8_t low_byte  = (uint8_t)(low_amp * 0xC0);
-        uint8_t high_byte = (uint8_t)(high_amp * 0x60);
-
-        /* Left actuator */
-        buf[2] = 0x28;     /* Low freq */
-        buf[3] = 0x88 | (low_byte >> 6);
-        buf[4] = high_byte;
-        buf[5] = 0x60;     /* High freq */
-
-        /* Right actuator (same) */
-        buf[6] = buf[2];
-        buf[7] = buf[3];
-        buf[8] = buf[4];
-        buf[9] = buf[5];
-    } else {
-        buf[2] = 0x00; buf[3] = 0x01; buf[4] = 0x40; buf[5] = 0x40;
-        buf[6] = 0x00; buf[7] = 0x01; buf[8] = 0x40; buf[9] = 0x40;
-    }
+    switch_rumble_block(large_motor, small_motor, buf + 2);
+    memcpy(buf + 6, buf + 2, 4);
 
     return 10;
 }
@@ -355,6 +332,7 @@ static const ControllerDriver switch_pro_driver = {
     .setup      = switch_pro_setup,
     .parse_input = switch_pro_parse_input,
     .build_output = switch_pro_build_output,
+    .refresh_ms = 50,
     .cleanup    = switch_pro_cleanup,
 };
 

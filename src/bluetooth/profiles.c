@@ -103,6 +103,14 @@ static int ds4_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
     (void)ctx;
     if (r[0] == 0x01 && n >= 10) {
         sony_basic(r + 1, r + 5, r[8], r[9], st);
+        if (n >= 64) {                  /* on the cable the battery is here too */
+            unsigned level = r[30] & 0x0F, cable = (r[30] >> 4) & 1;
+            unsigned full = cable ? 11 : 8;
+            if (level > full) level = full;
+            st->battery_pct = (uint8_t)(level * 100 / full);
+            st->charging = (uint8_t)(cable && level < full);
+            st->has_battery = 1;
+        }
         return PARSE_OK;
     }
     if (r[0] != 0x11 || n < 36) return PARSE_NONE;
@@ -199,7 +207,8 @@ static int ds3_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
     st->buttons = b | trigger_buttons(st->l2, st->r2);
     if (n > 30) {
         st->charging = r[30] == 0xEE;
-        st->battery_pct = r[30] >= 0xEE ? 100 : level[r[30] <= 5 ? r[30] : 5];
+        /* while it charges (0xEE) it does not say how full it is: 255 */
+        st->battery_pct = r[30] == 0xEE ? 255 : r[30] > 0xEE ? 100 : level[r[30] <= 5 ? r[30] : 5];
         st->has_battery = 1;
     }
     return PARSE_FULL;
@@ -763,25 +772,31 @@ static uint8_t switch_level(unsigned a)
     return 100;
 }
 
-static int switch_output(void *ctx, const pad_output *o, uint8_t *b, int max)
+void switch_rumble_block(uint8_t strong, uint8_t weak, uint8_t d[4])
 {
     static const uint8_t neutral[4] = { 0x00, 0x01, 0x40, 0x40 };
-    switch_ctx *c = ctx;
-    uint8_t d[4];
 
-    if (max < 10) return 0;
-    if (!o->strong && !o->weak) {
+    if (!strong && !weak) {
         memcpy(d, neutral, 4);
     } else {
         /* The low band takes the stronger of the two: many pads made after the
          * Pro Controller hardly play the high one. */
-        uint8_t high = switch_level(o->weak * 257u);
-        uint8_t low = switch_level((o->strong > o->weak ? o->strong : o->weak) * 257u);
+        uint8_t high = switch_level(weak * 257u);
+        uint8_t low = switch_level((strong > weak ? strong : weak) * 257u);
         d[0] = 0x74;
         d[1] = (uint8_t)(high * 2);
         d[2] = (uint8_t)(0x3D | (low & 1 ? 0x80 : 0));
         d[3] = (uint8_t)(0x40 + low / 2);
     }
+}
+
+static int switch_output(void *ctx, const pad_output *o, uint8_t *b, int max)
+{
+    switch_ctx *c = ctx;
+    uint8_t d[4];
+
+    if (max < 10) return 0;
+    switch_rumble_block(o->strong, o->weak, d);
     b[0] = 0x10;
     b[1] = c->counter++ & 0x0F;
     memcpy(b + 2, d, 4);
@@ -1253,6 +1268,20 @@ static int wii_write(uint8_t *b, int max, uint32_t addr, uint8_t value)
     return 22;
 }
 
+/* The motor only turns or does not, and bit 0 of an output report's first byte
+ * says which. Faint effects are left out, so that it does not buzz through a
+ * game's background shiver. */
+static int wii_output(void *ctx, const pad_output *o, uint8_t *b, int max)
+{
+    int player = o->player >= 1 && o->player <= 4 ? o->player : 1;
+
+    (void)ctx;
+    if (max < 2) return 0;
+    b[0] = 0x11;
+    b[1] = (uint8_t)(0x10 << (player - 1) | (o->strong >= 40 || o->weak >= 60));
+    return 2;
+}
+
 static int wii_init(void *ctx, int step, const pad_output *o, uint8_t *b, int max)
 {
     int player = o->player >= 1 && o->player <= 4 ? o->player : 1;
@@ -1289,7 +1318,7 @@ static const pad_profile k_profiles[] = {
     { "Joy-Con",     IDS(joycon_ids), joycon_parse, switch_output, joycon_init, 1, 50, joycon_setup, 0, 30, 0 },
     { "Joy-Con 2",   IDS(ns2_joycon_ids), ns2_parse, NULL,         NULL,        1, 0, ns2_setup, 0, 0, 0 },   /* motors: ns2.c */
     { "Switch 2 Pro", IDS(ns2_pro_ids), ns2_parse, NULL,           NULL,        1, 0, ns2_setup, 0, 0, 0 },
-    { "Wii",         IDS(wii_ids),    wii_parse,    NULL,          wii_init,    1, 0, NULL, 0, 0, 0 },
+    { "Wii",         IDS(wii_ids),    wii_parse,    wii_output,    wii_init,    1, 0, NULL, 0, 30, 0 },
 };
 
 int profile_rumbles(const pad_profile *prof, const void *ctx, uint16_t pid)

@@ -56,7 +56,7 @@ static void switch_online_cleanup(Controller *ctrl)
     .init         = switch_online_init,              \
     .setup        = switch_pro_setup,                \
     .parse_input  = switch_online_parse_input,       \
-    .build_output = switch_pro_build_output,         \
+    .build_output = switch_pro_build_output, .refresh_ms = 50,          \
     .cleanup      = switch_online_cleanup,           \
 }
 

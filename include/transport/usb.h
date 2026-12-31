@@ -47,6 +47,11 @@ int usb_write_report(int fd, const uint8_t *buf, int len);
 
 /* Send output report `id` over the control pipe, as for devices without an OUT
  * endpoint. 0: sent. */
+int usb_set_feature(int fd, int id, const uint8_t *buf, int len);
+
+/* Start-up commands to the bulk endpoint of a pad's second interface. */
+int usb_vendor_commands(int fd, const uint8_t *const *cmd, const int *len, int n);
+
 int usb_set_report(int fd, int id, const uint8_t *buf, int len);
 
 /* Close a controller opened by usb_open_next_controller (by its fd). */

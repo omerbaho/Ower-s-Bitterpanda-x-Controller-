@@ -8,7 +8,7 @@ An ELF payload that lets you use third-party controllers on a jailbroken PS5 **a
 
 *The real panel, captured on a computer with a simulated controller.*
 
-**Download version: 0.6.0-panel6.** The source in this repository belongs to a newer version and does not build this exact ELF.
+**Latest version: 0.6.0-panel27.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
 
 ## How it works
 
@@ -28,11 +28,19 @@ An ELF payload that lets you use third-party controllers on a jailbroken PS5 **a
 
 ## Supported controllers
 
-Over Bluetooth: Xbox, DualShock 4, DualShock 3, the Switch family, 8BitDo and other HID gamepads. This version has no vibration for USB controllers, no Twin USB support and no vibration strength setting.
+Bluetooth: Xbox, DualShock 4, DualShock 3, DualSense, the Switch family, Wii, 8BitDo and other HID gamepads. USB: Xbox, DS4, DS3, Switch, Twin USB, PS2 adapters and many generic pads or 2.4 GHz dongles.
+
+Not supported: Xbox 360 wireless receiver, Xbox One wireless adapter, Joy-Con over USB.
+
+## Features
+
+- Vibration with a strength setting
+- Per-controller button remapping
+- Battery level in the panel and in PS5 notifications (only for pads that report it)
 
 ## What has been tested
 
-The project has been run on a real PS5 (firmware 14.42) with an Xbox controller, but there is no separate test record for this exact file. Most other controllers are untested. Please open an issue if something fails.
+On a real PS5 (firmware 14.42), Bluetooth vibration worked with Xbox and PS4 pads. panel27 shows a battery percentage for Xbox pads; its accuracy is not yet checked. Most controllers and features have not been tried on real hardware. Please open an issue if something fails.
 
 ## Building
 

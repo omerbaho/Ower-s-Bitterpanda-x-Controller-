@@ -29,6 +29,8 @@ typedef struct {
 #define BT_USB_PADS 4
 void bt_usb_pad(int u, int32_t handle, const char *name, uint16_t vid, uint16_t pid,
                 bool rumbles, const NormalizedInput *in);
+/* The button choice made on the panel, for the pad in place unit. */
+void bt_usb_remap(int unit, uint16_t vid, uint16_t pid, NormalizedInput *in);
 void bt_usb_motors(int u, uint8_t *large, uint8_t *small);
 
 void bt_init(const BtHooks *hooks);

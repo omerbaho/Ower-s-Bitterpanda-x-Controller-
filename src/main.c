@@ -209,9 +209,8 @@ static void show_usb(int i, int port, const NormalizedInput *in)
     else
         snprintf(name, sizeof(name), "%s", ctrl->driver->name);
     bt_usb_pad(units[i][port], vpads[i][port]->handle, name, dev->vendor_id, dev->product_id,
-               ctrl->driver->rumble ? ctrl->driver->type != CTRL_TYPE_GENERIC_HID || ctrl->driver->ports > 1 ||
-                                      usb_hid_is_ds4(dev->vendor_id, dev->product_id)
-                                    : ctrl->driver->build_output != NULL, in);
+               ctrl->driver->rumbles ? ctrl->driver->rumbles(ctrl)
+                                     : ctrl->driver->rumble != NULL || ctrl->driver->build_output != NULL, in);
 }
 
 static void send_motors(int i, int port, uint8_t large, uint8_t small)
@@ -240,7 +239,7 @@ static void drive_motors(int i, uint64_t now)
             continue;
         bt_usb_motors(units[i][p], &large, &small);
         if (large == st->motors[p][0] && small == st->motors[p][1] &&
-            (!(large || small) || now - st->motors_us[p] < 500000))
+            (!(large || small) || now - st->motors_us[p] < (controllers[i].driver->refresh_ms ? controllers[i].driver->refresh_ms : 500) * 1000ULL))
             continue;
         st->motors[p][0] = large;
         st->motors[p][1] = small;
@@ -449,7 +448,11 @@ static void poll_slot(int i, uint64_t now)
         if (!have[p] || !vpads[i][p])
             continue;
         input[p].timestamp_us = now;
-        bool refused = vpad_submit_input(vpads[i][p], &input[p]) != 0;
+        NormalizedInput told = input[p];    /* as the panel's button choice has it */
+        const UsbDevice *dev = usb_device(ctrl->fd);
+        if (dev && units[i][p] >= 0)
+            bt_usb_remap(units[i][p], dev->vendor_id, dev->product_id, &told);
+        bool refused = vpad_submit_input(vpads[i][p], &told) != 0;
         if (refused && !st->refused)
             klog_printf("[AnyController] slot %d: input refused errno=%d\n", i, errno);
         st->refused = refused;

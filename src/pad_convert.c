@@ -38,5 +38,6 @@ void pad_to_normalized(const pad_state *st, NormalizedInput *out)
     out->r2_analog = (b & PAD_R2) && !st->r2 ? 255 : st->r2;
 
     out->battery_level = st->battery_pct;
+    out->has_battery   = st->has_battery;
     out->charging      = st->charging;
 }

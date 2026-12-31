@@ -73,6 +73,8 @@ enum {
 #define UUID_REPORT_MAP     0x2A4B
 #define UUID_REPORT         0x2A4D
 #define UUID_PNP_ID         0x2A50
+#define UUID_BATTERY_LEVEL  0x2A19
+#define T_BATTERY           60000       /* between two looks at the battery */
 #define UUID_CONTROL_POINT  0x2A4C  /* HID Control Point: 1 = Exit Suspend */
 
 #define OUR_MTU             185
@@ -1308,6 +1310,42 @@ static void chars_done(host_t *h, link_t *l)
     gatt_go(h, l, G_DESCS);
 }
 
+/* The Battery Service (Xbox Series pads tell their charge only here, not in a
+ * report): looked up once the pad is in use, then read once a minute. */
+static void battery_tick(host_t *h, link_t *l, long now)
+{
+    le_link *e = &l->le_s;
+
+    if (e->req_len) {                       /* asked and never answered: let it be */
+        if (now - e->t_req > T_BATTERY) e->req_len = 0;
+        return;
+    }
+    if (e->no_bat || (e->t_bat && now < e->t_bat)) return;
+    e->t_bat = now + T_BATTERY;
+    if (e->bat_handle) read_handle(h, l, e->bat_handle);
+    else read_by_type(h, l, 0x0001, 0xFFFF, UUID_BATTERY_LEVEL);
+}
+
+static void battery_answer(host_t *h, link_t *l, int err, const uint8_t *d, int n)
+{
+    le_link *e = &l->le_s;
+    int pct = -1;
+
+    if (!err && d[0] == 0x09 && n >= 5 && d[1] >= 3) {     /* length, handle, level */
+        e->bat_handle = (uint16_t)le16(d + 2);
+        pct = d[4];
+    } else if (!err && d[0] == 0x0B && n >= 2) {
+        pct = d[1];
+    } else if (!e->bat_handle) {
+        e->no_bat = 1;
+    }
+    if (pct < 0 || pct > 100) return;
+    if (!l->st.has_battery || l->st.battery_pct != pct) log_line("le pad %s: battery %d%%", addr_str(l->addr), pct);
+    l->st.has_battery = 1;
+    l->st.battery_pct = (uint8_t)pct;
+    if (l->ready && h->ev.on_state) h->ev.on_state(h->ev.ud, (int)(l - h->links), &l->st);
+}
+
 /* A response to our pending request. */
 static void on_att_response(host_t *h, link_t *l, const uint8_t *d, int n)
 {
@@ -1319,6 +1357,10 @@ static void on_att_response(host_t *h, link_t *l, const uint8_t *d, int n)
     e->req_len = 0;                                 /* answered */
 
     switch (e->gatt) {
+    case G_DONE:
+        battery_answer(h, l, err, d, n);
+        break;
+
     case G_MTU:
         if (!err && n >= 3) {
             unsigned m = le16(d + 1);
@@ -1640,5 +1682,8 @@ void le_step(host_t *h, link_t *l, long now)
     }
 
     if (e->gatt == G_DONE && !l->ready && (e->smp == SMP_DONE || e->bonded)) link_ready(h, l);
-    if (l->ready) init_tick(h, l, now);
+    if (l->ready) {
+        init_tick(h, l, now);
+        battery_tick(h, l, now);
+    }
 }

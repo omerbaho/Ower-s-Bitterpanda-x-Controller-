@@ -57,6 +57,7 @@ typedef struct {
     /* Battery */
     uint8_t battery_level;  /* 0..100 */
     bool    charging;
+    bool    has_battery;    /* the pad told its battery */
 
     /* Which socket of an adapter for two pads */
     uint8_t port;
@@ -99,8 +100,12 @@ typedef struct controller_driver {
     /* Optional: drive the motors. Without it, build_output does. */
     void (*rumble)(struct controller *ctrl, int port, uint8_t large, uint8_t small);
 
+    /* Optional: for drivers where only some devices have motors. */
+    int (*rumbles)(struct controller *ctrl);
+
     int ports;          /* pads on one device, 0: one */
     int report_len;     /* reports may arrive strung together, each this long */
+    int refresh_ms;     /* running motors are told again this often, 0: 500 */
 
     /* Clean up driver resources */
     void (*cleanup)(struct controller *ctrl);

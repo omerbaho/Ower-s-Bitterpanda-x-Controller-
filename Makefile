@@ -30,12 +30,16 @@ SRCS = \
     src/notice.c \
     src/console_log.c \
     src/pad_convert.c \
+    src/remap.c \
+    src/battery_notice.c \
     src/controllers/switch_pro.c \
     src/controllers/switch_online.c \
     src/controllers/xbox360.c \
     src/controllers/xbox_one.c \
     src/controllers/usb_hid.c \
     src/controllers/twin_usb.c \
+    src/controllers/ds3_usb.c \
+    src/controllers/ns2_usb.c \
     src/transport/usb.c \
     src/transport/bluetooth.c \
     $(wildcard src/bluetooth/*.c)

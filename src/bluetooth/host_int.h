@@ -285,6 +285,9 @@ typedef struct {
     uint16_t svc_start, svc_end, cursor;
     gatt_char ch[LE_MAX_CHARS];
     int nch, idx;
+    uint16_t bat_handle;            /* Battery Level, 0: not found yet */
+    long t_bat;                     /* when to ask it again, 0: at once */
+    int no_bat;                     /* the pad has no Battery Service */
     uint16_t map_handle;
     uint8_t map[1024];
     int map_len;

@@ -8,7 +8,7 @@ Jailbreak'li PS5'te başka marka kolları **DualSense gibi** kullandıran bir pr
 
 *Gerçek arayüz; bilgisayarda, taklit bir kolla alınmıştır.*
 
-**İndirilen sürüm: 0.6.0-panel6.** Depodaki kaynak kod daha yeni bir sürüme aittir ve bu ELF'i birebir üretmez.
+**Son sürüm: 0.6.0-panel27.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
 
 ## Nasıl çalışır?
 
@@ -28,11 +28,21 @@ Jailbreak'li PS5'te başka marka kolları **DualSense gibi** kullandıran bir pr
 
 ## Desteklenen kollar
 
-Bluetooth: Xbox, DualShock 4, DualShock 3, Switch ailesi, 8BitDo ve diğer HID kollar. Bu sürümde USB'den bağlanan kollarda titreşim, Twin USB desteği ve titreşim güç ayarı yoktur.
+Bluetooth: Xbox, DualShock 4, DualShock 3, DualSense, Switch ailesi, Wii, 8BitDo ve diğer HID kollar. USB: Xbox, DS4, DS3, Switch, Twin USB, PS2 adaptörleri ve birçok genel kol ya da 2.4 GHz alıcı.
+
+Desteklenmeyen: Xbox 360 kablosuz alıcısı, Xbox One kablosuz adaptörü, USB'den Joy-Con.
+
+## Özellikler
+
+- Titreşim ve güç ayarı
+- Kol başına tuş atama
+- Panelde ve PS5 bildiriminde pil bilgisi (yalnızca pilini bildiren kollarda)
+
+<img src="docs/img/tus-ayarlama.png" width="300" alt="Tuş atama menüsü">
 
 ## Ne denendi?
 
-Proje gerçek PS5'te (yazılım 14.42) Xbox koluyla denendi, ancak bu dosyanın kendisi için ayrı bir test kaydı yok. Diğer kolların çoğu denenmedi. Sorun görürsen Issues bölümüne yaz.
+Gerçek PS5'te (yazılım 14.42) Xbox ve PS4 kolunda Bluetooth titreşimi çalıştı. panel27'de Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Kolların ve özelliklerin çoğu gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
 
 ## Derleme
 

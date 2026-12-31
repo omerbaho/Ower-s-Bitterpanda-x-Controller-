@@ -6,6 +6,8 @@
 #include "../include/controllers/switch_pro.h"
 #include "../include/controllers/switch_online.h"
 #include "../include/controllers/xbox360.h"
+#include "../include/controllers/ds3_usb.h"
+#include "../include/controllers/ns2_usb.h"
 #include "../include/controllers/xbox_one.h"
 #include "../include/controllers/usb_hid.h"
 #include "../include/controllers/twin_usb.h"
@@ -49,6 +51,8 @@ void controller_drivers_init(void)
     driver_count = 0;
     add(switch_pro_get_driver());
     add(twin_usb_get_driver());
+    add(ds3_usb_get_driver());
+    add(ns2_usb_get_driver());
     for (int i = 0; switch_online_get_driver(i); i++)
         add(switch_online_get_driver(i));
     add(xbox360_get_driver());

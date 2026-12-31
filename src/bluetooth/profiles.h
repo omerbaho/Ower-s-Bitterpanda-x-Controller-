@@ -72,6 +72,7 @@ int profile_rumbles(const pad_profile *prof, const void *ctx, uint16_t pid);
 #define DS3_PID 0x0268
 
 /* Switch 2 vibration: one block of 6 bytes for both motor levels. */
+void switch_rumble_block(uint8_t strong, uint8_t weak, uint8_t out[4]);
 void ns2_rumble_block(uint8_t strong, uint8_t weak, int count, uint8_t out[6]);
 
 /* AnyController: writes the report that switches the pad off, or returns 0 if
@@ -134,6 +135,6 @@ void generic_map_set(void *ctx, const generic_map *map);
 int  generic_map_save(void *ctx, const char *map_dir);
 int  generic_map_forget(void *ctx, const char *map_dir);
 int  generic_map_is_own(const void *ctx);       /* it came from a file */
-int  generic_rumbles(const void *ctx);          /* a way to drive its motors is known */
+int  generic_rumbles(const void *ctx);          /* always: unknown ones are tried as Xbox */
 
 #endif

@@ -12,6 +12,7 @@
 #include "../controller.h"
 
 #define GIP_CMD_ACK        0x01
+#define GIP_CMD_STATUS     0x03
 #define GIP_CMD_POWER      0x05
 #define GIP_CMD_AUTH       0x06
 #define GIP_CMD_GUIDE      0x07

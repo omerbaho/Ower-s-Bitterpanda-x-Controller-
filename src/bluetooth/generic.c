@@ -416,7 +416,15 @@ static int map_line(generic_ctx *g, char *line)
     "button6=none\nbutton7=l1\nbutton8=r1\nbutton9=l2\nbutton10=r2\nbutton11=create\n" \
     "button12=options\nbutton13=ps\nbutton14=l3\nbutton15=r3\n"
 
+/* PlayStation 2 pads on the common USB adapters (the order as in SDL's
+ * GameControllerDB). */
+#define PS2_FACE "button1=triangle\nbutton2=circle\nbutton3=cross\nbutton4=square\n" \
+    "button9=create\nbutton10=options\nbutton11=l3\nbutton12=r3\n"
+
 static const struct { uint16_t vid, pid; const char *map; } k_builtin[] = {
+    { 0x0079, 0x0006, PS2_FACE "button5=l1\nbutton6=r1\nbutton7=l2\nbutton8=r2\n" },    /* DragonRise */
+    { 0x0E8F, 0x0003, PS2_FACE "button5=l1\nbutton6=r1\nbutton7=l2\nbutton8=r2\n" },    /* GreenAsia */
+    { 0x0810, 0x0003, PS2_FACE "button5=l2\nbutton6=r2\nbutton7=l1\nbutton8=r1\n" },    /* PantherLord */
     /* Android order, set explicitly in case the descriptor has fewer buttons */
     { 0xFFFF, 0x046E, ANDROID_ORDER },      /* GameSir G3s */
     { 0x05AC, 0x022D, ANDROID_ORDER },      /* GameSir G3s, alternate mode */
@@ -818,7 +826,8 @@ int generic_map_forget(void *ctx, const char *map_dir)
  *
  * There is no common way. Two are known by sight: the Xbox pads' report 3 (eight
  * bytes of the force feedback page), which many others have taken over, and the
- * 8BitDo pads' report 5 (from SDL). */
+ * 8BitDo pads' report 5 (from SDL). A pad that shows neither is tried with the
+ * Xbox report: one that does not know it ignores it. */
 
 static int is_8bitdo_with_motors(const generic_ctx *g)
 {
@@ -837,9 +846,8 @@ static int is_8bitdo_with_motors(const generic_ctx *g)
 
 int generic_rumbles(const void *ctx)
 {
-    const generic_ctx *g = ctx;
-
-    return g->out3_pid || is_8bitdo_with_motors(g);
+    (void)ctx;
+    return 1;
 }
 
 static int generic_output(void *ctx, const pad_output *o, uint8_t *b, int max)
@@ -854,7 +862,6 @@ static int generic_output(void *ctx, const pad_output *o, uint8_t *b, int max)
         b[2] = o->weak;
         return 5;
     }
-    if (!g->out3_pid) return 0;
     b[0] = 0x03;                                /* see xbox_output() */
     b[1] = 0x0F;
     b[4] = (uint8_t)(o->strong * 100 / 255);

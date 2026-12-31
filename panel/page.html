@@ -33,6 +33,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid currentColor;outlin
 .sign[data-c=wait]{--field:var(--wait)}
 .sign[data-c=good]{--field:var(--good)}
 .sign[data-c=bad]{--field:var(--bad)}
+.now li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem 1rem;margin-top:.6rem;padding:.6rem .8rem;border:2px solid currentColor;border-radius:.6rem;font-weight:700}
+.now span{display:flex;align-items:center;gap:.45rem;font-variant-numeric:tabular-nums}
+.now svg{width:2.1rem;height:1.05rem;fill:currentColor;flex:none}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:1.25rem;font-weight:700;line-height:1.25}
 .lang{background:none;border:0;padding:.5rem;margin:-.5rem;line-height:1.25;flex:none;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
 
@@ -109,6 +112,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid currentColor;outlin
 .pic[data-in=wave] #down,.pic[data-in=wave] #cross{animation-delay:.71s}
 .pic[data-in=wave] #gFace .hole{animation-name:wave}
 @keyframes wave{50%{fill:var(--lit)}}
+.maprow{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.4rem .5rem;border-radius:.5rem}
+.maprow[hidden]{display:none}
+.maprow.lit{background:var(--hold);color:var(--ink)}
+.maprow select{font:inherit;color:var(--text);background:var(--ground);border:2px solid currentColor;border-radius:.5rem;padding:.35rem .5rem;min-height:2.75rem;width:55%;flex:none}
+#mapBtns{margin-top:.75rem}
 .who-pad{width:3.4rem;height:2.4rem;flex:none;fill:var(--text);overflow:visible}
 .who-pad .dot{fill:var(--ground)}
 .none{display:flex;align-items:center;gap:.9rem;color:var(--soft);margin-top:.5rem}
@@ -247,6 +255,7 @@ html.tv .hint,html.tv .who span{font-size:1.0625rem}
   </svg>
   <div class="word">
   <h1 id="big" aria-live="polite"></h1>
+  <ul class="now" id="now"></ul>
   <div class="say" id="say"></div>
   <label class="which" id="which" hidden><span id="whichL"></span><select id="kind"></select></label>
   <ol class="steps" id="steps" hidden></ol>
@@ -256,6 +265,7 @@ html.tv .hint,html.tv .who span{font-size:1.0625rem}
 </main>
 <div class="rest">
   <section><h2 id="hPads"></h2><div class="none" id="none"><svg class="nap" aria-hidden="true"><use href="#c-sleep"/></svg><p class="hint" id="noPads"></p></div><ul class="rows" id="pads"></ul><p class="hint" id="rumble"></p><p class="hint" id="teachHint"></p></section>
+  <section id="sMap" hidden><h2 id="hMap"></h2><p class="hint" id="pMap"></p><div id="mapRows"></div><div class="btns" id="mapBtns"></div></section>
   <section id="sHap"><h2 id="hHap"></h2><p class="hint" id="pHap"></p><div class="more btns" id="hap" role="group" aria-labelledby="hHap"></div><p class="hint" id="hapNow"></p><div id="sSnd"><h3 id="hSnd"></h3><p class="hint" id="pSnd"></p><div class="more btns" id="snd" role="group" aria-labelledby="hSnd"></div><p class="hint" id="sndNow"></p></div></section>
   <section id="sSaved"><h2 id="hSaved"></h2><p class="hint" id="pSaved"></p><ul class="rows" id="saved"></ul><div class="more" id="wipe"></div></section>
   <section id="sRoom"><h2 id="hRoom"></h2><p class="hint" id="pRoom"></p><div class="more btns" id="room"></div></section>
@@ -302,7 +312,7 @@ tr:{other:'English',about:function(v){return 'Sürüm '+v+'. AnyController proje
  full:'PS5 en fazla 4 kol alıyor. Yenisi için önce birini kapat.',
  tryN:function(n){return n+'. deneme.'},
  aSearch:'Şimdi ara',aAdd:'Yeni kol ekle',aStop:function(s){return 'Aramayı durdur ('+s+')'},aRetry:'Yeniden dene',
- pads:'Bağlı kollar',noPads:'Bağlı kol yok.',player:function(n){return n+'. oyuncu'},pick:'PS5’te kullanıcı seçilmedi',wait:'Hazırlanıyor',ready:'Bağlı',battery:function(n){return 'pil %'+n},
+ pads:'Bağlı kollar',noPads:'Bağlı kol yok.',player:function(n){return n+'. oyuncu'},pick:'PS5’te kullanıcı seçilmedi',wait:'Hazırlanıyor',ready:'Bağlı',battery:function(n){return 'pil %'+n},noBatt:'pil bilgisi yok',charge:function(m){return 'şarj oluyor'+(m>0?' ('+(m>=60?Math.floor(m/60)+' sa ':'')+m%60+' dk)':'')},
  buzz:'Titret',buzzed:'Titredi',turnOff:'Kapat',
  hap:'PS5 oyunlarında titreşim',hapP:'PS5 oyunları titreşimi DualSense’e özel bir sesle gönderir. Program onu kolunun iki motoruna çevirir. Vuruşlar ve sarsıntılar hissedilir, ince dokular aynı olmaz. Güç seçimi bütün oyunların titreşimine uygulanır. Bir güce basınca kol kısaca titrer.',haps:['Kapalı','Hafif','Normal','Güçlü'],
  hapS:{off:'PS4 oyunları titretmeye devam eder.',blocked:'Geçen sefer konsol ya da program beklenmedik şekilde kapandı, o yüzden kapalı. Yeniden denemek için bir seviye seç.',wait:'Bir PS5 oyunu açılınca kendiliğinden başlar.',found:'Oyun bulundu, titreşim bekleniyor.',felt:'Oyundan titreşim geldi, kola iletiliyor.'},
@@ -314,7 +324,7 @@ tr:{other:'English',about:function(v){return 'Sürüm '+v+'. AnyController proje
  keylost:'Bu kol çalışıyor ama kaydedilemedi. Kapatırsan yeniden eşleştirmen gerekir.',
  log:'Teknik kayıt',logP:'Sorun olursa bunu kopyalayıp gönder. Kollarının Bluetooth adresleri yazar.',copy:'Kopyala',copied:'Kopyalandı',
  stop:'Programı durdur',stopSure:'Evet, durdur',ctrl:'Kol',
- teach:'Tuşları ayarla',unteach:'Varsayılan tuşlar',unteachSure:'Evet, dön',teachHint:'Tuşlar yanlış çalışıyorsa “Tuşları ayarla”ya bas. Panel sana sırayla hangi tuşa basacağını gösterir, sonucu bu kol için kaydeder.',
+ remap:'Tuş değiştir',mapH:function(n){return n+': tuş ataması'},mapP:'Solda kolunun tuşu, üstünde yazan adıyla. Sağda PlayStation’daki karşılığı. O kolda tuşa basınca satırı yanar. Değişiklik hemen kaydedilir.',keyW:{ls:'Sol çubuk tıkı',rs:'Sağ çubuk tıkı',u:'Yön yukarı',d:'Yön aşağı',l:'Yön sol',r:'Yön sağ',menu:'Menü',view:'Görünüm (View)',xbox:'Xbox tuşu',home:'Home',capture:'Ekran görüntüsü (Capture)',south:'Alt tuş (A)',east:'Sağ tuş (B)',west:'Sol tuş (X)',north:'Üst tuş (Y)',cross:'Çarpı (✕)',circle:'Daire (○)',square:'Kare (□)',triangle:'Üçgen (△)',pad:'Dokunmatik yüzey',selstart:'Select + Start'},mapNone:'Boş (hiçbir şey)',mapReset:'Varsayılana dön',mapClose:'Kapat',mapB:['Çarpı','Daire','Kare','Üçgen','L1','R1','L2','R2','L3','R3','Yön yukarı','Yön aşağı','Yön sol','Yön sağ','Options','Create','PS tuşu','Dokunmatik yüzey'],teach:'Tuşları ayarla',unteach:'Varsayılan tuşlar',unteachSure:'Evet, dön',teachHint:'Tuşlar yanlış çalışıyorsa “Tuşları ayarla”ya bas. Panel sana sırayla hangi tuşa basacağını gösterir, sonucu bu kol için kaydeder.',
  aSkip:'Yok, geç',aBack:'Geri al',aLeave:'Vazgeç',
  letgo:'Önce bütün tuşları bırak.',usedBy:function(x){return 'Bu tuşu zaten kullandın: '+x+'. Başka bir tuşa bas ya da geri al.'},
  taught:['Tuşlar kaydedildi','Bu kol bundan sonra böyle çalışır. Tuşlara basıp çizimden kontrol et.'],unsaved:'Ayar şu an çalışıyor ama kaydedilemedi. Kolu kapatınca silinir.',
@@ -359,7 +369,7 @@ en:{other:'Türkçe',about:function(v){return 'Version '+v+'. Adapted from the A
  full:'The PS5 takes 4 controllers at most. Turn one off to add another.',
  tryN:function(n){return 'Try '+n+'.'},
  aSearch:'Search now',aAdd:'Add a controller',aStop:function(s){return 'Stop searching ('+s+')'},aRetry:'Try again',
- pads:'Connected controllers',noPads:'No controller connected.',player:function(n){return 'Player '+n},pick:'No user picked on the PS5',wait:'Getting ready',ready:'Connected',battery:function(n){return 'battery '+n+'%'},
+ pads:'Connected controllers',noPads:'No controller connected.',player:function(n){return 'Player '+n},pick:'No user picked on the PS5',wait:'Getting ready',ready:'Connected',battery:function(n){return 'battery '+n+'%'},noBatt:'no battery info',charge:function(m){return 'charging'+(m>0?' ('+(m>=60?Math.floor(m/60)+' h ':'')+m%60+' min)':'')},
  buzz:'Vibrate',buzzed:'Vibrated',turnOff:'Turn off',
  hap:'Vibration in PS5 games',hapP:'PS5 games send vibration as a sound made for the DualSense. This program turns it into what your controller’s two motors can do. You feel hits and rumbles, fine textures are not the same. The strength applies to the vibration of every game. Tap one to feel it.',haps:['Off','Light','Normal','Strong'],
  hapS:{off:'PS4 games still vibrate.',blocked:'The console or this program stopped unexpectedly last time, so it is off. Choose a level to try again.',wait:'It starts by itself once a PS5 game runs.',found:'Game found, waiting for vibration.',felt:'A game sent vibration, and it reaches the controller.'},
@@ -371,7 +381,7 @@ en:{other:'Türkçe',about:function(v){return 'Version '+v+'. Adapted from the A
  keylost:'This controller works but could not be saved. If you turn it off, you will have to pair it again.',
  log:'Technical log',logP:'If something goes wrong, copy and send this. It contains your controllers’ Bluetooth addresses.',copy:'Copy',copied:'Copied',
  stop:'Stop the program',stopSure:'Yes, stop',ctrl:'Controller',
- teach:'Set up buttons',unteach:'Default buttons',unteachSure:'Yes, go back',teachHint:'If buttons do the wrong thing, press “Set up buttons”. The panel shows you which one to press, one after another, and saves the result for this controller.',
+ remap:'Change buttons',mapH:function(n){return n+': button mapping'},mapP:'Left is your controller’s button, by the name printed on it. Right is what it is on PlayStation. Press a button on that controller and its row lights up. Changes are saved at once.',keyW:{ls:'Left stick click',rs:'Right stick click',u:'D-pad up',d:'D-pad down',l:'D-pad left',r:'D-pad right',menu:'Menu',view:'View',xbox:'Xbox button',home:'Home',capture:'Capture',south:'Bottom button (A)',east:'Right button (B)',west:'Left button (X)',north:'Top button (Y)',cross:'Cross (✕)',circle:'Circle (○)',square:'Square (□)',triangle:'Triangle (△)',pad:'Touchpad',selstart:'Select + Start'},mapNone:'Nothing',mapReset:'Back to default',mapClose:'Close',mapB:['Cross','Circle','Square','Triangle','L1','R1','L2','R2','L3','R3','D-pad up','D-pad down','D-pad left','D-pad right','Options','Create','PS button','Touchpad'],teach:'Set up buttons',unteach:'Default buttons',unteachSure:'Yes, go back',teachHint:'If buttons do the wrong thing, press “Set up buttons”. The panel shows you which one to press, one after another, and saves the result for this controller.',
  aSkip:'Skip',aBack:'Undo',aLeave:'Cancel',
  letgo:'Let go of everything first.',usedBy:function(x){return 'You have used that one already: '+x+'. Press another, or undo.'},
  taught:['Buttons saved','This controller works like this from now on. Press its buttons and check the drawing.'],unsaved:'This works now but could not be saved. It is gone once the controller is off.',
@@ -383,7 +393,7 @@ en:{other:'Türkçe',about:function(v){return 'Version '+v+'. Adapted from the A
  create:['Press the small left button in the middle','It may say Select, Share or View.','the small left button'],options:['Press the small right button in the middle','It may say Start, Options or Menu.','the small right button'],ps:['Press the home button','The logo or Home button in the middle.','the home button']}}};
 var NAMES={0x045e0b13:'Xbox Series',0x045e0b12:'Xbox Series',0x045e02e0:'Xbox One S',0x045e02fd:'Xbox One S',0x045e0b20:'Xbox One S',0x045e0b05:'Xbox Elite 2',0x045e0b22:'Xbox Elite 2',0x045e0b0c:'Xbox Adaptive',0x045e0b21:'Xbox Adaptive',0x054c05c4:'DualShock 4',0x054c09cc:'DualShock 4',0x054c0ce6:'DualSense',0x057e2009:'Switch Pro',0x057e2069:'Switch 2 Pro',0x054c0268:'DualShock 3',0x057e2006:'Joy-Con (L)',0x057e2007:'Joy-Con (R)',0x057e2067:'Joy-Con 2 (L)',0x057e2066:'Joy-Con 2 (R)',0x057e2017:'SNES (Switch)',0x057e2019:'N64 (Switch)',0x2dc86000:'8BitDo SF30 Pro',0x2dc86100:'8BitDo SF30 Pro',0x2dc86001:'8BitDo SN30 Pro',0x2dc86101:'8BitDo SN30 Pro',0x2dc86002:'8BitDo SN30 Pro+',0x2dc86102:'8BitDo SN30 Pro+',0x2dc86003:'8BitDo Pro 2',0x2dc86006:'8BitDo Pro 2',0x2dc86009:'8BitDo Pro 3',0x2dc86011:'8BitDo Ultimate 2',0x2dc86012:'8BitDo Ultimate 2',0x2dc8202f:'8BitDo Ultimate 3'};
 var COLOR={off:'#4b5b67',hold:'#ffc22e',wait:'#2346e0',good:'#0a7a4c',bad:'#bf3216'};
-var $=function(i){return document.getElementById(i)},lang='tr',t,kind='xbox',KINDS=['xbox','ds4','ds3','pro','joy','bit','other'],last=null,misses=0,ask='',done='',pick=-1,sig={},timer,dropped=null,sentOff={},tv=/[?&]tv=1/.test(location.search);
+var $=function(i){return document.getElementById(i)},lang='tr',t,kind='xbox',KINDS=['xbox','ds4','ds3','pro','joy','bit','other'],last=null,misses=0,ask='',done='',pick=-1,mapSlot=-1,sig={},timer,dropped=null,sentOff={},tv=/[?&]tv=1/.test(location.search);
 if(tv)document.documentElement.className='tv';
 try{lang=localStorage.getItem('lang')||(/^tr/i.test(navigator.language||'tr')?'tr':'en')}catch(e){}
 t=T[lang];
@@ -412,6 +422,11 @@ function catIs(k){
 function flash(k){done=k;show();setTimeout(function(){if(done===k){done='';show()}},1200)}
 function hex(n){return('000'+n.toString(16)).slice(-4)}
 function nameOf(p){return p.vid===0x0810?p.name:p.name&&/^NES/.test(p.name)?p.name:NAMES[p.vid*65536+p.pid]||(p.name&&!p.generic?p.name:p.vid===0x2dc8?'8BitDo':t.ctrl+(p.vid?' '+hex(p.vid)+':'+hex(p.pid):''))}
+
+/* The shell, its nub, the fill, and a bolt while it charges. */
+function batteryIcon(pct,charging){
+  return '<svg viewBox="0 0 32 16" aria-hidden="true"><rect x="1" y="1" width="26" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="28.5" y="5" width="3" height="6" rx="1"/><rect x="4" y="4" height="8" rx="1" width="'+(pct/100*20)+'"/>'+(charging?'<path d="M16 0 9 9h4l-1 7 7-9h-4z" stroke="var(--field)" stroke-width="1.2"/>':'')+'</svg>';
+}
 
 function scene(s){
   var live=s?s.pads.filter(function(p){return p.ready}):[],n=live.length,saved=s?s.saved.filter(function(d){return d.slot<0}).length:0,r;
@@ -541,6 +556,12 @@ function show(){
   document.querySelector('meta[name=theme-color]').content=COLOR[v.c];
   text($('big'),v.h);catIs(v.cat);
   redraw('say',lang+v.p.join('|'),function(el){v.p.forEach(function(x){if(x){var p=document.createElement('p');p.textContent=x;el.appendChild(p)}})});
+  redraw('now',lang+live.map(function(p){return[p.slot,p.name,p.vid,p.pid,p.battery,p.charge].join()}).join(';'),function(el){
+    live.forEach(function(p){var li=document.createElement('li'),b=document.createElement('b'),n=document.createElement('span');
+      b.textContent=nameOf(p);li.appendChild(b);
+      if(p.battery>=0){n.innerHTML=batteryIcon(p.battery,p.charge>=0);n.appendChild(document.createTextNode('%'+p.battery))}
+      else n.textContent=p.charge>=0?t.charge(p.charge):t.noBatt;
+      li.appendChild(n);el.appendChild(li)})});
   $('which').hidden=!v.which;text($('whichL'),t.which);
   redraw('kind',lang,function(el){KINDS.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=t.kinds[k][0];el.appendChild(o)})});
   if($('kind').value!==kind)$('kind').value=kind;
@@ -566,18 +587,20 @@ function show(){
   $('sTile').hidden=!(s&&s.tile==='failed');text($('tile'),t.tileNo);
   redraw('tileBtn',lang,function(el){el.appendChild(btn(t.tileTry,'small',function(){post('tile')}))});
   $('none').hidden=!(s&&!s.pads.length);text($('noPads'),t.noPads);
-  redraw('pads',s?lang+done+ask+!!s.lesson+s.pads.map(function(p){return[p.slot,p.usb,p.vid,p.pid,p.pair,p.ready,p.player,p.user,p.battery,p.own,p.rumbles].join()}).join(';'):'',function(el){
+  redraw('pads',s?lang+done+ask+!!s.lesson+s.pads.map(function(p){return[p.slot,p.usb,p.vid,p.pid,p.pair,p.ready,p.player,p.user,p.battery,p.charge,p.own,p.rumbles].join()}).join(';'):'',function(el){
     s&&s.pads.forEach(function(p){
       var li=document.createElement('li'),w=document.createElement('div'),b=document.createElement('b'),d=document.createElement('span'),g=document.createElement('div');
       w.className='who';b.textContent=nameOf(p);
-      d.textContent=(p.usb?'USB, ':'')+(!p.ready?t.wait:p.player?t.player(p.player):!p.user?t.pick:t.ready)+(p.battery>=0?', '+t.battery(p.battery):'');
+      d.textContent=(p.usb?'USB, ':'')+(!p.ready?t.wait:p.player?t.player(p.player):!p.user?t.pick:t.ready)+(p.battery>=0?', '+t.battery(p.battery):'')+(p.charge>=0?', '+t.charge(p.charge):'');
       w.append(b,d);g.className='btns';li.appendChild(thumb(shapeOf(p)));if(p.ready)li.appendChild(mini('print','mini'));
       if(p.rumbles)g.appendChild(btn(done==='z'+p.slot?t.buzzed:t.buzz,'small',function(){pick=p.slot;post('rumble','slot='+p.slot);flash('z'+p.slot)}));
+      if(p.ready&&!s.lesson)g.appendChild(btn(t.remap,'small',function(){mapSlot=p.slot;show();$('sMap').scrollIntoView()}));
       if(p.generic&&p.ready&&!s.lesson){
         g.appendChild(btn(t.teach,'small',function(){post('teach','slot='+p.slot);window.scrollTo({top:0,behavior:'smooth'})}));
         if(p.own)confirmPair(g,'u'+p.slot,t.unteach,t.unteachSure,function(){post('unteach','slot='+p.slot)})}
       if(!p.usb)g.appendChild(btn(t.turnOff,'small',function(){sentOff[p.slot]=Date.now();post('off','slot='+p.slot)}));
       li.append(w,g);el.appendChild(li)})});
+  drawMap(s);
   text($('rumble'),s&&live.some(function(p){return p.rumbles})?(s.rumble<0?t.rx:s.rumble===2?t.r2:s.rumble===1&&!(s.haptics&&s.haptics.state==='felt')?t.r1:''):'');
   text($('teachHint'),s&&!s.lesson&&live.some(function(p){return p.generic&&!p.own})?t.teachHint:'');
   $('sHap').hidden=!(s&&s.haptics);text($('hHap'),t.hap);text($('pHap'),t.hapP);
@@ -597,6 +620,45 @@ function show(){
       li.append(w,g);el.appendChild(li)})});
   redraw('wipe',lang+ask+(s?s.saved.length>1:''),function(el){if(s&&s.saved.length>1){el.className='more btns';confirmPair(el,'all',t.wipe,t.sure,function(){s.saved.forEach(function(d){if(d.slot>=0)sentOff[d.slot]=Date.now()});post('forgetall')})}});
   redraw('stop',lang+ask+!!s,function(el){if(s){el.className='btns';confirmPair(el,'stop',t.stop,t.stopSure,function(){post('stop')})}});
+}
+var BITS=['cross','circle','square','triangle','l1','r1','l2','r2','l3','r3','up','down','left','right','options','create','ps','touchpad'];
+/* What is printed on the controller's own buttons, in the order of BITS. null:
+ * it has no such button. */
+function keysOf(p){
+  var w=t.keyW,dp=[w.u,w.d,w.l,w.r],v=p.vid,d=p.pid,n=p.name||'';
+  function set(face,sh,sticks,options,create,ps,touch){return face.concat(sh,sticks,dp,[options,create,ps,touch])}
+  var clicks=[w.ls,w.rs],ds=[w.cross,w.circle,w.square,w.triangle],l12=['L1','R1','L2','R2'];
+  if(v===0x054c){
+    if(d===0x0268)return set(ds,l12,['L3','R3'],'Start',null,'PS','Select');
+    return set(ds,l12,['L3','R3'],'Options',d===0x0ce6||d===0x0df2?'Create':'Share','PS',w.pad)}
+  if(v===0x0810)return set(ds,l12,['L3','R3'],'Start','Select',w.selstart,null);
+  if(v===0x045e||/xbox|x-?input/i.test(n)){
+    var share=d===0x0b12||d===0x0b13;
+    return set(['A','B','X','Y'],['LB','RB','LT','RT'],clicks,w.menu+' (≡)',p.usb?w.view:share?'Share':null,w.xbox,p.usb?null:w.view)}
+  if(v===0x057e)return set(['B','A','Y','X'],['L','R','ZL','ZR'],clicks,'+','−',w.home,w.capture);
+  if(v===0x2dc8)return set(['B','A','Y','X'],['L','R','L2','R2'],clicks,'Start','Select',w.home,null);
+  return set([w.south,w.east,w.west,w.north],['L1 / LB','R1 / RB','L2 / LT','R2 / RT'],clicks,'Start','Select / Back',w.home,w.pad)}
+/* One controller's buttons, each with what the game is to get. Built again only
+ * when the choice changes, so that an open list stays open. */
+function drawMap(s){
+  var p=s&&mapSlot>=0?s.pads.filter(function(q){return q.slot===mapSlot&&q.ready})[0]:null;
+  $('sMap').hidden=!p;
+  if(!p){sig.map='';return}
+  var map=p.map||BITS.map(function(x,i){return i});
+  text($('hMap'),t.mapH(nameOf(p)));text($('pMap'),t.mapP);
+  redraw('mapRows',lang+p.slot+':'+p.vid+':'+p.pid+':'+map.join(),function(el){
+    var keys=keysOf(p);
+    BITS.forEach(function(x,from){
+      var row=document.createElement('label'),name=document.createElement('span'),pick=document.createElement('select');
+      row.className='maprow';name.textContent=keys[from]||'';row.hidden=!keys[from];
+      t.mapB.concat(t.mapNone).forEach(function(label,to){var o=document.createElement('option');o.value=to;o.textContent=label;pick.appendChild(o)});
+      pick.value=map[from];
+      pick.onchange=function(){post('map','slot='+p.slot+'&from='+from+'&to='+this.value)};
+      row.append(name,pick);el.appendChild(row)})});
+  BITS.forEach(function(x,i){var row=$('mapRows').children[i];if(row)row.classList.toggle('lit',p.buttons.indexOf(x)>=0)});
+  redraw('mapBtns',lang+p.slot,function(el){
+    el.appendChild(btn(t.mapReset,'small',function(){post('mapreset','slot='+p.slot)}));
+    el.appendChild(btn(t.mapClose,'small',function(){mapSlot=-1;show()}))});
 }
 function confirmPair(el,key,label,sure,fn){
   if(ask===key)el.append(btn(sure,'small sure',function(){ask='';fn();show()}),btn(t.no,'small',function(){ask='';show()}));

@@ -86,6 +86,14 @@ static int xbox_one_parse_input(Controller *ctrl, const uint8_t *r, int len,
     if (r[1] & GIP_OPT_ACK)
         acknowledge(ctrl, r);
 
+    /* Status: bits 0-1 battery level, bits 2-3 kind (0 = none fitted). */
+    if (r[0] == GIP_CMD_STATUS && len > GIP_HEADER_LEN) {
+        unsigned s = r[GIP_HEADER_LEN];
+        in->has_battery = (s >> 2 & 3) != 0;
+        in->battery_level = in->has_battery ? (uint8_t)((s & 3) * 100 / 3) : 0;
+        *out = *in;
+        return 0;
+    }
     if (r[0] == GIP_CMD_GUIDE && len > GIP_HEADER_LEN) {
         in->ps_button = !!(r[GIP_HEADER_LEN] & 0x03);
         *out = *in;
