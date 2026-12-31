@@ -44,7 +44,7 @@ AnyController 0.6.0 üzerine: web paneli (port 8095), PS5 Medya bölümünde sim
 - Xbox Series kollarında Bluetooth pil servisi okunuyor.
 
 ### Ne denendi?
-Gerçek PS5'te (14.42) Xbox, Nintendo Switch ve PS4 kolları çalışıyor. Xbox ve PS4'te Bluetooth titreşimi doğrulandı; Xbox'ta pil yüzdesi görünüyor (doğruluğu kontrol edilmedi). Diğer kollar ve özelliklerin çoğu yalnızca simülasyonla sınandı.
+Gerçek PS5'te (14.42) Xbox, Nintendo Switch, PS4 kolları ve DualSense çalışıyor. Xbox ve PS4'te Bluetooth titreşimi doğrulandı; Xbox'ta pil yüzdesi görünüyor (doğruluğu kontrol edilmedi). Diğer kollar ve özelliklerin çoğu yalnızca simülasyonla sınandı.
 
 ---
 
@@ -58,4 +58,4 @@ Builds are numbered `0.6.0-panelN`. Files are published only for versions whose 
 - **14:** vibration extended to USB pads and dongles. **15:** unknown pads try the Xbox rumble command. **16:** PS2 USB adapters. **17–18:** button remapping with each pad's own button names. **19:** Wii Remote vibration. **20:** battery/charging display fixed. **21–22:** PS5 battery notifications. **23:** Switch battery fixes. **24–25:** Xbox battery over USB, low warning fix. **26:** name and battery icon at the top of the panel.
 - **panel27:** reads the Bluetooth Battery Service of Xbox Series pads.
 
-**Tested on a real PS5 (14.42):** Xbox, Nintendo Switch and PS4 controllers work. Bluetooth vibration confirmed for Xbox and PS4; Xbox pads show a battery percentage (accuracy not checked). Other controllers and most features were only simulated.
+**Tested on a real PS5 (14.42):** Xbox, Nintendo Switch, PS4 and DualSense controllers work. Bluetooth vibration confirmed for Xbox and PS4; Xbox pads show a battery percentage (accuracy not checked). Other controllers and most features were only simulated.

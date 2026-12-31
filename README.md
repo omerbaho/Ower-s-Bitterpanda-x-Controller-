@@ -50,7 +50,7 @@ Desteklenmeyen: Xbox 360 kablosuz alıcısı, Xbox One kablosuz adaptörü, USB'
 
 ## Ne denendi?
 
-**Gerçek PS5'te (yazılım 14.42) çalışıyor: Xbox, Nintendo Switch ve PlayStation 4 kolları.**
+**Gerçek PS5'te (yazılım 14.42) çalışıyor: Xbox, Nintendo Switch, PlayStation 4 kolları ve DualSense.**
 
 Xbox ve PS4 kolunda Bluetooth titreşimi de doğrulandı. Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Diğer kollar ve özelliklerin çoğu gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
 
