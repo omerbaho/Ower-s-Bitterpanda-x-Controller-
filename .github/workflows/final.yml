@@ -1,0 +1,17 @@
+name: Final surum
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/final.yml']
+permissions:
+  contents: write
+jobs:
+  final:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.6.0-final dist/Owers-Bitterpanda-x-controller.elf --target "$GITHUB_SHA" --latest \
+            --title "Final (panel27)" --notes "Son surum, panel27 ile ayni dosya. Cogu ozellik gercek PS5'te henuz denenmedi. Degisiklikler: CHANGELOG.md. GPL-3.0."
