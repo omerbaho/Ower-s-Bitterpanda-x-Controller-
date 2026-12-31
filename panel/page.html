@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4b5b67">
+<title>Ower’s Bitterpanda x controller</title>
+<link rel="icon" href="data:,">
+<style>
+/*FONT*/
+:root{
+  --hold:#ffc22e; --wait:#2346e0; --good:#0a7a4c; --bad:#bf3216; --off:#4b5b67;
+  --ink:#13212b;
+  --field:var(--off); --on:#fff; --pic:#fff;
+  --ground:#e9eef1; --text:#13212b; --soft:#4a5c69; --rule:#c3cfd6; --press:#d8e1e6;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{--ground:#1a2731; --text:#e8eff3; --soft:#a5b6c1; --rule:#34454f; --press:#263742}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--text);font:400 1.0625rem/1.45 Overpass,system-ui,sans-serif}
+h1,h2,p,ol,ul{margin:0;padding:0}
+ol,ul{list-style:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+
+.sign{--cut:var(--field);background:var(--field);color:var(--on);transition:background-color .35s,color .35s;
+  display:flex;flex-direction:column;min-height:78vh;min-height:78svh;
+  padding:max(1rem,env(safe-area-inset-top)) 1.25rem 1.5rem}
+.sign[data-c=hold]{--field:var(--hold);--on:var(--ink);--pic:var(--ink)}
+.sign[data-c=wait]{--field:var(--wait)}
+.sign[data-c=good]{--field:var(--good)}
+.sign[data-c=bad]{--field:var(--bad)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:1.25rem;font-weight:700;line-height:1.25}
+.lang{background:none;border:0;padding:.5rem;margin:-.5rem;line-height:1.25;flex:none;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+
+.pic{width:min(100%,25rem);margin:1.75rem auto 1rem;flex:none;display:block;overflow:visible}
+.pic .body{fill:var(--pic)}
+.pic .hole{fill:var(--cut);transition:fill .08s}
+.pic .cap{fill:var(--pic)}
+.pic .well{fill:var(--cut)}
+.sign .pic .down{fill:var(--lit)}
+.sign{--lit:#ffc22e}
+.sign[data-c=hold]{--lit:#fff}
+.pic .lamp{fill:var(--cut)}
+.pic .key{fill:var(--pic);transition:transform .25s}
+.pic .finger{fill:var(--pic);opacity:0;transform:translateY(-46px);transition:transform .3s cubic-bezier(.3,.8,.3,1),opacity .3s}
+.pic .nail{fill:var(--cut);opacity:.45}
+[data-hand=press] .finger{opacity:1;transform:none}
+[data-hand=press] .key{transform:translateY(5px)}
+[data-hand=lift] .finger{opacity:1;transform:translateY(-34px)}
+[data-lamp=fast] .lamp{animation:blink .4s steps(1) infinite;fill:var(--lit)}
+[data-lamp=slow] .lamp{animation:blink 1.4s steps(1) infinite;fill:var(--lit)}
+[data-lamp=on] .lamp{fill:var(--lit)}
+@keyframes blink{50%{fill:var(--cut)}}
+.pic .want{fill:var(--lit);animation:want .9s steps(1) infinite}
+@keyframes want{60%{fill:var(--cut)}}
+.pic .cap.want{animation:none}
+.pic #l2.want,.pic #r2.want{animation-name:wantT}
+@keyframes wantT{60%{fill:var(--pic)}}
+.pic .push-x{animation:pushx 1.2s ease-in-out infinite}
+.pic .push-y{animation:pushy 1.2s ease-in-out infinite}
+@keyframes pushx{0%,20%{transform:none}55%,85%{transform:translateX(8px)}}
+@keyframes pushy{0%,20%{transform:none}55%,85%{transform:translateY(8px)}}
+#catbox{transform-origin:200px 250px}
+#catbox.pop{animation:pop .34s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{0%{transform:translateY(16px) scale(.82)}}
+/* A controller arrives: each kind in its own way, once. */
+.fx>*{opacity:0;fill:none;stroke:var(--lit);stroke-width:5;stroke-linecap:round}
+#bar4{fill:var(--cut)}
+#touch{stroke:none}
+#pad,#halfL,#halfR,.fx .ring{transform-box:view-box}
+#pad{transform-origin:200px 150px}
+.pic[data-in] #pad{animation:rise .5s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+.pic[data-in=joy] #pad{animation:click .3s .78s ease-out}
+@keyframes click{40%{transform:translateY(5px) scale(.985)}}
+.pic[data-in=joy] #halfL{animation:slidel .8s cubic-bezier(.6,0,.9,.6) both}
+.pic[data-in=joy] #halfR{animation:slider .8s cubic-bezier(.6,0,.9,.6) both}
+@keyframes slidel{from{transform:translateX(-84px)}35%{transform:translateX(-46px)}}
+@keyframes slider{from{transform:translateX(84px)}35%{transform:translateX(46px)}}
+.pic[data-in=joy] .sparks{animation:flash .5s .78s ease-out}
+@keyframes flash{15%,55%{opacity:1}}
+.pic[data-in=xbox] #pad{animation:wake 1.1s ease-out both}
+@keyframes wake{0%{opacity:0;transform:scale(.86)}45%{opacity:.35;transform:scale(1.03)}65%{opacity:1}}
+.pic[data-in=xbox] .ring{transform-origin:200px 132px;animation:ring 1.1s .25s ease-out}
+.pic[data-in=xbox] .ring.two{animation-delay:.55s}
+@keyframes ring{0%{opacity:0;transform:scale(.1)}20%{opacity:1}100%{opacity:0;transform:scale(2.9)}}
+.pic[data-in=ds] .strips{animation:strips 1.5s ease-in-out}
+@keyframes strips{0%{opacity:0;stroke-dasharray:0 200}40%{opacity:1}75%{opacity:1;stroke-dasharray:200 0}100%{opacity:0;stroke-dasharray:200 0}}
+.pic[data-in=ds4] #bar4{animation:bar4 1.4s ease-out}
+@keyframes bar4{0%,20%{fill:var(--cut);transform:translateX(0)}30%,55%,80%{fill:var(--lit)}42%,68%{fill:var(--cut)}}
+.pic[data-in=tilt] #pad{animation:tilt 1.4s ease-in-out both}
+@keyframes tilt{0%{opacity:0;transform:rotate(-16deg)}30%{opacity:1;transform:rotate(11deg)}55%{transform:rotate(-7deg)}78%{transform:rotate(3deg)}}
+.pic[data-in=bounce] #pad{animation:bounce 1.2s both}
+@keyframes bounce{0%{opacity:0;transform:translateY(-90px);animation-timing-function:ease-in}35%{opacity:1;transform:none;animation-timing-function:ease-out}55%{transform:translateY(-30px);animation-timing-function:ease-in}72%{transform:none;animation-timing-function:ease-out}85%{transform:translateY(-9px);animation-timing-function:ease-in}}
+.pic[data-in=spin] #pad{animation:spin 1.1s cubic-bezier(.2,.8,.3,1) both}
+@keyframes spin{from{opacity:0;transform:rotate(-360deg) scale(.3)}}
+.pic[data-in=swing] #pad{animation:swing 1.3s ease-out both}
+@keyframes swing{0%{opacity:0;transform:translateX(-120px) rotate(-14deg)}40%{opacity:1;transform:translateX(26px) rotate(7deg)}65%{transform:translateX(-12px) rotate(-3deg)}84%{transform:translateX(4px)}}
+.pic[data-in=blocks] #pad{animation:blocks 1.2s steps(6,end) both}
+@keyframes blocks{from{clip-path:inset(100% 0 0 0);transform:translateY(24px)}to{clip-path:inset(-20% 0 0 0);transform:none}}
+.pic[data-in=wave] #gDpad .hole,.pic[data-in=wave] #gFace .hole{animation:wave .45s .35s}
+.pic[data-in=wave] #left,.pic[data-in=wave] #square{animation-delay:.35s}
+.pic[data-in=wave] #up,.pic[data-in=wave] #triangle{animation-delay:.47s}
+.pic[data-in=wave] #right,.pic[data-in=wave] #circle{animation-delay:.59s}
+.pic[data-in=wave] #down,.pic[data-in=wave] #cross{animation-delay:.71s}
+.pic[data-in=wave] #gFace .hole{animation-name:wave}
+@keyframes wave{50%{fill:var(--lit)}}
+.who-pad{width:3.4rem;height:2.4rem;flex:none;fill:var(--text);overflow:visible}
+.who-pad .dot{fill:var(--ground)}
+.none{display:flex;align-items:center;gap:.9rem;color:var(--soft);margin-top:.5rem}
+.none .hint{margin:0}
+.none[hidden]{display:none}
+.nap{width:5.25rem;height:5.25rem;flex:none;overflow:visible}
+.mini{width:1.9rem;height:1.9rem;flex:none;fill:var(--good);transform:rotate(-14deg)}
+.shake{animation:shake .09s linear infinite}
+@keyframes shake{25%{transform:translate(-3px,1px)}75%{transform:translate(3px,-1px)}}
+
+h1{font-weight:800;font-size:clamp(2.15rem,9.2vw,4.1rem);line-height:1.03;letter-spacing:-.022em;text-wrap:balance;max-width:13em}
+.say{margin-top:.65rem;font-size:1.1875rem;line-height:1.4;max-width:34em}
+.say p+p{margin-top:.4rem}
+.which{display:flex;align-items:center;gap:.6rem;margin-top:1.1rem;font-weight:700;font-size:1.125rem}
+.which[hidden]{display:none}
+.which select{font:inherit;color:var(--on);background:transparent;border:2px solid var(--on);border-radius:.5rem;padding:.55rem 2.4rem .5rem .8rem;min-height:3rem;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:.45rem .45rem;background-position:right 1.3rem center,right .86rem center;background-repeat:no-repeat}
+.which select:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.which option{color:#13212b;background:#fff}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-top:1.4rem;font-size:.9375rem;line-height:1.2}
+.steps li{border-top:.4rem solid;padding-top:.45rem;opacity:.6}
+.steps li.did{opacity:.85}
+.steps li.now{opacity:1;font-weight:700}
+.steps[hidden]{display:none}
+.act{margin-top:1.4rem;display:flex;gap:.6rem;flex-wrap:wrap}
+.act:empty{display:none}
+.bar{height:.4rem;background:rgba(19,33,43,.24);margin-top:1.4rem;max-width:34rem}
+.bar i{display:block;height:100%;background:var(--on);transition:width .25s}
+.bar[hidden]{display:none}
+.go{background:var(--on);color:var(--field);border:0;border-radius:.5rem;padding:.85rem 1.3rem;font-weight:700;font-size:1.125rem;min-height:3.25rem;transition:background-color .35s,color .35s}
+.go:active{opacity:.8}
+.go.quiet{background:none;color:var(--on);box-shadow:inset 0 0 0 2px var(--on)}
+
+.rest{padding:.5rem 1.25rem calc(2.5rem + env(safe-area-inset-bottom))}
+section{padding:1.5rem 0;border-bottom:1px solid var(--rule)}
+section[hidden]{display:none}
+h2{font-size:1.3125rem;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.hint{color:var(--soft);margin-top:.35rem;max-width:38em}
+.rows li{display:flex;align-items:center;gap:.75rem;padding:.85rem 0;flex-wrap:wrap}
+.rows li+li{border-top:1px solid var(--rule)}
+.who{flex:1 1 9rem;min-width:0}
+.who b{display:block;font-weight:700;font-size:1.125rem;line-height:1.25}
+.who span{color:var(--soft)}
+.btns{display:flex;gap:.5rem;flex-wrap:wrap}
+.more:empty{display:none}
+.small{background:none;border:1.5px solid var(--rule);border-radius:.5rem;padding:.5rem .9rem;font-weight:600;min-height:2.75rem}
+.small:active{background:var(--press)}
+.small:disabled{opacity:.5;cursor:default}
+.small.sure{background:var(--bad);border-color:var(--bad);color:#fff}
+.more{margin-top:.9rem}
+#hapNow,#sndNow{margin-top:.75rem}
+#sSnd h3{font-size:1rem;font-weight:700;margin:1.5rem 0 0}
+.small[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--ground)}
+summary{font-size:1.3125rem;font-weight:700;letter-spacing:-.01em;cursor:pointer;padding:.25rem 0}
+pre{margin:1rem 0;padding:.9rem;background:var(--press);border-radius:.5rem;font:400 .8125rem/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:22rem;overflow:auto}
+.end>:first-child{flex:1 1 14rem}
+.end{padding-top:1.5rem;color:var(--soft);display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+
+@media (min-width:56rem){
+  body{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(22rem,1fr);min-height:100vh}
+  .sign{position:sticky;top:0;height:100vh;min-height:0;padding:1.75rem 2.75rem 2.5rem}
+  .pic{width:min(100%,38rem);max-height:42vh;margin-top:auto}
+  .sign h1{font-size:clamp(2rem,min(4.4vw,7.4vh),4.1rem)}
+  .word{margin-bottom:auto;min-height:17rem}
+  .rest{padding:1.25rem 2.5rem 2.5rem}
+}
+/* Opened on the PS5 itself: read from the couch, aimed at with its pointer. */
+html.tv{font-size:16px;font-size:clamp(16px,1.18vw,46px)}
+html.tv .pic{max-height:34vh;margin-bottom:.6rem}
+html.tv .sign h1{font-size:3.1rem}
+html.tv .go,html.tv .small,html.tv .which select{min-height:3.4rem}
+html.tv .hint,html.tv .who span{font-size:1.0625rem}
+@media (prefers-reduced-motion:reduce){
+  *,*::before{transition:none!important}
+  .shake,#catbox.pop{animation:none}
+  .pic[data-in] *{animation:none!important}
+  [data-lamp=fast] .lamp,[data-lamp=slow] .lamp{animation-duration:2s}
+  .pic .want,.pic .push-x,.pic .push-y{animation:none}
+  .pic .push-x{transform:translateX(8px)}
+  .pic .push-y{transform:translateY(8px)}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><!--CATS--></svg>
+<main class="sign" id="sign" data-c="off" data-hand="none" data-lamp="off">
+  <div class="top"><span>Ower’s Bitterpanda x controller</span><button class="lang" id="lang" type="button"></button></div>
+  <svg class="pic" viewBox="0 0 400 304" role="img" aria-labelledby="big">
+    <defs><clipPath id="cl"><path d="M119 76q-1-22 12-25 14-2 17 10l1 15z"/></clipPath><clipPath id="cr"><path d="M281 76q1-22-12-25-14-2-17 10l-1 15z"/></clipPath></defs>
+    <g id="pad">
+      <g id="gKey" class="key"><rect x="187" y="77" width="26" height="16" rx="5"/></g>
+      <path class="body" id="body" d=""/>
+      <g id="gTouch"><rect id="touch" class="hole" x="166" y="92" width="68" height="34" rx="7"/><rect id="bar4" x="172" y="86" width="56" height="4" rx="2"/></g>
+      <g id="halfL">
+        <path class="body" id="bodyL" d=""/>
+        <g id="gL">
+          <g transform="translate(0 9)"><path class="body" d="M119 76q-1-22 12-25 14-2 17 10l1 15z"/><rect class="down" id="l2" x="112" y="50" width="42" height="0" clip-path="url(#cl)"/></g>
+          <path class="body" id="bumpL" d="M92 92q4-14 24-17l34-3q9 0 10 9v8z"/>
+          <rect class="hole" id="l1" x="112" y="77" width="38" height="7" rx="3.5"/>
+        </g>
+        <g id="gCreate"><rect class="hole" id="create" x="163" y="126" width="16" height="8" rx="4"/></g>
+        <g id="gDpad">
+          <rect class="hole" id="up" x="106" y="112" width="13" height="17" rx="3"/>
+          <rect class="hole" id="down" x="106" y="144" width="13" height="17" rx="3"/>
+          <rect class="hole" id="left" x="88" y="130" width="17" height="13" rx="3"/>
+          <rect class="hole" id="right" x="120" y="130" width="17" height="13" rx="3"/>
+        </g>
+        <g id="gLS"><circle class="well" cx="156" cy="172" r="21"/><circle class="cap" id="l3" cx="156" cy="172" r="11.5"/></g>
+      </g>
+      <g id="halfR">
+        <path class="body" id="bodyR" d=""/>
+        <g id="gR">
+          <g transform="translate(0 9)"><path class="body" d="M281 76q1-22-12-25-14-2-17 10l-1 15z"/><rect class="down" id="r2" x="246" y="50" width="42" height="0" clip-path="url(#cr)"/></g>
+          <path class="body" id="bumpR" d="M308 92q-4-14-24-17l-34-3q-9 0-10 9v8z"/>
+          <rect class="hole" id="r1" x="250" y="77" width="38" height="7" rx="3.5"/>
+        </g>
+        <g id="gOptions"><rect class="hole" id="options" x="221" y="126" width="16" height="8" rx="4"/></g>
+        <g id="gFace">
+          <circle class="hole" id="triangle" cx="288" cy="117" r="9.5"/>
+          <circle class="hole" id="cross" cx="288" cy="156" r="9.5"/>
+          <circle class="hole" id="square" cx="268" cy="136.500" r="9.500"/>
+          <circle class="hole" id="circle" cx="308" cy="136.500" r="9.500"/>
+        </g>
+        <g id="gRS"><circle class="well" cx="244" cy="172" r="21"/><circle class="cap" id="r3" cx="244" cy="172" r="11.5"/></g>
+        <g id="gPs"><circle class="lamp" id="ps" cx="200" cy="112" r="11"/></g>
+      </g>
+    </g>
+    <!-- drawn only for the moment a controller arrives -->
+    <g class="fx" aria-hidden="true">
+      <circle class="ring" cx="200" cy="132" r="60"/><circle class="ring two" cx="200" cy="132" r="60"/>
+      <path class="sparks" d="M138 66l-10-16M138 232l-10 16M262 66l10-16M262 232l10 16"/>
+      <path class="strips" d="M158 96q-12 30 2 62M242 96q12 30-2 62"/>
+    </g>
+    <g id="catbox"><use id="cat" href="#c-look" x="147" y="195" width="106" height="106"/></g>
+    <g class="finger"><path d="M179-10h42v70a21 21 0 0 1-42 0z"/><path class="nail" d="M188 52q12-9 24 0v9a12 12 0 0 1-24 0z"/></g>
+  </svg>
+  <div class="word">
+  <h1 id="big" aria-live="polite"></h1>
+  <div class="say" id="say"></div>
+  <label class="which" id="which" hidden><span id="whichL"></span><select id="kind"></select></label>
+  <ol class="steps" id="steps" hidden></ol>
+  <div class="bar" id="bar" hidden><i id="fill"></i></div>
+  <div class="act" id="act"></div>
+  </div>
+</main>
+<div class="rest">
+  <section><h2 id="hPads"></h2><div class="none" id="none"><svg class="nap" aria-hidden="true"><use href="#c-sleep"/></svg><p class="hint" id="noPads"></p></div><ul class="rows" id="pads"></ul><p class="hint" id="rumble"></p><p class="hint" id="teachHint"></p></section>
+  <section id="sHap"><h2 id="hHap"></h2><p class="hint" id="pHap"></p><div class="more btns" id="hap" role="group" aria-labelledby="hHap"></div><p class="hint" id="hapNow"></p><div id="sSnd"><h3 id="hSnd"></h3><p class="hint" id="pSnd"></p><div class="more btns" id="snd" role="group" aria-labelledby="hSnd"></div><p class="hint" id="sndNow"></p></div></section>
+  <section id="sSaved"><h2 id="hSaved"></h2><p class="hint" id="pSaved"></p><ul class="rows" id="saved"></ul><div class="more" id="wipe"></div></section>
+  <section id="sRoom"><h2 id="hRoom"></h2><p class="hint" id="pRoom"></p><div class="more btns" id="room"></div></section>
+  <section><details id="det"><summary id="hLog"></summary><p class="hint" id="pLog"></p><pre id="log" tabindex="0"></pre><button class="small" id="copy" type="button"></button></details></section>
+  <section id="sTile" hidden><p class="hint" id="tile"></p><div class="more btns" id="tileBtn"></div></section>
+  <div class="end"><span id="ver"></span><span id="stop"></span></div>
+</div>
+<script>
+(function(){
+'use strict';
+var T={
+tr:{other:'English',about:function(v){return 'Sürüm '+v+'. AnyController projesinden uyarlandı, GPL-3.0 lisanslı.'},
+ steps:['Tuşu tut','Bırak','Eşleşiyor','Bağlandı'],
+ opening:['Bluetooth açılıyor','Birkaç saniye sürer.'],
+ error:['Bluetooth yanıt vermiyor','PS5’i tamamen kapatıp aç, jailbreak yap ve dosyayı yeniden gönder.'],
+ off:['Bluetooth kapalı','Konsoldaki /data/anycontroller/no_bluetooth dosyasını silip programı yeniden gönder.'],
+ gone:['PS5’e ulaşılamıyor','Program durmuş ya da konsol dinlenme modunda olabilir. Telefonun PS5 ile aynı ağda olmalı. Bağlantı gelince bu sayfa kendiliğinden devam eder.'],
+ which:'Kolun',kinds:{
+  xbox:['Xbox','Eşleştirme tuşunu basılı tut','Kolun üst kenarındaki küçük tuş. Işık hızlı yanıp sönene kadar basılı tut.'],
+  ds4:['DualShock 4','Share ve PS’yi birlikte tut','Işık çubuğu hızlı yanıp sönene kadar ikisini de basılı tut.'],
+  ds3:['DualShock 3','Kolu kabloyla PS5’e tak','Ekranda “DualShock 3 tanıtıldı” yazınca kabloyu çıkar ve PS tuşuna bas. Kabloyu yalnızca ilk seferde takarsın.'],
+  pro:['Switch Pro, Switch 2 Pro','Eşleştirme tuşunu basılı tut','Kolun üst kenarında, şarj girişinin yanındaki küçük tuş. Işıklar sırayla yanıp sönene kadar basılı tut.'],
+  joy:['Joy-Con, Joy-Con 2','Yandaki eşleştirme tuşunu tut','SL ve SR ile aynı kenardaki küçük yuvarlak tuş. Önce birini, sonra diğerini eşleştir. İkisi tek kol olur.'],
+  bit:['8BitDo','Eşleştirme tuşunu 3 saniye tut','Önce kolu Switch modunda aç: arkasındaki anahtarı S’ye getir ya da Y ile Start’a birlikte bas. Titreşim için en uygun mod bu.'],
+  other:['Başka bir kol','Kolu eşleştirme moduna al','Çoğunda üst kenardaki küçük tuş ya da Home tuşu birkaç saniye basılı tutulur. Işık hızlı yanıp sönmeli.']},
+ ds3ok:['DualShock 3 tanıtıldı','Kabloyu çıkar, sonra kolun PS tuşuna bas.'],
+ ds3no:['DualShock 3 tanıtılamadı','Kabloyu çıkarıp yeniden tak. Kablo yalnızca şarj kablosu olmamalı, veri de taşımalı.'],
+ savedHint:'Daha önce eşleştirdiğin kolu yalnızca açman yeterli.',
+ slowHint:'Arama sürerken bağlı kollar yavaşlayabilir.',
+ found:['Kol bulundu, tuşu bırak','Artık basmana gerek yok. Kolu konsola yakın tut.'],
+ back:['Kol geri bağlanıyor','Bir şey yapmana gerek yok.'],
+ pairing:['Eşleşiyor, tuşlara basma','Birkaç saniye sürebilir.'],
+ setup:['Neredeyse hazır','Kolun tuşları tanınıyor.'],
+ failed:['Olmadı, yeniden deniyorum','Işık hâlâ hızlı yanıp sönüyorsa bekle. Durduysa eşleştirme tuşunu yeniden basılı tut.'],
+ lost:['Kol geri bağlanamadı','Kolun açma tuşuna bir kez daha bas. Yine olmazsa eşleştirme tuşunu basılı tutup yeniden eşleştir.'],
+ why:{timeout:'Kolun yanıtlarından biri bize ulaşmadı. DualSense açıksa kapat.',refused:'Kol bu eşleşme yöntemini kabul etmedi, sıradaki yöntem deneniyor.',connect:'Kol görüldü ama bağlantı kurulamadı. Konsola yaklaştır.',silent:'Kol bağlandı ama yanıt vermedi.'},
+ connected:[function(n){return n+' bağlandı'},'PS5 ekranında kullanıcını seç.'],
+ dropped:[function(n){return n+' bağlantısı koptu'},'Kolu yeniden açınca kendiliğinden bağlanır.'],
+ slept:[function(n){return n+' kapatıldı'},'Yeniden oynamak için kolu açman yeterli.'],
+ goneTv:'Program durmuş. ELF dosyasını yeniden gönder. Çalışınca bu ekran kendiliğinden devam eder.',
+ tileOk:'PS5’in ana ekranında, Medya bölümünden de açılır.',tileNo:'PS5’in ana ekranına, Medya bölümüne eklenemedi. Panel bu adresten çalışmaya devam eder.',tileTry:'Yeniden ekle',
+ idle:function(n){return n===1?'1 kol bağlı':n+' kol bağlı'},
+ test:'Tuşlara bas, çizimde yandığını görürsün.',
+ full:'PS5 en fazla 4 kol alıyor. Yenisi için önce birini kapat.',
+ tryN:function(n){return n+'. deneme.'},
+ aSearch:'Şimdi ara',aAdd:'Yeni kol ekle',aStop:function(s){return 'Aramayı durdur ('+s+')'},aRetry:'Yeniden dene',
+ pads:'Bağlı kollar',noPads:'Bağlı kol yok.',player:function(n){return n+'. oyuncu'},pick:'PS5’te kullanıcı seçilmedi',wait:'Hazırlanıyor',ready:'Bağlı',battery:function(n){return 'pil %'+n},
+ buzz:'Titret',buzzed:'Titredi',turnOff:'Kapat',
+ hap:'PS5 oyunlarında titreşim',hapP:'PS5 oyunları titreşimi DualSense’e özel bir sesle gönderir. Program onu kolunun iki motoruna çevirir. Vuruşlar ve sarsıntılar hissedilir, ince dokular aynı olmaz. Güç seçimi bütün oyunların titreşimine uygulanır. Bir güce basınca kol kısaca titrer.',haps:['Kapalı','Hafif','Normal','Güçlü'],
+ hapS:{off:'PS4 oyunları titretmeye devam eder.',blocked:'Geçen sefer konsol ya da program beklenmedik şekilde kapandı, o yüzden kapalı. Yeniden denemek için bir seviye seç.',wait:'Bir PS5 oyunu açılınca kendiliğinden başlar.',found:'Oyun bulundu, titreşim bekleniyor.',felt:'Oyundan titreşim geldi, kola iletiliyor.'},
+ snd:'Titreşimi olmayan oyunlar',sndP:'Bazı oyunlar titreşim göndermez. Street Fighter 6 dövüşte orijinal DualSense’i de titretmez. Program o zaman vuruşları oyunun sesinden çıkarır.',snds:['Kapalı','Otomatik','Her zaman'],
+ sndS:{off:'Yalnızca oyunun kendi titreşimi kullanılır.',blocked:'Geçen sefer konsol ya da program beklenmedik şekilde kapandı, o yüzden kapalı. Yeniden denemek için birini seç.',own:'Bu oyun kendi titreşimini gönderiyor, sese gerek yok.',learn:'Oyun deneniyor. Yarım dakika oynadığında titreşim gelmezse ses devreye girer.',on:'Vuruşlar oyunun sesinden çıkarılıyor. Müzik de titretiyorsa oyunun ayarından müziği kıs.',none:'Oyunun sesi henüz bulunamadı.'},
+ roomH:'DualSense bağlanmıyor mu?',roomP:'Düğmeye bas, sonra DualSense’in PS tuşuna bas. Bluetooth 20 saniye onu bekler. Bağlı kollar kopmaz.',roomB:'DualSense’e yol ver',room:['DualSense’in PS tuşuna bas',function(n){return 'Bluetooth onu bekliyor, '+n+' saniye kaldı. Bağlı kollar kopmaz.'}],
+ r1:'Titreşim hazır. Oyundan henüz titreşim gelmedi.',r2:'Oyundan titreşim geldi, kola iletiliyor.',rx:'Bu konsolda oyun titreşimi okunamıyor.',
+ saved:'Kayıtlı kollar',savedP:'Açtığında kendiliğinden bağlanırlar.',on:'Şu an bağlı',offline:'Kapalı ya da uzakta',forget:'Unut',wipe:'Tüm eşleşmeleri sil',sure:'Evet, sil',no:'Vazgeç',
+ keylost:'Bu kol çalışıyor ama kaydedilemedi. Kapatırsan yeniden eşleştirmen gerekir.',
+ log:'Teknik kayıt',logP:'Sorun olursa bunu kopyalayıp gönder. Kollarının Bluetooth adresleri yazar.',copy:'Kopyala',copied:'Kopyalandı',
+ stop:'Programı durdur',stopSure:'Evet, durdur',ctrl:'Kol',
+ teach:'Tuşları ayarla',unteach:'Varsayılan tuşlar',unteachSure:'Evet, dön',teachHint:'Tuşlar yanlış çalışıyorsa “Tuşları ayarla”ya bas. Panel sana sırayla hangi tuşa basacağını gösterir, sonucu bu kol için kaydeder.',
+ aSkip:'Yok, geç',aBack:'Geri al',aLeave:'Vazgeç',
+ letgo:'Önce bütün tuşları bırak.',usedBy:function(x){return 'Bu tuşu zaten kullandın: '+x+'. Başka bir tuşa bas ya da geri al.'},
+ taught:['Tuşlar kaydedildi','Bu kol bundan sonra böyle çalışır. Tuşlara basıp çizimden kontrol et.'],unsaved:'Ayar şu an çalışıyor ama kaydedilemedi. Kolu kapatınca silinir.',
+ ask:{cross:['Alttaki tuşa bas','Sağdaki dört tuştan. PlayStation’da Çarpı, Xbox’ta A.','alttaki tuş'],circle:['Sağdaki tuşa bas','Sağdaki dört tuştan. PlayStation’da Daire, Xbox’ta B.','sağdaki tuş'],square:['Soldaki tuşa bas','Sağdaki dört tuştan. PlayStation’da Kare, Xbox’ta X.','soldaki tuş'],triangle:['Üstteki tuşa bas','Sağdaki dört tuştan. PlayStation’da Üçgen, Xbox’ta Y.','üstteki tuş'],
+ up:['Yön tuşunda yukarı bas','Soldaki artı şeklindeki tuş.','yön tuşları'],right:['Yön tuşunda sağa bas','','yön sağ'],down:['Yön tuşunda aşağı bas','','yön aşağı'],left:['Yön tuşunda sola bas','','yön sol'],
+ l1:['Sol üst tuşa bas','Önde, üstte olan. L1 ya da LB.','sol üst tuş'],r1:['Sağ üst tuşa bas','Önde, üstte olan. R1 ya da RB.','sağ üst tuş'],l2:['Sol tetiği sonuna kadar çek','Önde, altta olan. L2 ya da LT.','sol tetik'],r2:['Sağ tetiği sonuna kadar çek','Önde, altta olan. R2 ya da RT.','sağ tetik'],
+ lx:['Sol çubuğu sağa it','Sonuna kadar it, sonra bırak.','sol çubuk'],ly:['Sol çubuğu aşağı it','Sonuna kadar it, sonra bırak.','sol çubuk'],rx:['Sağ çubuğu sağa it','Sonuna kadar it, sonra bırak.','sağ çubuk'],ry:['Sağ çubuğu aşağı it','Sonuna kadar it, sonra bırak.','sağ çubuk'],
+ l3:['Sol çubuğun üstüne bastır','Tık sesi gelene kadar içeri bastır.','sol çubuğa basma'],r3:['Sağ çubuğun üstüne bastır','Tık sesi gelene kadar içeri bastır.','sağ çubuğa basma'],
+ create:['Ortadaki sol küçük tuşa bas','Select, Share ya da View yazabilir.','ortadaki sol tuş'],options:['Ortadaki sağ küçük tuşa bas','Start, Options ya da Menu yazabilir.','ortadaki sağ tuş'],ps:['Ana menü tuşuna bas','Ortadaki logo ya da Home tuşu.','ana menü tuşu']}},
+en:{other:'Türkçe',about:function(v){return 'Version '+v+'. Adapted from the AnyController project, GPL-3.0 licence.'},
+ steps:['Hold','Let go','Pairing','Connected'],
+ opening:['Starting Bluetooth','This takes a few seconds.'],
+ error:['Bluetooth does not answer','Turn the PS5 off completely and on again, jailbreak it, and send the file again.'],
+ off:['Bluetooth is switched off','Delete /data/anycontroller/no_bluetooth on the console and send the file again.'],
+ gone:['Can’t reach the PS5','The program may have stopped, or the console is in rest mode. Your phone has to be on the same network. This page carries on by itself once it is back.'],
+ which:'Yours is',kinds:{
+  xbox:['Xbox','Hold the pairing button','The small one on the top edge of the controller. Hold it until the light blinks fast.'],
+  ds4:['DualShock 4','Hold Share and PS together','Keep both down until the light bar blinks fast.'],
+  ds3:['DualShock 3','Plug it into the PS5','When the screen says “DualShock 3 tanıtıldı”, unplug it and press PS. The cable is needed the first time only.'],
+  pro:['Switch Pro, Switch 2 Pro','Hold the pairing button','The small one on the top edge, next to the charging port. Hold it until the lights run back and forth.'],
+  joy:['Joy-Con, Joy-Con 2','Hold the pairing button on its side','The small round one on the same edge as SL and SR. Pair one, then the other. They become one controller.'],
+  bit:['8BitDo','Hold the pairing button for 3 seconds','Switch it on in Switch mode first: set the switch on its back to S, or press Y and Start together. That mode suits vibration best.'],
+  other:['Another one','Put it in pairing mode','On most, a small button on the top edge or the Home button is held for a few seconds. The light has to blink fast.']},
+ ds3ok:['The DualShock 3 is ready','Unplug the cable, then press its PS button.'],
+ ds3no:['The DualShock 3 did not take it','Unplug it and plug it in again. The cable has to carry data, not only charge.'],
+ savedHint:'A controller you paired before only has to be switched on.',
+ slowHint:'Connected controllers may slow down during the search.',
+ found:['Found it, let go','You can release the button. Keep the controller near the console.'],
+ back:['Reconnecting','There is nothing you need to do.'],
+ pairing:['Pairing, hands off','This can take a few seconds.'],
+ setup:['Almost ready','Reading the controller’s buttons.'],
+ failed:['Not yet, trying again','If the light still blinks fast, wait. If it stopped, hold the pairing button again.'],
+ lost:['Could not reconnect','Press the controller’s power button once more. If that fails, hold the pairing button to pair it again.'],
+ why:{timeout:'One of the controller’s answers did not get here. Turn the DualSense off if it is on.',refused:'The controller refused this pairing method. The next one is being tried.',connect:'The controller was seen but did not connect. Move it closer.',silent:'The controller connected but did not answer.'},
+ connected:[function(n){return n+' connected'},'Pick your user on the PS5’s screen.'],
+ dropped:[function(n){return n+' disconnected'},'Switch it on again and it reconnects by itself.'],
+ slept:[function(n){return n+' is off'},'Switch it on whenever you want to play again.'],
+ goneTv:'The program has stopped. Send the ELF file again. This screen carries on by itself once it runs.',
+ tileOk:'You can also open it on the PS5 itself, in Media.',tileNo:'It could not be added to Media on the PS5’s home screen. This address keeps working.',tileTry:'Add it again',
+ idle:function(n){return n===1?'1 controller connected':n+' controllers connected'},
+ test:'Press a button and watch it light up in the drawing.',
+ full:'The PS5 takes 4 controllers at most. Turn one off to add another.',
+ tryN:function(n){return 'Try '+n+'.'},
+ aSearch:'Search now',aAdd:'Add a controller',aStop:function(s){return 'Stop searching ('+s+')'},aRetry:'Try again',
+ pads:'Connected controllers',noPads:'No controller connected.',player:function(n){return 'Player '+n},pick:'No user picked on the PS5',wait:'Getting ready',ready:'Connected',battery:function(n){return 'battery '+n+'%'},
+ buzz:'Vibrate',buzzed:'Vibrated',turnOff:'Turn off',
+ hap:'Vibration in PS5 games',hapP:'PS5 games send vibration as a sound made for the DualSense. This program turns it into what your controller’s two motors can do. You feel hits and rumbles, fine textures are not the same. The strength applies to the vibration of every game. Tap one to feel it.',haps:['Off','Light','Normal','Strong'],
+ hapS:{off:'PS4 games still vibrate.',blocked:'The console or this program stopped unexpectedly last time, so it is off. Choose a level to try again.',wait:'It starts by itself once a PS5 game runs.',found:'Game found, waiting for vibration.',felt:'A game sent vibration, and it reaches the controller.'},
+ snd:'Games without vibration',sndP:'Some games send no vibration. Street Fighter 6 does not vibrate a real DualSense during fights either. This program then takes the hits from the game’s sound.',snds:['Off','Automatic','Always'],
+ sndS:{off:'Only the game’s own vibration is used.',blocked:'The console or this program stopped unexpectedly last time, so it is off. Choose one to try again.',own:'This game sends its own vibration, the sound is not needed.',learn:'Trying the game. If no vibration comes in half a minute of play, the sound takes over.',on:'Hits come from the game’s sound. If the music vibrates too, turn the music down in the game.',none:'The game’s sound was not found yet.'},
+ roomH:'DualSense won’t connect?',roomP:'Press the button, then the PS button on the DualSense. Bluetooth waits for it for 20 seconds. Connected controllers stay connected.',roomB:'Make way for the DualSense',room:['Press PS on the DualSense',function(n){return 'Bluetooth is waiting for it, '+n+' seconds left. Connected controllers stay connected.'}],
+ r1:'Vibration is ready. No game has sent any yet.',r2:'A game sent vibration, and it reaches the controller.',rx:'Game vibration can’t be read on this console.',
+ saved:'Saved controllers',savedP:'They connect by themselves when you switch them on.',on:'Connected now',offline:'Off or out of range',forget:'Forget',wipe:'Delete all pairings',sure:'Yes, delete',no:'Cancel',
+ keylost:'This controller works but could not be saved. If you turn it off, you will have to pair it again.',
+ log:'Technical log',logP:'If something goes wrong, copy and send this. It contains your controllers’ Bluetooth addresses.',copy:'Copy',copied:'Copied',
+ stop:'Stop the program',stopSure:'Yes, stop',ctrl:'Controller',
+ teach:'Set up buttons',unteach:'Default buttons',unteachSure:'Yes, go back',teachHint:'If buttons do the wrong thing, press “Set up buttons”. The panel shows you which one to press, one after another, and saves the result for this controller.',
+ aSkip:'Skip',aBack:'Undo',aLeave:'Cancel',
+ letgo:'Let go of everything first.',usedBy:function(x){return 'You have used that one already: '+x+'. Press another, or undo.'},
+ taught:['Buttons saved','This controller works like this from now on. Press its buttons and check the drawing.'],unsaved:'This works now but could not be saved. It is gone once the controller is off.',
+ ask:{cross:['Press the bottom button','Of the four on the right. Cross on PlayStation, A on Xbox.','the bottom button'],circle:['Press the right button','Of the four on the right. Circle on PlayStation, B on Xbox.','the right button'],square:['Press the left button','Of the four on the right. Square on PlayStation, X on Xbox.','the left button'],triangle:['Press the top button','Of the four on the right. Triangle on PlayStation, Y on Xbox.','the top button'],
+ up:['Press up on the D-pad','The plus-shaped one on the left.','the D-pad'],right:['Press right on the D-pad','','D-pad right'],down:['Press down on the D-pad','','D-pad down'],left:['Press left on the D-pad','','D-pad left'],
+ l1:['Press the left shoulder button','In front, the upper one. L1 or LB.','the left shoulder button'],r1:['Press the right shoulder button','In front, the upper one. R1 or RB.','the right shoulder button'],l2:['Pull the left trigger all the way','In front, the lower one. L2 or LT.','the left trigger'],r2:['Pull the right trigger all the way','In front, the lower one. R2 or RT.','the right trigger'],
+ lx:['Push the left stick right','All the way, then let go.','the left stick'],ly:['Push the left stick down','All the way, then let go.','the left stick'],rx:['Push the right stick right','All the way, then let go.','the right stick'],ry:['Push the right stick down','All the way, then let go.','the right stick'],
+ l3:['Press the left stick in','Until it clicks.','the left stick’s click'],r3:['Press the right stick in','Until it clicks.','the right stick’s click'],
+ create:['Press the small left button in the middle','It may say Select, Share or View.','the small left button'],options:['Press the small right button in the middle','It may say Start, Options or Menu.','the small right button'],ps:['Press the home button','The logo or Home button in the middle.','the home button']}}};
+var NAMES={0x045e0b13:'Xbox Series',0x045e0b12:'Xbox Series',0x045e02e0:'Xbox One S',0x045e02fd:'Xbox One S',0x045e0b20:'Xbox One S',0x045e0b05:'Xbox Elite 2',0x045e0b22:'Xbox Elite 2',0x045e0b0c:'Xbox Adaptive',0x045e0b21:'Xbox Adaptive',0x054c05c4:'DualShock 4',0x054c09cc:'DualShock 4',0x054c0ce6:'DualSense',0x057e2009:'Switch Pro',0x057e2069:'Switch 2 Pro',0x054c0268:'DualShock 3',0x057e2006:'Joy-Con (L)',0x057e2007:'Joy-Con (R)',0x057e2067:'Joy-Con 2 (L)',0x057e2066:'Joy-Con 2 (R)',0x057e2017:'SNES (Switch)',0x057e2019:'N64 (Switch)',0x2dc86000:'8BitDo SF30 Pro',0x2dc86100:'8BitDo SF30 Pro',0x2dc86001:'8BitDo SN30 Pro',0x2dc86101:'8BitDo SN30 Pro',0x2dc86002:'8BitDo SN30 Pro+',0x2dc86102:'8BitDo SN30 Pro+',0x2dc86003:'8BitDo Pro 2',0x2dc86006:'8BitDo Pro 2',0x2dc86009:'8BitDo Pro 3',0x2dc86011:'8BitDo Ultimate 2',0x2dc86012:'8BitDo Ultimate 2',0x2dc8202f:'8BitDo Ultimate 3'};
+var COLOR={off:'#4b5b67',hold:'#ffc22e',wait:'#2346e0',good:'#0a7a4c',bad:'#bf3216'};
+var $=function(i){return document.getElementById(i)},lang='tr',t,kind='xbox',KINDS=['xbox','ds4','ds3','pro','joy','bit','other'],last=null,misses=0,ask='',done='',pick=-1,sig={},timer,dropped=null,sentOff={},tv=/[?&]tv=1/.test(location.search);
+if(tv)document.documentElement.className='tv';
+try{lang=localStorage.getItem('lang')||(/^tr/i.test(navigator.language||'tr')?'tr':'en')}catch(e){}
+t=T[lang];
+try{kind=localStorage.getItem('kind')||kind}catch(e){}if(KINDS.indexOf(kind)<0)kind='xbox';
+
+function text(el,s){if(el.textContent!==s)el.textContent=s}
+function btn(label,cls,fn){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=fn;return b}
+function redraw(id,key,fn){if(sig[id]===key)return;sig[id]=key;var el=$(id),had=el.contains(document.activeElement);el.textContent='';fn(el);if(had){var b=el.querySelector('button');if(b)b.focus()}}
+function post(cmd,arg){return fetch('/api/'+cmd+(arg?'?'+arg:''),{method:'POST',headers:{'X-AnyController':'1'}}).then(function(){tick()},function(){})}
+function called(p){return p.usb&&p.vid===0x0810?p.name:p.generic&&!NAMES[p.vid*65536+p.pid]&&p.vid!==0x2dc8?t.ctrl:p.vid===0x45e?'Xbox':nameOf(p)}
+/* A controller that was there and is not any more: said for a moment. */
+function watch(a,b){
+  b.pads.forEach(function(p){
+    if(p.ready&&!a.pads.some(function(q){return q.ready&&q.slot===p.slot&&q.vid===p.vid&&q.pid===p.pid&&(q.pair>=0)===(p.pair>=0)}))
+      arrived={slot:p.slot,until:Date.now()+2500,play:1}});
+  a.pads.forEach(function(p){
+    if(p.ready&&!b.pads.some(function(q){return q.slot===p.slot&&q.vid===p.vid&&q.pid===p.pid}))
+      dropped={pad:p,off:Date.now()-(sentOff[p.slot]||0)<9000,until:Date.now()+7000}});
+  if(dropped&&(Date.now()>dropped.until||b.pads.length>a.pads.length))dropped=null;
+}
+function mini(k,c){var n='http://www.w3.org/2000/svg',e=document.createElementNS(n,'svg'),u=document.createElementNS(n,'use');e.setAttribute('class',c);e.setAttribute('aria-hidden','true');u.setAttribute('href','#c-'+k);e.appendChild(u);return e}
+function catIs(k){
+  var u=$('cat'),b=$('catbox');if(u.getAttribute('href')==='#c-'+k)return;
+  u.setAttribute('href','#c-'+k);b.setAttribute('class','');b.getBoundingClientRect();b.setAttribute('class','pop');
+}
+function flash(k){done=k;show();setTimeout(function(){if(done===k){done='';show()}},1200)}
+function hex(n){return('000'+n.toString(16)).slice(-4)}
+function nameOf(p){return p.vid===0x0810?p.name:p.name&&/^NES/.test(p.name)?p.name:NAMES[p.vid*65536+p.pid]||(p.name&&!p.generic?p.name:p.vid===0x2dc8?'8BitDo':t.ctrl+(p.vid?' '+hex(p.vid)+':'+hex(p.pid):''))}
+
+function scene(s){
+  var live=s?s.pads.filter(function(p){return p.ready}):[],n=live.length,saved=s?s.saved.filter(function(d){return d.slot<0}).length:0,r;
+  if(!s)return misses<2?{c:'off',h:t.opening[0],p:[],lamp:'off',hand:'none',cat:'look'}:{c:'off',h:t.gone[0],p:[tv?t.goneTv:t.gone[1]],lamp:'off',hand:'none',cat:'sleep'};
+  if(s.off)return{c:'off',h:t.off[0],p:[t.off[1]],lamp:'off',hand:'none',cat:'sleep'};
+  if(s.lesson){r=t.ask[s.lesson.step];
+    return{c:'hold',h:r[0],p:[s.lesson.used?t.usedBy(t.ask[s.lesson.used][2]):!s.lesson.press&&!s.lesson.n?t.letgo:r[1]],lamp:'off',hand:'none',cat:'look',want:s.lesson.step,bar:s.lesson.n/s.lesson.of,
+      a:[['skip',t.aSkip]].concat(s.lesson.n?[['back',t.aBack,1]]:[],[['leave',t.aLeave,1]])}}
+  if(s.taught&&n)return{c:'good',h:t.taught[0],p:[t.taught[1],s.taught.saved?'':t.unsaved],lamp:'on',hand:'none',cat:'paw',live:1,slot:s.taught.slot};
+  if(s.ds3!==undefined&&!/opening|error|found|pairing|setup/.test(s.phase)){r=s.ds3?t.ds3ok:t.ds3no;
+    return{c:s.ds3?'hold':'bad',h:r[0],p:[r[1]],lamp:'off',hand:'none',cat:s.ds3?'wait':'sad',want:s.ds3?'ps':undefined}}
+  if(s.room&&/^(search|idle|connected|failed)$/.test(s.phase))return{c:'hold',h:t.room[0],p:[t.room[1](s.room)],lamp:'slow',hand:'none',cat:'wait',want:'ps'};
+  if(dropped&&Date.now()<dropped.until&&/^(search|idle)$/.test(s.phase)){r=dropped.off?t.slept:t.dropped;
+    return{c:'off',h:r[0](called(dropped.pad)),p:[r[1]],lamp:'off',hand:'none',cat:dropped.off?'sleep':'sad'}}
+  switch(s.phase){
+  case'opening':return{c:'off',h:t.opening[0],p:[t.opening[1]],lamp:'off',hand:'none',cat:'look'};
+  case'error':return{c:'bad',h:t.error[0],p:[t.error[1]],lamp:'off',hand:'none',cat:'sad',a:[['retry',t.aRetry]]};
+  case'found':case'pairing':case'setup':
+    if(s.known)return{c:'wait',h:t.back[0],p:[t.back[1]],lamp:'slow',hand:'none',cat:'look'};
+    r=t[s.phase];
+    return{c:'wait',h:r[0],p:[r[1]+(s.phase==='pairing'&&s.tries>1?' '+t.tryN(s.tries):'')],lamp:s.phase==='setup'?'on':'fast',hand:s.phase==='found'?'lift':'none',cat:'look',step:s.phase==='found'?1:2};
+  case'failed':
+    if(s.known)return{c:'bad',h:t.lost[0],p:[t.lost[1]],lamp:'slow',hand:'none',cat:'sad',a:[['search',t.aSearch]]};
+    return{c:'bad',h:t.failed[0],p:[t.failed[1],t.why[s.failure]||''],lamp:'fast',hand:'none',cat:'sad',step:2};
+  case'connected':r=live.filter(function(p){return p.slot===s.last})[0]||live[0];return{c:'good',cat:'paw',h:t.connected[0](r?called(r):t.ctrl),p:[t.connected[1]+' '+t.test,s.failure==='keylost'&&!s.known?t.keylost:''],lamp:'on',hand:'none',step:3,live:1};
+  case'idle':return{c:'good',cat:'duo',h:t.idle(n),p:[t.test,s.full?t.full:''],lamp:'on',hand:'none',live:1,a:s.full?null:[['search',t.aAdd]]};
+  }
+  if(n&&live.every(function(p){return p.usb})&&/^(search|idle|failed|off|error|opening)$/.test(s.phase))
+    return{c:'good',cat:'duo',h:t.idle(n),p:[t.test],lamp:'on',hand:'none',live:1,a:s.phase==='idle'?[['search',t.aAdd]]:null};
+  if(s.full)return{c:'good',cat:'duo',h:t.idle(n),p:[t.full],lamp:'on',hand:'none',live:1};
+  r=t.kinds[kind];
+  if(kind==='ds3')return{c:'hold',cat:'wait',h:r[1],p:[r[2],saved?t.savedHint:''],lamp:'off',hand:'none',which:1};
+  return{c:'hold',cat:'wait',h:r[1],p:[r[2],saved?t.savedHint:'',n?t.slowHint:''],lamp:'fast',hand:kind==='ds4'||kind==='joy'||kind==='other'?'none':'press',want:kind==='ds4'?'create ps':undefined,which:1,step:0,a:[s.searchLeft?['cancel',t.aStop(s.searchLeft)]:['search',t.aSearch]]};
+}
+
+/* What each kind of controller looks like, and where its controls sit: moves
+   from where they are on a DualSense. Plain outlines, told apart by layout. */
+var PRO='M120 86q80-10 160 0c36 6 54 38 66 90 10 44 2 70-18 68-18-2-28-26-44-42q-8-8-22-8H138q-14 0-22 8c-16 16-26 40-44 42-20 2-28-24-18-68 12-52 30-84 66-90Z',
+ DS='M112 88c30-6 146-6 176 0 40 6 64 60 76 116 8 40-22 60-46 38-20-19-30-38-58-38H140c-28 0-38 19-58 38-24 22-54 2-46-38C48 148 72 94 112 88Z',
+ FLAT='M118 96h164c44 0 72 30 72 68s-28 68-68 68c-28 0-38-26-58-30q-28-4-56 0c-20 4-30 30-58 30-40 0-68-30-68-68s28-68 72-68Z';
+var OFFSET={dpad:[40,35],ls:[-38,-40],face:[-4,-2],create:[7,8],options:[-7,8]};
+function like(a,b){var o={},k;for(k in a)o[k]=a[k];for(k in b)o[k]=b[k];return o}
+var JOY={body:'M139 84h122v136H139zM151 97v110h98V97z',l:'M136 82h-30q-46 0-46 46v62q0 46 46 46h30z',r:'M264 82h30q46 0 46 46v62q0 46-46 46h-30z',
+ ls:[-58,-50],dpad:[-14,39],face:[14,-14],rs:[58,4],create:[-52,-34],options:[53,-34],ps:[86,102],lt:[-30,3],rt:[30,3],bumps:0,in:'joy'};
+var SHAPES={
+ ds:{body:DS,in:'ds'},
+ ds4:{body:'M104 86h192c30 0 48 30 58 76l12 56c6 28-20 40-38 22l-40-42q-8-8-20-8H132q-12 0-20 8l-40 42c-18 18-44 6-38-22l12-56c10-46 28-76 58-76Z',
+   dpad:[0,-4],face:[0,-4],create:[-19,-30],options:[19,-30],ps:[0,42],touch:1,in:'ds4'},
+ ds3:{body:'M100 90q20-12 44-6h112q24-6 44 6c26 14 40 60 48 112 6 40-4 52-20 48-14-4-24-34-40-62q-8-12-24-12H136q-16 0-24 12c-16 28-26 58-40 62-16 4-26-8-20-48 8-52 22-98 48-112Z',
+   create:[4,-2],options:[-4,-2],ps:[0,32],ls:[0,-6],rs:[0,-6],in:'tilt'},
+ xbox:like(OFFSET,{body:'M128 86c22-8 40-2 72-2s50-6 72 2c34 8 52 40 64 92 10 46 6 70-14 70-18 0-28-22-46-40q-10-10-24-10H148q-14 0-24 10c-18 18-28 40-46 40-20 0-24-24-14-70 12-52 30-84 64-92Z',in:'xbox'}),
+ pro:like(OFFSET,{body:PRO,dpad:[40,27],create:[2,-16],options:[-2,-16],in:'bounce'}),
+ pro2:{body:PRO,in:'spin'},
+ gen:{body:PRO,in:'wave'},
+ sn30:{body:FLAT,dpad:[-4,3],face:[4,3],ls:[2,8],rs:[-2,8],create:[5,22],options:[-5,22],ps:[0,4],top:12,in:'swing'},
+ retro:{body:FLAT,dpad:[2,23],face:[-2,23],create:[2,44],options:[-2,44],ps:[0,4],top:12,nosticks:1,in:'blocks'},
+ joy:JOY,
+ joyl:like(JOY,{body:'',r:'',one:'L'}),
+ joyr:like(JOY,{body:'',l:'',one:'R'})};
+var KIND_SHAPE={xbox:'xbox',ds4:'ds4',ds3:'ds3',pro:'pro',joy:'joy',bit:'pro2',other:'gen'};
+function shapeOf(p){
+  var v=p.vid,d=p.pid,n=p.name||'';
+  if(v===0x054c)return d===0x05c4||d===0x09cc?'ds4':d===0x0268?'ds3':d===0x0ce6||d===0x0df2?'ds':'gen';
+  if(v===0x045e)return'xbox';
+  if(v===0x0810)return'ds3';
+  if(v===0x057e){
+    if(/^NES/.test(n)||d===0x2017)return'retro';
+    if(d===0x2006||d===0x2067)return p.pair>=0?'joy':'joyl';
+    if(d===0x2007||d===0x2066)return p.pair>=0?'joy':'joyr';
+    return'pro'}
+  if(v===0x2dc8){var x=NAMES[v*65536+d]||n;return/SN30|SF30/.test(x)?'sn30':/Ultimate/i.test(x)?'xbox':/NES|Zero/i.test(x)?'retro':'pro2'}
+  return/xbox/i.test(n)?'xbox':'gen';
+}
+var shape='',arrived=null,playing=0;
+function move(id,at){$(id).setAttribute('transform',at?'translate('+at[0]+' '+at[1]+')':'')}
+function hide(id,no){$(id).style.display=no?'none':''}
+function draw(k){
+  if(shape===k)return;shape=k;
+  var h=SHAPES[k],top=h.top||0;
+  $('body').setAttribute('d',h.body);$('bodyL').setAttribute('d',h.l||'');$('bodyR').setAttribute('d',h.r||'');
+  move('gDpad',h.dpad);move('gFace',h.face);move('gLS',h.ls);move('gRS',h.rs);move('gCreate',h.create);move('gOptions',h.options);move('gPs',h.ps);
+  move('gL',h.lt||[0,top]);move('gR',h.rt||[0,top]);move('gKey',[0,top]);
+  hide('bumpL',h.bumps===0);hide('bumpR',h.bumps===0);hide('gTouch',!h.touch);hide('gLS',h.nosticks);hide('gRS',h.nosticks);
+  hide('gKey',h.bumps===0);hide('halfL',h.one==='R');hide('halfR',h.one==='L');
+}
+function play(k){
+  var pic=document.querySelector('.pic');clearTimeout(playing);pic.removeAttribute('data-in');pic.getBoundingClientRect();
+  pic.setAttribute('data-in',SHAPES[k].in);playing=setTimeout(function(){pic.removeAttribute('data-in');playing=0},1900);
+}
+/* The little picture of it in the list. */
+function thumb(k){
+  var n='http://www.w3.org/2000/svg',h=SHAPES[k],e=document.createElementNS(n,'svg');
+  e.setAttribute('viewBox','36 62 328 200');e.setAttribute('class','who-pad');e.setAttribute('aria-hidden','true');
+  function add(tag,a){var c=document.createElementNS(n,tag),x;for(x in a)c.setAttribute(x,a[x]);e.appendChild(c)}
+  [h.body,h.l,h.r].forEach(function(d){if(d)add('path',{d:d})});
+  function dot(at,x,y,r,side){if(h.one&&h.one!==side)return;add('circle',{'class':'dot',cx:x+(at?at[0]:0),cy:y+(at?at[1]:0),r:r})}
+  if(!h.nosticks){dot(h.ls,156,172,19,'L');dot(h.rs,244,172,19,'R')}
+  dot(h.dpad,112,137,19,'L');dot(h.face,288,137,19,'R');
+  if(h.touch)add('rect',{'class':'dot',x:166,y:92,width:68,height:34,rx:7});
+  return e;
+}
+
+var KEYS=['l1','r1','up','down','left','right','triangle','cross','square','circle','create','options'];
+function drawPad(p){
+  var b=p?p.buttons:[],on=function(k){return b.indexOf(k)>=0};
+  KEYS.forEach(function(k){$(k).classList.toggle('down',on(k))});
+  $('ps').classList.toggle('down',on('ps'));
+  [['l3','lx','ly',156],['r3','rx','ry',244]].forEach(function(a){
+    var x=p?(p[a[1]]-128)/128*8:0,y=p?(p[a[2]]-128)/128*8:0,c=$(a[0]);
+    c.setAttribute('cx',a[3]+(Math.abs(x)<.9?0:x));c.setAttribute('cy',172+(Math.abs(y)<.9?0:y));c.classList.toggle('down',on(a[0]))});
+  $('l2').setAttribute('height',want.k==='l2'?24:p?p.l2/255*24:0);$('r2').setAttribute('height',want.k==='r2'?24:p?p.r2/255*24:0);
+  $('pad').setAttribute('class',p&&(p.strong||p.weak)&&!playing?'shake':'');
+}
+
+var STICK={lx:'l3',ly:'l3',rx:'r3',ry:'r3'};
+function want(k){
+  if(want.k===k)return;
+  (want.k||'').split(' ').forEach(function(x){if(!x)return;var o=$(STICK[x]||x);o.classList.remove('want','push-x','push-y');if(/^[lr]2$/.test(x))o.setAttribute('height',0)});
+  want.k=k;
+  (k||'').split(' ').forEach(function(x){if(!x)return;var e=$(STICK[x]||x);
+    if(STICK[x])e.classList.add('want',/x$/.test(x)?'push-x':'push-y');else e.classList.add('want')});
+}
+
+function show(){
+  var s=misses<2?last:null,v=scene(s),sign=$('sign'),live=s?s.pads.filter(function(p){return p.ready}):[];
+  sign.dataset.c=v.c;sign.dataset.lamp=v.lamp;sign.dataset.hand=v.hand;
+  document.querySelector('meta[name=theme-color]').content=COLOR[v.c];
+  text($('big'),v.h);catIs(v.cat);
+  redraw('say',lang+v.p.join('|'),function(el){v.p.forEach(function(x){if(x){var p=document.createElement('p');p.textContent=x;el.appendChild(p)}})});
+  $('which').hidden=!v.which;text($('whichL'),t.which);
+  redraw('kind',lang,function(el){KINDS.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=t.kinds[k][0];el.appendChild(o)})});
+  if($('kind').value!==kind)$('kind').value=kind;
+  $('steps').hidden=v.step===undefined;
+  redraw('steps',lang+v.step,function(el){t.steps.forEach(function(x,i){var li=document.createElement('li');li.textContent=x;li.className=i<v.step?'did':i===v.step?'now':'';if(i===v.step)li.setAttribute('aria-current','step');el.appendChild(li)})});
+  redraw('act',(v.a||[]).map(function(a){return a[0]}).join(),function(el){(v.a||[]).forEach(function(a){el.appendChild(btn('',a[2]?'go quiet':'go',function(){post(a[0])}))})});
+  (v.a||[]).forEach(function(a,i){text($('act').children[i],a[1])});
+  $('bar').hidden=v.bar===undefined;if(v.bar!==undefined)$('fill').style.width=Math.round(v.bar*100)+'%';
+  if(!live.some(function(p){return p.slot===pick}))pick=-1;
+  want(v.want);
+  if(arrived&&Date.now()>arrived.until)arrived=null;
+  var on=v.live?live.filter(function(p){return arrived&&p.slot===arrived.slot})[0]||live.filter(function(p){return p.slot===(v.slot!==undefined?v.slot:pick<0?s.last:pick)})[0]||live[0]:null;
+  /* The picture is of the controller in hand; while one is awaited, of the kind chosen. */
+  var half=s?s.pads.filter(function(p){return!p.ready&&/^joy[lr]$/.test(shapeOf(p))})[0]:null;
+  draw(on?shapeOf(on):half?shapeOf(half):v.which||v.step!==undefined||v.hand!=='none'?KIND_SHAPE[kind]:dropped?shapeOf(dropped.pad):'ds');
+  if(on&&arrived&&arrived.play&&on.slot===arrived.slot){arrived.play=0;play(shapeOf(on))}
+  drawPad(on);
+
+  text($('lang'),t.other);text($('hPads'),t.pads);text($('hSaved'),t.saved);text($('hLog'),t.log);text($('pLog'),t.logP);text($('pSaved'),t.savedP);
+  text($('copy'),done==='copy'?t.copied:t.copy);
+  document.documentElement.lang=lang;
+  text($('ver'),last?t.about(last.version)+(s&&s.tile==='ok'&&!tv?' '+t.tileOk:''):'');
+  $('sTile').hidden=!(s&&s.tile==='failed');text($('tile'),t.tileNo);
+  redraw('tileBtn',lang,function(el){el.appendChild(btn(t.tileTry,'small',function(){post('tile')}))});
+  $('none').hidden=!(s&&!s.pads.length);text($('noPads'),t.noPads);
+  redraw('pads',s?lang+done+ask+!!s.lesson+s.pads.map(function(p){return[p.slot,p.usb,p.vid,p.pid,p.pair,p.ready,p.player,p.user,p.battery,p.own,p.rumbles].join()}).join(';'):'',function(el){
+    s&&s.pads.forEach(function(p){
+      var li=document.createElement('li'),w=document.createElement('div'),b=document.createElement('b'),d=document.createElement('span'),g=document.createElement('div');
+      w.className='who';b.textContent=nameOf(p);
+      d.textContent=(p.usb?'USB, ':'')+(!p.ready?t.wait:p.player?t.player(p.player):!p.user?t.pick:t.ready)+(p.battery>=0?', '+t.battery(p.battery):'');
+      w.append(b,d);g.className='btns';li.appendChild(thumb(shapeOf(p)));if(p.ready)li.appendChild(mini('print','mini'));
+      if(p.rumbles)g.appendChild(btn(done==='z'+p.slot?t.buzzed:t.buzz,'small',function(){pick=p.slot;post('rumble','slot='+p.slot);flash('z'+p.slot)}));
+      if(p.generic&&p.ready&&!s.lesson){
+        g.appendChild(btn(t.teach,'small',function(){post('teach','slot='+p.slot);window.scrollTo({top:0,behavior:'smooth'})}));
+        if(p.own)confirmPair(g,'u'+p.slot,t.unteach,t.unteachSure,function(){post('unteach','slot='+p.slot)})}
+      if(!p.usb)g.appendChild(btn(t.turnOff,'small',function(){sentOff[p.slot]=Date.now();post('off','slot='+p.slot)}));
+      li.append(w,g);el.appendChild(li)})});
+  text($('rumble'),s&&live.some(function(p){return p.rumbles})?(s.rumble<0?t.rx:s.rumble===2?t.r2:s.rumble===1&&!(s.haptics&&s.haptics.state==='felt')?t.r1:''):'');
+  text($('teachHint'),s&&!s.lesson&&live.some(function(p){return p.generic&&!p.own})?t.teachHint:'');
+  $('sHap').hidden=!(s&&s.haptics);text($('hHap'),t.hap);text($('pHap'),t.hapP);
+  if(s&&s.haptics){text($('hapNow'),t.hapS[s.haptics.state]||'');
+    redraw('hap',lang+s.haptics.level,function(el){t.haps.forEach(function(x,i){var b=btn(x,'small',function(){post('haptics','level='+i)});b.setAttribute('aria-pressed',i===s.haptics.level);el.appendChild(b)})})}
+  $('sSnd').hidden=!(s&&s.sound&&s.haptics&&s.haptics.level);text($('hSnd'),t.snd);text($('pSnd'),t.sndP);
+  if(s&&s.sound){text($('sndNow'),t.sndS[s.sound.state]||'');
+    redraw('snd',lang+s.sound.mode,function(el){t.snds.forEach(function(x,i){var b=btn(x,'small',function(){post('sound','level='+i)});b.setAttribute('aria-pressed',i===s.sound.mode);el.appendChild(b)})})}
+  $('sRoom').hidden=!(s&&/^(search|idle|connected|failed)$/.test(s.phase));text($('hRoom'),t.roomH);text($('pRoom'),t.roomP);
+  redraw('room',lang+!!(s&&s.room),function(el){var b=btn(t.roomB,'small',function(){post('room');window.scrollTo({top:0,behavior:'smooth'})});b.disabled=!!(s&&s.room);el.appendChild(b)});
+  $('sSaved').hidden=!(s&&s.saved.length);
+  redraw('saved',s?lang+ask+JSON.stringify(s.saved):'',function(el){
+    s&&s.saved.forEach(function(d){
+      var li=document.createElement('li'),w=document.createElement('div'),b=document.createElement('b'),x=document.createElement('span'),g=document.createElement('div');
+      w.className='who';b.textContent=nameOf(d);x.textContent=(d.slot>=0?t.on:t.offline)+' ('+d.addr.slice(8,10)+':'+d.addr.slice(10)+')';w.append(b,x);g.className='btns';
+      confirmPair(g,d.addr,t.forget,t.sure,function(){if(d.slot>=0)sentOff[d.slot]=Date.now();post('forget','addr='+d.addr)});
+      li.append(w,g);el.appendChild(li)})});
+  redraw('wipe',lang+ask+(s?s.saved.length>1:''),function(el){if(s&&s.saved.length>1){el.className='more btns';confirmPair(el,'all',t.wipe,t.sure,function(){s.saved.forEach(function(d){if(d.slot>=0)sentOff[d.slot]=Date.now()});post('forgetall')})}});
+  redraw('stop',lang+ask+!!s,function(el){if(s){el.className='btns';confirmPair(el,'stop',t.stop,t.stopSure,function(){post('stop')})}});
+}
+function confirmPair(el,key,label,sure,fn){
+  if(ask===key)el.append(btn(sure,'small sure',function(){ask='';fn();show()}),btn(t.no,'small',function(){ask='';show()}));
+  else el.append(btn(label,'small',function(){ask=key;show()}));
+}
+
+function tick(){
+  clearTimeout(timer);
+  if(document.hidden)return;
+  var c=window.AbortController?new AbortController():null,k=setTimeout(function(){c&&c.abort()},4000);
+  fetch('/api/state',{signal:c?c.signal:undefined,cache:'no-store'}).then(function(r){return r.json()}).then(function(s){if(last&&!misses)watch(last,s);last=s;misses=0},function(){misses++}).then(function(){
+    clearTimeout(k);show();clearTimeout(timer);
+    timer=setTimeout(tick,misses?1200:last&&last.lesson?120:last&&last.pads.length?200:400)});
+}
+function log(){if($('det').open&&!document.hidden)fetch('/api/log').then(function(r){return r.text()}).then(function(x){var p=$('log'),end=p.scrollTop+p.clientHeight>=p.scrollHeight-20;text(p,x);if(end)p.scrollTop=p.scrollHeight},function(){})}
+$('det').ontoggle=log;setInterval(log,2000);
+$('lang').onclick=function(){lang=lang==='tr'?'en':'tr';t=T[lang];try{localStorage.setItem('lang',lang)}catch(e){}show()};
+$('kind').onchange=function(){kind=this.value;try{localStorage.setItem('kind',kind)}catch(e){}show()};
+$('copy').onclick=function(){
+  var a=document.createElement('textarea');a.value=$('log').textContent;a.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,1e6);
+  try{document.execCommand('copy')}catch(e){}a.remove();flash('copy')};
+document.addEventListener('visibilitychange',tick);
+show();tick();
+})();
+</script>
+</body>
+</html>

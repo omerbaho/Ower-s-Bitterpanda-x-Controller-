@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr" manifest="/kediler.appcache">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ower’s Bitterpanda x controller</title>
+<style>
+/*FONT*/
+*{box-sizing:border-box}
+html{font-size:16px;font-size:clamp(16px,1.18vw,46px)}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:2rem max(1.5rem,14vw);background:#4b5b67;color:#fff;font:400 1.375rem/1.45 Overpass,system-ui,sans-serif}
+svg.cat{width:11rem;height:11rem;overflow:visible;margin-bottom:1.25rem;display:block}
+h1{font-weight:800;font-size:clamp(2.15rem,7vw,4.1rem);line-height:1.05;letter-spacing:-.022em;margin:0 0 1rem}
+p{margin:0 0 .5rem;max-width:34em}
+a{display:inline-block;margin-top:1.5rem;background:#fff;color:#13212b;text-decoration:none;font-weight:700;border-radius:.5rem;padding:.9rem 1.5rem;align-self:flex-start}
+a:focus-visible{outline:4px solid #ffc22e;outline-offset:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><!--CATS2--></svg>
+<svg class="cat" aria-hidden="true"><use id="cat" href="#c-look"/></svg>
+<h1 id="h" aria-live="polite"></h1>
+<div id="off" hidden><p id="p1"></p><p id="p2"></p><a id="again" href="/start"></a></div>
+<script>
+(function(){
+'use strict';
+/* The PS5's browser keeps this page, so the tile in Media opens it even when the
+ * program is not running. As soon as that answers, the panel itself is shown. */
+var tr=['Panel açılıyor','Program çalışmıyor','Owers-Bitterpanda-x-controller.elf dosyasını PS5’e yeniden gönder.','Çalışınca panel burada kendiliğinden açılır.','Yeniden dene'],
+    en=['Opening the panel','The program is not running','Send Owers-Bitterpanda-x-controller.elf to the PS5 again.','The panel opens here by itself once it runs.','Try again'];
+var $=function(i){return document.getElementById(i)},lang='',t,gone=false,timer;
+try{lang=localStorage.getItem('lang')||''}catch(e){}
+if(!lang)lang=/^(tr|$)/i.test(navigator.language||'')?'tr':'en';
+document.documentElement.lang=lang;t=lang==='tr'?tr:en;
+$('h').textContent=t[0];$('p1').textContent=t[2];$('p2').textContent=t[3];$('again').textContent=t[4];
+function panel(){if(gone)return;gone=true;clearTimeout(timer);location.replace('/?tv=1')}
+/* Two ways at once: the browser lets one through where it may not the other. */
+function ask(){
+  var left=2,over=false,q='?t='+Date.now(),limit;
+  function end(){if(over||gone)return;over=true;clearTimeout(limit);$('cat').setAttribute('href','#c-sleep');$('h').textContent=t[1];$('off').hidden=false;timer=setTimeout(ask,3000)}
+  function no(){if(--left<=0)end()}
+  try{var x=new XMLHttpRequest();x.open('GET','/ping'+q,true);x.timeout=3000;x.onload=function(){x.status===200&&x.responseText.indexOf('bitterpanda')>=0?panel():no()};x.onerror=x.ontimeout=no;x.send()}catch(e){no()}
+  var i=new Image();i.onload=panel;i.onerror=no;i.src='/ping.gif'+q;
+  limit=setTimeout(end,3500);
+}
+$('again').onclick=function(e){e.preventDefault();clearTimeout(timer);$('off').hidden=true;$('cat').setAttribute('href','#c-look');$('h').textContent=t[0];ask()};
+ask();
+})();
+</script>
+</body>
+</html>
