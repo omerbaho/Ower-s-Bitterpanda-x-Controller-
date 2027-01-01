@@ -4,9 +4,4 @@ description: "Jailbreak'li PS5'e Xbox, Switch, PS4 ve 8BitDo kolu, Bluetooth kul
 url: https://omerbaho.github.io
 baseurl: /Ower-s-Bitterpanda-x-Controller-
 plugins: [jekyll-seo-tag, jekyll-sitemap, jekyll-relative-links]
-exclude: [panel, include, profiles, build_ps5.sh, send_payload.py, Makefile, docs/ANYCONTROLLER.md]
-defaults:
-  - scope: {path: "README.md"}
-    values: {lang: tr, title: "PS5'te Xbox kolu ve Bluetooth kulaklık kullanma"}
-  - scope: {path: "README.en.md"}
-    values: {lang: en, title: "Use an Xbox controller and Bluetooth headphones on PS5", description: "Free payload for a jailbroken PS5: Xbox, Switch, PS4 and 8BitDo controllers, Bluetooth headphones, keyboard, mouse and racing wheels."}
+exclude: [panel, include, profiles, build_ps5.sh, send_payload.py, Makefile, docs/ANYCONTROLLER.md, docs/web, README.md, README.en.md]
