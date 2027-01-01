@@ -2,6 +2,7 @@
 title: "PS5'te Xbox kolu ve Bluetooth kulaklık kullanma"
 description: "Jailbreak'li PS5'e Xbox, Switch, PS4 ve 8BitDo kolu, Bluetooth kulaklık, klavye, mouse ve direksiyon bağlayan ücretsiz program."
 lang: tr
+layout: default
 ---
 
 # PS5'te Xbox kolu ve Bluetooth kulaklık kullanma

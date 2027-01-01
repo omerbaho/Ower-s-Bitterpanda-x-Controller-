@@ -2,6 +2,7 @@
 title: "Use an Xbox controller and Bluetooth headphones on PS5"
 description: "Free payload for a jailbroken PS5: Xbox, Switch, PS4 and 8BitDo controllers, Bluetooth headphones, keyboard, mouse and racing wheels."
 lang: en
+layout: default
 ---
 
 # Use an Xbox controller and Bluetooth headphones on PS5

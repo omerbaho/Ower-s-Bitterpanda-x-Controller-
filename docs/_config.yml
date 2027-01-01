@@ -1,8 +1,5 @@
 title: Ower's Bitterpanda x controller
-theme: jekyll-theme-primer
 url: https://omerbaho.github.io
 baseurl: /Ower-s-Bitterpanda-x-Controller-
 plugins: [jekyll-seo-tag, jekyll-sitemap, jekyll-relative-links]
 exclude: [ANYCONTROLLER.md]
-webmaster_verifications:
-  google: WIJwsAiwmUh0GBa01jtUCAEhFgkFDSR0HefPqyhkGoY
