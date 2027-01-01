@@ -1,6 +1,6 @@
 # Ower's Bitterpanda x controller: PS5'te Xbox kolu, Bluetooth kulaklık, klavye, mouse ve direksiyon
 
-**Türkçe** | [English](README.en.md)
+**Türkçe** | [English](README.en.md) | [Web sitesi](https://omerbaho.github.io/Ower-s-Bitterpanda-x-Controller-/)
 
 Jailbreak'li PS5'te Xbox, Switch, PS4, 8BitDo ve başka kolları **DualSense gibi** kullandıran, Bluetooth kulaklık, klavye, mouse ve direksiyon da bağlayan ücretsiz bir program (ELF payload). Kol, PS5'in kendi Bluetooth'una ya da USB'ye bağlanır. Oyunları yamalamaya gerek yoktur.
 

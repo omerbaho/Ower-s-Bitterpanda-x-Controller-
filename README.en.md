@@ -1,6 +1,6 @@
 # Ower's Bitterpanda x controller: Xbox controller, Bluetooth headphones, keyboard, mouse and wheel on PS5
 
-[Türkçe](README.md) | **English**
+[Türkçe](README.md) | **English** | [Website](https://omerbaho.github.io/Ower-s-Bitterpanda-x-Controller-/README.en.html)
 
 A free ELF payload that lets you use Xbox, Switch, PS4, 8BitDo and other controllers on a jailbroken PS5 **as if they were a DualSense**, and connects Bluetooth headphones, keyboards, mice and wheels. They connect to the PS5's own Bluetooth or to USB. Games need no patching.
 
