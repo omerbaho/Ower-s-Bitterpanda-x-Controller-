@@ -1,0 +1,15 @@
+name: panel34 ve panel35
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/panel35.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash versions/release.sh 34 35
