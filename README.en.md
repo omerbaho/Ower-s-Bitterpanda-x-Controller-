@@ -1,8 +1,8 @@
-# Ower's Bitterpanda x controller
+# Ower's Bitterpanda x controller: Xbox controller, Bluetooth headphones, keyboard, mouse and wheel on PS5
 
 [Türkçe](README.md) | **English**
 
-An ELF payload that lets you use third-party controllers on a jailbroken PS5 **as if they were a DualSense**. They connect to the PS5's own Bluetooth or to USB. Games need no patching.
+A free ELF payload that lets you use Xbox, Switch, PS4, 8BitDo and other controllers on a jailbroken PS5 **as if they were a DualSense**, and connects Bluetooth headphones, keyboards, mice and wheels. They connect to the PS5's own Bluetooth or to USB. Games need no patching.
 
 <img src="docs/img/panel-en.png" width="640" alt="Pairing, connected and headphones screens">
 
@@ -90,6 +90,28 @@ All of these are off until you switch them on in the panel.
 **Working on a real PS5 (firmware 14.42): Xbox, Nintendo Switch, PlayStation 4 and DualSense controllers.**
 
 Bluetooth vibration is also confirmed for Xbox and PS4 pads. Xbox pads show a battery percentage; its accuracy is not yet checked. Other controllers, keyboards, mice, wheels, headphones and the GTA VI part were only tested in simulation on a computer, not on real hardware. Please open an issue if something fails.
+
+## Frequently asked questions
+
+### How do I use an Xbox controller on a PS5?
+
+On a jailbroken PS5, this payload connects it directly over Bluetooth or a USB cable. Send the payload to your ELF loader, pick Xbox in the panel and put the controller in pairing mode. The PS5 sees a DualSense, and game vibration works too. It does not run on a PS5 without a jailbreak; there you need a separate USB adapter.
+
+### How do I connect Bluetooth headphones to a PS5?
+
+The PS5 does not normally support Bluetooth headphones. On a jailbroken PS5, tap "Find headphones" in this payload's panel. It is meant for headphones with standard Bluetooth audio (A2DP, SBC), AirPods included. This came with panel34 and has not been tried on a real PS5 yet.
+
+### Do Switch, PS4 or 8BitDo controllers work on a PS5?
+
+On a jailbroken PS5, yes. Nintendo Switch and PS4 (DualShock 4) controllers were tried on a real PS5. 8BitDo, DualShock 3, Wii and others were only tested in simulation.
+
+### Can I use a keyboard, mouse or racing wheel on a PS5?
+
+This payload makes USB and Bluetooth keyboards and mice, and USB wheels, look like a DualSense, so they can be used in games without keyboard support. Not tried on real hardware yet.
+
+### Which PS5 firmware do I need?
+
+A jailbroken PS5 that runs an ELF loader. Tried on 14.42.
 
 ## Building
 
