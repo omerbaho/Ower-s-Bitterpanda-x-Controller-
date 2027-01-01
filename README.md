@@ -8,9 +8,9 @@ Jailbreak'li PS5'te Xbox, Switch, PS4, 8BitDo ve başka kolları **DualSense gib
 
 *Gerçek arayüz; bilgisayarda, taklit cihazlarla alınmıştır.*
 
-**Son sürüm: 0.6.0-panel35.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
+**Son sürüm: 0.6.0-panel40.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
 
-panel35 henüz gerçek PS5'te denenmedi. Sorun çıkarırsa [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf) sürümüne dön.
+panel40 henüz gerçek PS5'te denenmedi, yalnızca simülasyonla sınandı. Sorun çıkarırsa [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf) sürümüne dön.
 
 ## Nasıl çalışır?
 
@@ -40,17 +40,19 @@ Desteklenmeyen: Xbox 360 kablosuz alıcısı, Xbox One kablosuz adaptörü, USB'
 
 Hepsi panelden açılır, başlangıçta kapalıdır.
 
-- **Klavye ve fare:** USB, Bluetooth ya da aynı ağdaki bir bilgisayar. Tuşlar açık olan oyuna göre seçilir, yaklaşık 50 oyunun hazır tuşu vardır.
+- **Klavye ve fare:** USB, Bluetooth ya da aynı ağdaki bir bilgisayar. Açık olan oyun tanınır ve PC sürümündeki tuşlar kendiliğinden yüklenir. 60'tan fazla hazır set vardır, seti olmayan oyun benzerininkini kullanır (Ghost of Yōtei, Ghost of Tsushima tuşlarıyla açılır).
+- **Tuş kartı:** Telefondan paneli açınca oynadığın oyunun tuşları listelenir.
+- **Tek tuşla birden çok tuş:** Örneğin klavyede V'ye basınca L3 ve R3 birlikte basılır.
 - **Direksiyon (USB):** Logitech, Thrustmaster, Fanatec, Moza, Hori ve başka markalar. Bu programa bağlı bir kolla birlikte çalışır: gaza basınca sürüşe geçer, sol çubukla yürüyünce yayaya döner. [Model listesi](docs/DIREKSIYON.md).
 - **GTA VI:** 1:1 fare ve araca binince değişen tuşlar. Oyunun belleğine yazar. Yalnızca tek kişilik oyunda kullan, çevrimiçi oyunda hesabın yasaklanabilir.
 
 <p>
-<img src="docs/img/panel35/klavye-tr.png" width="32%" alt="Klavye ve fare">
-<img src="docs/img/panel35/tuslar-tr.png" width="32%" alt="Oyuna göre tuşlar">
-<img src="docs/img/panel35/direksiyon-tr.png" width="32%" alt="Direksiyon">
+<img src="docs/img/panel40/kart-tr.png" width="32%" alt="Oyunun tuş kartı">
+<img src="docs/img/panel40/birlesik-tr.png" width="32%" alt="Tek tuşla birden çok tuş">
+<img src="docs/img/panel40/direksiyon-tr.png" width="32%" alt="Direksiyon">
 </p>
 
-<img src="docs/img/panel35/pc-tr.png" width="640" alt="Bilgisayardaki sayfa">
+<img src="docs/img/panel40/pc-tr.png" width="640" alt="Bilgisayardaki sayfa">
 
 *Gerçek arayüz; bağlı cihazlar ve değerler örnektir.* **[Bütün ekran görüntüleri](docs/GORUNTULER.md)**
 
@@ -63,35 +65,41 @@ Hepsi panelden açılır, başlangıçta kapalıdır.
 - Televizyonun sesi açık kalır, mikrofon çalışmaz, Bluetooth'ta ses biraz geç gelir.
 
 <p>
-<img src="docs/img/panel35/kulaklik-tr.png" width="32%" alt="Kulaklık">
-<img src="docs/img/panel35/kulaklik-kol-tr.png" width="32%" alt="Kola takılan ve USB kulaklık">
+<img src="docs/img/panel40/kulaklik-tr.png" width="32%" alt="Kulaklık">
+<img src="docs/img/panel40/kulaklik-kol-tr.png" width="32%" alt="Kola takılan ve USB kulaklık">
 </p>
 
 ## Özellikler
 
 - Titreşim ve güç ayarı
 - Kol başına tuş atama
+- **Ek tuşlar (M1, M2, arka tuşlar):** Her birine bir ya da birkaç PS5 tuşu ver, örneğin M1 = üçgen + kare. Xbox Elite 1 ve 2, DualSense Edge, Switch 2 Pro, Joy-Con SL/SR ile bazı 8BitDo, Flydigi ve GameSir kolları kendiliğinden tanınır. Diğerlerinde panelden **Ek tuş öğret**, Bluetooth'ta da çalışır.
 - Panelde ve PS5 bildiriminde pil bilgisi (yalnızca pilini bildiren kollarda)
 
-<img src="docs/img/tus-ayarlama.png" width="300" alt="Tuş atama menüsü">
+<p>
+<img src="docs/img/panel40/tus-ayarlama-tr.png" width="32%" alt="Tuş atama">
+<img src="docs/img/panel40/ek-tus-tr.png" width="32%" alt="Ek tuşlar">
+</p>
+
+*Ek tuşu öğretmek için: Tuş değiştir, Ek tuş öğret, kolu bırak, ek tuşa 3 kez bas. Ek tuş kolda başka bir tuşu taklit ediyorsa önce kolun kendi ayarından ona iki tuş ver (örneğin Select + L3).*
 
 ## Kol ekranı
 
 **[Kol kol bağlanma adımları (görselli)](docs/BAGLANMA.md)**
 
 <p>
-<img src="docs/img/panel35/arama-tr.png" width="32%" alt="Bluetooth ile bağlanma">
-<img src="docs/img/panel35/kol-tr.png" width="32%" alt="Kol bağlandı">
-<img src="docs/img/panel35/kod-tr.png" width="32%" alt="Bluetooth klavye kodu">
+<img src="docs/img/panel40/arama-tr.png" width="32%" alt="Bluetooth ile bağlanma">
+<img src="docs/img/panel40/kol-tr.png" width="32%" alt="Kol bağlandı">
+<img src="docs/img/panel40/kod-tr.png" width="32%" alt="Bluetooth klavye kodu">
 </p>
 
-*panel35, bilgisayarda taklit cihazlarla alındı. Pil değeri ve kod örnektir.*
+*panel40, bilgisayarda taklit cihazlarla alındı. Pil değeri ve kod örnektir.*
 
 ## Ne denendi?
 
 **Gerçek PS5'te (yazılım 14.42) çalışıyor: Xbox, Nintendo Switch, PlayStation 4 kolları ve DualSense.**
 
-Xbox ve PS4 kolunda Bluetooth titreşimi de doğrulandı. Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Diğer kollar, klavye, fare, direksiyon, kulaklık ve GTA VI kısmı yalnızca bilgisayardaki simülasyonla sınandı, gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
+Xbox ve PS4 kolunda Bluetooth titreşimi de doğrulandı. Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Diğer kollar, ek tuşlar, klavye, fare, direksiyon, kulaklık ve GTA VI kısmı yalnızca bilgisayardaki simülasyonla sınandı, gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
 
 ## Sık sorulanlar
 

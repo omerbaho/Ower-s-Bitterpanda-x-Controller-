@@ -1,0 +1,198 @@
+{
+ "id": "ac_black_flag_rs",
+ "name": "Assassin's Creed Black Flag Resynced",
+ "template": "melee",
+ "native_kbm_ps5": false,
+ "ads_pct": 100,
+ "confidence": "high",
+ "notes": "Keys are the PC defaults. Aimed fire (left click on the PC) is R2, on MOUSE4. On the ship steer with W A S D; sails are Space (up) and Alt (down).",
+ "sources": [
+  "https://www.shacknews.com/article/149927/assassins-creed-black-flag-resynced-controls"
+ ],
+ "actions": [
+  {
+   "label": "Ataque ligero",
+   "ps5": "R1",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "label": "Ataque pesado / disparar",
+   "ps5": "R2",
+   "pc": [
+    "MOUSE4",
+    ""
+   ]
+  },
+  {
+   "label": "Apuntar",
+   "ps5": "L2",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "label": "Parry",
+   "ps5": "L1",
+   "pc": [
+    "Q",
+    ""
+   ]
+  },
+  {
+   "label": "Interactuar",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "E",
+    "F"
+   ]
+  },
+  {
+   "label": "Saltar / izar velas",
+   "ps5": "CROSS",
+   "pc": [
+    "SPACE",
+    ""
+   ]
+  },
+  {
+   "label": "Esquivar / arriar velas",
+   "ps5": "CIRCLE",
+   "pc": [
+    "LALT",
+    ""
+   ]
+  },
+  {
+   "label": "Bajar / zambullirse / desmontar",
+   "ps5": "CIRCLE",
+   "pc": [
+    "LCTRL",
+    ""
+   ]
+  },
+  {
+   "label": "Agacharse",
+   "ps5": "SQUARE",
+   "pc": [
+    "C",
+    ""
+   ]
+  },
+  {
+   "label": "Correr",
+   "ps5": "L3",
+   "pc": [
+    "LSHIFT",
+    ""
+   ]
+  },
+  {
+   "label": "Fijar objetivo",
+   "ps5": "R3",
+   "pc": [
+    "MOUSE3",
+    ""
+   ]
+  },
+  {
+   "label": "Visión de águila",
+   "ps5": "R3",
+   "pc": [
+    "V",
+    ""
+   ]
+  },
+  {
+   "label": "Curarse",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "Z",
+    ""
+   ]
+  },
+  {
+   "label": "Capucha / envainar",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "T",
+    ""
+   ]
+  },
+  {
+   "label": "Bomba de humo",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "G",
+    ""
+   ]
+  },
+  {
+   "label": "Silbar",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "X",
+    ""
+   ]
+  },
+  {
+   "label": "Pistola",
+   "ps5": "L2+DPAD_UP",
+   "pc": [
+    "1",
+    ""
+   ]
+  },
+  {
+   "label": "Dardo de cuerda",
+   "ps5": "L2+DPAD_RIGHT",
+   "pc": [
+    "2",
+    ""
+   ]
+  },
+  {
+   "label": "Uso rápido de pistola",
+   "ps5": "R2+TRIANGLE",
+   "pc": [
+    "3",
+    ""
+   ]
+  },
+  {
+   "label": "Cerbatana",
+   "ps5": "L2+DPAD_LEFT",
+   "pc": [
+    "4",
+    ""
+   ]
+  },
+  {
+   "label": "Recargar pistola",
+   "ps5": "L2+TRIANGLE",
+   "pc": [
+    "R",
+    ""
+   ]
+  },
+  {
+   "label": "Mapa del mundo",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "M",
+    ""
+   ]
+  },
+  {
+   "label": "Menú",
+   "ps5": "OPTIONS",
+   "pc": [
+    "ESC",
+    "I"
+   ]
+  }
+ ]
+}

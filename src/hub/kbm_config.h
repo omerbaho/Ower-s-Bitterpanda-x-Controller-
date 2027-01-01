@@ -45,6 +45,7 @@ typedef struct {
     uint8_t kind;         /* 0 game, 1 template, 2 PS5 menu */
     uint8_t conf, native, mouse_dpad;
     const char *tmpl, *notes, *tips, *tips_en;
+    char own[12];         /* a copy of another profile (tmpl) for this Title ID alone */
     int n_tids;           /* custom profiles: Title IDs they apply to automatically */
     char tids[KBM_MAX_PROFILE_TIDS][12];
     KbmProfileDefaults def;
@@ -56,6 +57,13 @@ typedef struct {
     char tid[12];
     char target[KBM_ID_LEN];   /* "native" or a profile id */
 } KbmTitleRule;
+
+#define KBM_MAX_COMBOS 32
+typedef struct {               /* one key for several buttons at once: V -> L3+R3 */
+    char tid[12];              /* "" = every game */
+    uint8_t key;
+    uint64_t out;
+} KbmCombo;
 
 typedef struct {
     int inject_hz;        /* 0 = auto (250), or 60 / 120 / 250 */
@@ -82,6 +90,8 @@ typedef struct {
     char default_profile[KBM_ID_LEN];   /* for games the database doesn't know */
     int n_titles;
     KbmTitleRule titles[KBM_MAX_TITLES];
+    int n_combos;
+    KbmCombo combos[KBM_MAX_COMBOS];
     int n_profiles;
     KbmProfile p[KBM_MAX_PROFILES];
     size_t pool_len;      /* strings of custom profiles (never compacted; restart frees) */
@@ -94,6 +104,7 @@ typedef struct {
     const char *name;     /* game name ("" if unknown) */
     int builtin;          /* KBM_BUILTIN index assigned to the game, -1 none */
     int native;           /* PS5 version supports KB+M natively */
+    int like;             /* builtin is a similar game's: this one has no keys of its own */
 } KbmTitleInfo;
 int kbm_title_lookup(const char *tid, KbmTitleInfo *out);   /* returns known */
 
@@ -126,6 +137,14 @@ typedef struct {
     char from[32];        /* who wrote it (logged) */
 } KbmLaunchHint;
 int kbm_launch_hint_parse(const char *text, KbmLaunchHint *out);
+/* tid NULL or "" = every game; out 0 = take it away. The same key again replaces. 0 ok. */
+int  kbm_config_set_combo(KbmConfig *c, const char *tid, uint8_t key, uint64_t out);
+/* Put them over a mapping, those of the game last. What the key did before, it does no more. */
+void kbm_config_combos(const KbmConfig *c, const char *tid, KbmMapping *m);
+/* A copy of profile `from` for one Title ID, chosen for it at once: "own_ppsa01234".
+ * NULL: unknown, or no room. What is there already is returned as it is. */
+KbmProfile *kbm_config_own(KbmConfig *c, const char *tid, const char *from);
+int  kbm_config_own_drop(KbmConfig *c, const char *id);     /* 0 ok, -1 not such a copy */
 int  kbm_profile_reset(KbmConfig *c, const char *id);       /* 0 ok, -1 unknown */
 int  kbm_profile_modified(const KbmProfile *p);             /* differs from built-in */
 /* Parse INI text over the current contents (call defaults first). Returns

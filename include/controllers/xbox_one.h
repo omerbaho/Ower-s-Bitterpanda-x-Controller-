@@ -18,6 +18,7 @@
 #define GIP_CMD_AUTH       0x06
 #define GIP_CMD_GUIDE      0x07
 #define GIP_CMD_LED        0x0A
+#define GIP_CMD_UNMAPPED   0x0C    /* an Elite 2 with firmware 5.13 and later */
 #define GIP_CMD_INPUT      0x20
 
 #define GIP_OPT_ACK        0x10
@@ -50,6 +51,8 @@ typedef struct {
     NormalizedInput last;       /* the guide button comes in its own message */
     uint8_t         seq;
     unsigned        keepalives;
+    bool            unmapped;   /* the paddles come in a message of their own */
+    unsigned        asked;
     GipSound        sound;      /* the headphones in its jack */
 } XboxOnePrivate;
 

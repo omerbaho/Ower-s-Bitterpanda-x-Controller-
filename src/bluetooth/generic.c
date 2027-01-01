@@ -644,11 +644,45 @@ static void read_array(generic_ctx *g, int a, const uint8_t *d, int len)
     g->raw.keys |= down;
 }
 
+/* 8BitDo's own names, in D-input mode. Their last two buttons are in a byte that
+ * the descriptor may leave out (SDL_hidapi_8bitdo.c). */
+static uint32_t extra_8bitdo(uint16_t pid, int n)
+{
+    int c2 = pid == 0x301B || pid == 0x301C || pid == 0x301D;
+
+    switch (n) {
+    case 3:  return EXTRA_NAMED + (c2 ? EX_L4 : EX_PR);
+    case 6:  return EXTRA_NAMED + (c2 ? EX_R4 : EX_PL);
+    case 17: return EXTRA_NAMED + EX_L4;
+    case 18: return EXTRA_NAMED + EX_R4;
+    default: return (uint32_t)n;
+    }
+}
+
+/* The buttons and keys that are down and stand for nothing. */
+static void note_extras(const generic_ctx *g, const uint8_t *rep, int len, pad_state *st)
+{
+    int i, bitdo = g->vid == 0x2DC8;
+
+    st->extras.n = 0;
+    for (i = 0; i < g->nbuttons; i++)
+        if (g->button[i].present && !g->map.button[i] && (g->raw.buttons & 1u << i))
+            extras_add(&st->extras, bitdo ? extra_8bitdo(g->pid, i + 1) : (uint32_t)(i + 1));
+    for (i = 0; i < g->nkeys; i++)
+        if (!g->map.key[i] && (g->raw.keys & 1u << i)) extras_add(&st->extras, g->key[i].usage);
+    if (bitdo && !g->button[16].present && len > 10 && (rep[0] == 1 || rep[0] == 3 || rep[0] == 4) &&
+        (g->pid == 0x6009 || g->pid == 0x6011 || g->pid == 0x6012)) {
+        if (rep[10] & 1) extras_add(&st->extras, EXTRA_NAMED + EX_L4);
+        if (rep[10] & 2) extras_add(&st->extras, EXTRA_NAMED + EX_R4);
+    }
+}
+
 /* Reads one report. A pad may spread its controls over several reports
  * (the home button often has its own), so only the controls this report
  * carries are updated. */
 static int generic_parse(void *ctx, const uint8_t *rep, int len, pad_state *st)
 {
+    const int whole = len;
     static const uint32_t dirs[8] = {
         PAD_UP, PAD_UP | PAD_RIGHT, PAD_RIGHT, PAD_DOWN | PAD_RIGHT,
         PAD_DOWN, PAD_DOWN | PAD_LEFT, PAD_LEFT, PAD_UP | PAD_LEFT,
@@ -729,6 +763,7 @@ static int generic_parse(void *ctx, const uint8_t *rep, int len, pad_state *st)
     st->buttons = (st->buttons & ~mask) | b;
     if (g->map.role[ROLE_L2] == AX_NONE && (mask & PAD_L2)) st->l2 = b & PAD_L2 ? 255 : 0;
     if (g->map.role[ROLE_R2] == AX_NONE && (mask & PAD_R2)) st->r2 = b & PAD_R2 ? 255 : 0;
+    note_extras(g, rep, whole, st);
     return PARSE_OK;
 }
 

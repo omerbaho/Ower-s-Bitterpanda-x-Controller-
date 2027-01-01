@@ -1,0 +1,143 @@
+{
+ "id": "dark_souls_3",
+ "name": "Dark Souls III",
+ "template": "melee",
+ "native_kbm_ps5": false,
+ "ads_pct": 100,
+ "confidence": "high",
+ "notes": "Strong attack is Shift + click on the PC; here MOUSE5.",
+ "sources": [
+  "https://www.gosunoob.com/dark-souls-3/pc-controls-dks3/",
+  "https://strategywiki.org/wiki/Dark_Souls_III/Controls"
+ ],
+ "actions": [
+  {
+   "label": "Ataque (mano derecha)",
+   "ps5": "R1",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "label": "Ataque fuerte",
+   "ps5": "R2",
+   "pc": [
+    "MOUSE5",
+    ""
+   ]
+  },
+  {
+   "label": "Guardia (mano izquierda)",
+   "ps5": "L1",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "label": "Habilidad del arma",
+   "ps5": "L2",
+   "pc": [
+    "LCTRL",
+    "MOUSE4"
+   ]
+  },
+  {
+   "label": "Esquivar / rodar / correr",
+   "ps5": "CIRCLE",
+   "pc": [
+    "SPACE",
+    ""
+   ]
+  },
+  {
+   "label": "Interactuar",
+   "ps5": "CROSS",
+   "pc": [
+    "E",
+    ""
+   ]
+  },
+  {
+   "label": "Usar objeto",
+   "ps5": "SQUARE",
+   "pc": [
+    "R",
+    ""
+   ]
+  },
+  {
+   "label": "Arma a dos manos",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "F",
+    ""
+   ]
+  },
+  {
+   "label": "Fijar objetivo / centrar cámara",
+   "ps5": "R3",
+   "pc": [
+    "Q",
+    "MOUSE3"
+   ]
+  },
+  {
+   "label": "Saltar (corriendo)",
+   "ps5": "L3",
+   "pc": [
+    "X",
+    ""
+   ]
+  },
+  {
+   "label": "Cambiar hechizo",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "UP",
+    "WHEEL_UP"
+   ]
+  },
+  {
+   "label": "Cambiar objeto",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "DOWN",
+    "WHEEL_DOWN"
+   ]
+  },
+  {
+   "label": "Cambiar arma izquierda",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "LEFT",
+    ""
+   ]
+  },
+  {
+   "label": "Cambiar arma derecha",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "RIGHT",
+    ""
+   ]
+  },
+  {
+   "label": "Gestos",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "G",
+    ""
+   ]
+  },
+  {
+   "label": "Menú",
+   "ps5": "OPTIONS",
+   "pc": [
+    "ESC",
+    ""
+   ]
+  }
+ ]
+}

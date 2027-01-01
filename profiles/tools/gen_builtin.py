@@ -203,6 +203,14 @@ def main():
         if pid not in index:
             continue
         rules += [(re.compile(p + r"\Z"), index[pid]) for p in pats]
+    # Changed for Ower's Bitterpanda x controller: a game with no keys of its own
+    # borrows those of its nearest relative before it falls to a genre's.
+    first_like = len(rules)
+    for pid, pats in games.get("similar", {}).items():
+        if pid not in index:
+            die(f"games.json similar: unknown profile '{pid}'")
+        rules += [(re.compile(p + r"\Z"), index[pid]) for p in pats]
+    after_like = len(rules)
     for tid_, pats in games["templates"].items():
         rules += [(re.compile(p + r"\Z"), index[tid_]) for p in pats]
     native_re = [re.compile(p + r"\Z") for p in native_pats]
@@ -220,7 +228,7 @@ def main():
     stats = {"assigned_profile": 0, "assigned_template": 0, "native": 0}
     for ckey, rs in by_concept.items():
         names = {r["n"] for r in rs if not CLASSIC.search(r["content"])}
-        prof = -1
+        prof, like = -1, 0
         ov = next((overrides[r["tid"]] for r in rs if r["tid"] in overrides), None)
         if ov is not None:
             if ov not in index:
@@ -228,9 +236,10 @@ def main():
             rules_c = [(re.compile(r".*"), index[ov])]
         else:
             rules_c = rules
-        for rx, pi in rules_c:
+        for ri, (rx, pi) in enumerate(rules_c):
             if any(rx.match(n) for n in names):
                 prof = pi
+                like = int(rules_c is rules and first_like <= ri < after_like)
                 break
         native = any(rx.match(n) for rx in native_re for n in names)
         if ckey[0] == 1 and prof < 0 and not native:
@@ -242,7 +251,7 @@ def main():
                                                              n != n.upper(), -len(n)))
         disp = disp.replace("™", "").replace("®", "").replace("©", "").strip()[:80]
         ci = len(concepts)
-        concepts.append((disp, prof, 1 if native else 0))
+        concepts.append((disp, prof, 1 if native else 0, like))
         if prof >= 0:
             stats["assigned_profile" if allp[prof]["kind"] == 0 else "assigned_template"] += 1
         stats["native"] += native
@@ -273,7 +282,7 @@ typedef struct {{
     const KbmBuiltinAction *a;
 }} KbmBuiltinProfile;
 typedef struct {{ uint32_t key; uint16_t concept; }} KbmTitleEntry;          /* key = prefix*100000 + number; prefix 0 PPSA, 1 CUSA */
-typedef struct {{ uint32_t name_off; int16_t profile; uint8_t native; }} KbmConceptEntry;
+typedef struct {{ uint32_t name_off; int16_t profile; uint8_t native, like; }} KbmConceptEntry;
 extern const KbmBuiltinProfile KBM_BUILTIN[KBM_BUILTIN_COUNT];
 extern const KbmTitleEntry KBM_TITLES[KBM_TITLE_COUNT];
 extern const KbmConceptEntry KBM_CONCEPTS[KBM_CONCEPT_COUNT];
@@ -296,11 +305,11 @@ extern const char KBM_CONCEPT_NAMES[];
                    f"{p['kind']}, {p['mouse']}, {p['conf']}, {int(p['native'])}, {p['ads']}, {len(p['actions'])}, A{i}}},")
     out.append("};")
     blob, offs = bytearray(), []
-    for disp, _, _ in concepts:
+    for disp, _, _, _ in concepts:
         offs.append(len(blob))
         blob += disp.encode("utf-8") + b"\0"
     out.append("const KbmConceptEntry KBM_CONCEPTS[KBM_CONCEPT_COUNT] = {")
-    out += [f"  {{{o},{prof},{nat}}}," for o, (_, prof, nat) in zip(offs, concepts)]
+    out += [f"  {{{o},{prof},{nat},{like}}}," for o, (_, prof, nat, like) in zip(offs, concepts)]
     out.append("};")
     out.append("const KbmTitleEntry KBM_TITLES[KBM_TITLE_COUNT] = {")
     out += [f"  {{{k},{ci}}}," for k, ci in entries]
@@ -315,7 +324,7 @@ extern const char KBM_CONCEPT_NAMES[];
     rep = [f"profiles={len(profiles)} templates={len(templates)} titles={len(entries)} concepts={len(concepts)}",
            f"concepts with game profile={stats['assigned_profile']} with template={stats['assigned_template']} native={stats['native']}"]
     for p in profiles:
-        hits = [d for d, pr, _ in concepts if pr == index[p["id"]]]
+        hits = [d for d, pr, _, _ in concepts if pr == index[p["id"]]]
         rep.append(f"  {p['id']:24s} conf={p['conf']} actions={len(p['actions']):2d} matched={len(hits)}  {hits[:3]}")
     (ROOT / "data" / "BUILTIN_REPORT.txt").write_text("\n".join(rep) + "\n")
     unv = sorted((DATA / "unverified").glob("*.json"))
@@ -351,14 +360,14 @@ extern const char KBM_CONCEPT_NAMES[];
             md.append(f"| {p['name']} | {t['conf'][p['conf']]} | {t['yes'] if p['native'] else t['no']} | {len(p['actions'])} | {src} |")
         md += ["", f"## {t['tpl_h']}", "", t["tpl_i"], ""]
         for p in (q for q in templates if q["kind"] == 1):
-            n = sum(1 for _, pr, _ in concepts if pr == index[p["id"]])
+            n = sum(1 for _, pr, _, _ in concepts if pr == index[p["id"]])
             nm = I18N["names"].get(p["name"], p["name"]) if t["en"] else p["name"]
             md.append(f"- **{nm}** (`{p['id']}`): {n} {t['games']}")
         if unv:
             md += ["", f"## {t['unv_h']}", "", t["unv_i"], ""] + [f"- `{f.stem}`" for f in unv]
         (ROOT / "data" / t["file"]).write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(rep[:2]))
-    missing = [p["id"] for p in profiles if not p["manual"] and not any(pr == index[p["id"]] for _, pr, _ in concepts)]
+    missing = [p["id"] for p in profiles if not p["manual"] and not any(pr == index[p["id"]] for _, pr, _, _ in concepts)]
     if missing:
         print(f"gen_builtin: WARNING profiles with no matching title: {missing}")
 

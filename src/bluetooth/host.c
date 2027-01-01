@@ -1129,7 +1129,7 @@ void kbm_answer(host_t *h, link_t *l, const uint8_t *rep, int len)
 /* One input report, id first, from either transport. */
 void link_input(host_t *h, link_t *l, const unsigned char *rep, int len)
 {
-    int r;
+    int r, more;
 
     l->t_rx = now_ms();
     l->n_rx++;
@@ -1153,7 +1153,8 @@ void link_input(host_t *h, link_t *l, const unsigned char *rep, int len)
     if (r == PARSE_FULL) l->full = 1;
     if (r != PARSE_NONE && l->ready && !l->announced) announce(h, l, rep[0], len);
     if (now_ms() < h->acl_hold_until) return;       /* read before the pause: it would stay pressed */
-    if (r != PARSE_NONE && l->ready && h->ev.on_state)
+    more = l->ready && h->ev.on_raw && h->ev.on_raw(h->ev.ud, slot_of(h, l), rep, len);
+    if ((r != PARSE_NONE || more) && l->ready && h->ev.on_state)
         h->ev.on_state(h->ev.ud, slot_of(h, l), &l->st);
 }
 
@@ -1396,7 +1397,9 @@ static void pair_with(host_t *h, const unsigned char *rec)
     l->cod = (uint32_t)rec[8] | (uint32_t)rec[9] << 8 | (uint32_t)rec[10] << 16;
     l->kbm = profile_class_is_kbm(l->cod);
     l->no_keys = l->kbm && !(l->cod & 0x40);
-    if (h->search_audio && class_is_headset(l->cod)) {
+    /* Called again, they are headphones still, whatever has been searched for
+     * meanwhile: taken for a pad once, they were kept as one. */
+    if ((h->search_audio || h->in_repage) && class_is_headset(l->cod)) {
         l->audio = l->called = 1;
         a2dp_begin(l);
     }
@@ -2691,12 +2694,29 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
         } else if (le16(ev + 4) == OP_AUTH_REQUESTED) {
             /* Usually a collision with the pad's own authentication:
              * wait and see, and ask again if nothing comes of it. */
+            link_t *gone = NULL;
+            int asking = 0;
             for (i = 0; i < HOST_MAX_PADS; i++) {
                 l = &h->links[i];
-                if (l->used && l->auth_sent && !l->auth_ok) {
-                    l->auth_sent = 0;
+                if (!l->used || l->le || !l->auth_sent || l->auth_ok) continue;
+                l->auth_sent = 0;
+                asking++;
+                gone = l;
+                /* Not for ever: a link that is refused again and again runs
+                 * into the setup timeout like any other. */
+                if (ev[2] != 0x02 && l->auth_refused < AUTH_REFUSALS) {
+                    l->auth_refused++;
                     l->t_conn = now_ms();
                 }
+            }
+            /* No such connection: it ended while it was being set up, and the
+             * word of that went to the system. Waited for, it kept every other
+             * device from connecting. With more than one it could be either,
+             * and the timeout finds out. */
+            if (ev[2] == 0x02 && asking == 1 && !gone->disconnecting) {
+                log_line("%s: its link is gone already, let go", pad_label(gone));
+                if (gone->audio && !gone->pairing) headset_missed(h, gone, ev[2]);
+                link_free(h, gone);
             }
         }
         break;
@@ -2960,8 +2980,10 @@ static void link_step(host_t *h, link_t *l, long now)
         }
         return;
     }
-    if (l->audio && l->pairing && !l->t_key && now - l->t_auth_ok > T_SEC_STALL && h->fresh_left > 0) {
-        /* Paired, and the key was read by the system: it could never come back. */
+    if (l->audio && l->pairing && !l->t_key && now - l->t_auth_ok > T_SEC_STALL && h->fresh_left > 0 &&
+        (!l->ready || now - l->t_auth_ok < 3 * T_SEC_STALL) && memcmp(h->last_call, l->addr, 6) == 0) {
+        /* Paired, and the key was read by the system: it could never come back.
+         * Not once they have played for a while: a later search gives new tries. */
         log_line("headphones %s: the key was not heard, pairing again", addr_str(l->addr));
         h->fresh_left--;
         h->repage_at = now + T_FRESH_LINK;

@@ -144,7 +144,7 @@ int kbm_lang_from_system(int id) {
 
 /* ------------------------------------------------------------------ title database */
 int kbm_title_lookup(const char *tid, KbmTitleInfo *out) {
-    out->known = 0; out->name = ""; out->builtin = -1; out->native = 0;
+    out->known = 0; out->name = ""; out->builtin = -1; out->native = 0; out->like = 0;
     if (!kbm_valid_title_id(tid)) return 0;
     uint32_t prefix;
     if (!strncmp(tid, "PPSA", 4)) prefix = 0;
@@ -161,6 +161,7 @@ int kbm_title_lookup(const char *tid, KbmTitleInfo *out) {
             out->name = KBM_CONCEPT_NAMES + ce->name_off;
             out->builtin = ce->profile;
             out->native = ce->native;
+            out->like = ce->like;
             return 1;
         }
         if (k < key) lo = mid + 1; else hi = mid - 1;
@@ -213,6 +214,74 @@ int kbm_config_set_title(KbmConfig *c, const char *tid, const char *target) {
     copy_str(c->titles[c->n_titles].tid, sizeof(c->titles[0].tid), tid);
     copy_str(c->titles[c->n_titles].target, sizeof(c->titles[0].target), target);
     ++c->n_titles;
+    return 0;
+}
+
+/* ------------------------------------------------------------------ one key, several buttons */
+int kbm_config_set_combo(KbmConfig *c, const char *tid, uint8_t key, uint64_t out) {
+    if (!tid) tid = "";
+    if (!key || kbm_key_reserved(key) || (*tid && !kbm_valid_title_id(tid))) return -1;
+    int i = 0;
+    while (i < c->n_combos && (c->combos[i].key != key || strcmp(c->combos[i].tid, tid))) ++i;
+    if (!out) {
+        if (i == c->n_combos) return -1;
+        for (--c->n_combos; i < c->n_combos; ++i) c->combos[i] = c->combos[i + 1];
+        return 0;
+    }
+    if (i == KBM_MAX_COMBOS) return -1;
+    if (i == c->n_combos) ++c->n_combos;
+    copy_str(c->combos[i].tid, sizeof(c->combos[i].tid), tid);
+    c->combos[i].key = key;
+    c->combos[i].out = out;
+    return 0;
+}
+
+void kbm_config_combos(const KbmConfig *c, const char *tid, KbmMapping *m) {
+    for (int own = 0; own < 2; ++own)
+        for (int i = 0; i < c->n_combos; ++i) {
+            const KbmCombo *q = &c->combos[i];
+            if (own ? !q->tid[0] || !tid || strcmp(q->tid, tid) : q->tid[0] != 0) continue;
+            m->out[q->key] = m->out_veh[q->key] = m->out_bike[q->key] = m->out_air[q->key] = q->out;
+        }
+}
+
+/* ------------------------------------------------------------------ one game's own keys */
+KbmProfile *kbm_config_own(KbmConfig *c, const char *tid, const char *from) {
+    char id[KBM_ID_LEN];
+    const KbmProfile *src = kbm_config_profile_c(c, from);
+    if (!kbm_valid_title_id(tid) || !src) return NULL;
+    snprintf(id, sizeof(id), "own_%s", tid);
+    for (char *q = id; *q; ++q) if (*q >= 'A' && *q <= 'Z') *q += 32;
+    KbmProfile *p = kbm_config_profile(c, id);
+    if (!p) {
+        if (c->n_profiles >= KBM_MAX_PROFILES) return NULL;
+        p = &c->p[c->n_profiles];
+        *p = *src;
+        copy_str(p->id, sizeof(p->id), id);
+        copy_str(p->own, sizeof(p->own), tid);
+        KbmTitleInfo ti;
+        if (kbm_title_lookup(tid, &ti)) p->name = p->name_en = ti.name;
+        else p->name = p->name_en = p->own;      /* inside the entry: see drop */
+        if (!src->own[0]) p->tmpl = src->builtin >= 0 ? KBM_BUILTIN[src->builtin].id : "generic";
+        p->builtin = -1; p->native = 0; p->n_tids = 0;
+        p->kind = 0;
+        ++c->n_profiles;
+    }
+    if (kbm_config_set_title(c, tid, id) != 0) { if (p == &c->p[c->n_profiles - 1]) --c->n_profiles; return NULL; }
+    return p;
+}
+
+int kbm_config_own_drop(KbmConfig *c, const char *id) {
+    KbmProfile *p = kbm_config_profile(c, id);
+    if (!p || !p->own[0]) return -1;
+    for (int i = c->n_titles - 1; i >= 0; --i)
+        if (!strcmp(c->titles[i].target, p->id)) c->titles[i] = c->titles[--c->n_titles];
+    int at = (int)(p - c->p);
+    for (int i = at; i + 1 < c->n_profiles; ++i) {
+        c->p[i] = c->p[i + 1];
+        if (c->p[i].name == c->p[i + 1].own) c->p[i].name = c->p[i].name_en = c->p[i].own;
+    }
+    --c->n_profiles;
     return 0;
 }
 
@@ -376,7 +445,7 @@ static void parse_keys(KbmAction *a, char *v) {
 int kbm_config_parse(KbmConfig *c, const char *text) {
     char line[256];
     int applied = 0;
-    enum { S_NONE, S_GLOBAL, S_TITLES, S_PROFILE } sec = S_NONE;
+    enum { S_NONE, S_GLOBAL, S_TITLES, S_COMBOS, S_PROFILE } sec = S_NONE;
     KbmProfile *prof = NULL;
     const char *p = text;
     while (p && *p) {
@@ -392,6 +461,15 @@ int kbm_config_parse(KbmConfig *c, const char *text) {
             *e = 0; ++s;
             if (!strcmp(s, "global")) sec = S_GLOBAL;
             else if (!strcmp(s, "titles")) sec = S_TITLES;
+            else if (!strcmp(s, "combos")) sec = S_COMBOS;
+            else if (!strncmp(s, "own.", 4)) {     /* [own.PPSA01234=elden_ring] */
+                char *from = strchr(s, '=');
+                if (from) *from++ = 0;
+                prof = from ? kbm_config_own(c, s + 4, from) : NULL;
+                if (!prof) { sec = S_NONE; continue; }
+                kbm_config_set_title(c, prof->own, NULL);   /* [titles] comes later and says so if it is in use */
+                sec = S_PROFILE;
+            }
             else if (!strncmp(s, "profile.", 8) && (prof = kbm_config_profile(c, s + 8))) sec = S_PROFILE;
             else sec = S_NONE;
             continue;
@@ -430,6 +508,13 @@ int kbm_config_parse(KbmConfig *c, const char *text) {
             ++applied;
         } else if (sec == S_TITLES) {
             if (kbm_config_set_title(c, k, v) == 0) ++applied;
+        } else if (sec == S_COMBOS) {          /* PPSA01234.V=L3+R3, all.V=L3+R3 */
+            char *dot = strchr(k, '.');
+            if (!dot) continue;
+            *dot = 0;
+            int key = kbm_key_from_name(dot + 1);
+            uint64_t out = kbm_out_parse(v);
+            if (key > 0 && out && kbm_config_set_combo(c, strcmp(k, "all") ? k : "", (uint8_t)key, out) == 0) ++applied;
         } else if (sec == S_PROFILE && prof) {
             if (!strcmp(k, "sens")) prof->sens = iv;
             else if (!strcmp(k, "yratio")) prof->yratio = iv;
@@ -471,10 +556,27 @@ int kbm_config_write(const KbmConfig *c, char *buf, size_t n) {
     outf(&o, "[global]\ninject_hz=%d\nauto_activate=%d\nrelease_on_exit=%d\nnative_switch=%d\nauto_native=%d\nidle_exit_min=%d\nopen_settings_on_launch=%d\npointer_sens=%d\nlang=%s\nnotify_mode=%d\ngame_hooks=%d\nf12_toggle=%d\nwheel_ffb=%d\nwheel_spring=%d\nwheel_car=%d\nwheel_bike=%d\nwheel_air=%d\nwheel_adz=%d\nwheel_pedal_adz=%d\nwheel_reverse=%d\nds_auto_off=%d\nlan_input=%d\ndefault_profile=%s\n\n",
          c->inject_hz, c->auto_activate, c->release_on_exit, c->native_switch, c->auto_native, c->idle_exit_min, c->open_settings_on_launch, c->pointer_sens, kbm_lang_code(c->lang), c->notify_mode, c->game_hooks, c->f12_toggle,
          c->wheel_ffb, c->wheel_spring, c->wheel_car, c->wheel_bike, c->wheel_air, c->wheel_adz, c->wheel_pedal_adz, c->wheel_reverse, c->ds_auto_off, c->lan_input, c->default_profile);
-    outf(&o, "[titles]\n");
+    for (int i = 0; i < c->n_profiles; ++i) {   /* before [titles], which names them */
+        const KbmProfile *p = &c->p[i];
+        if (!p->own[0]) continue;               /* only what differs from the set it began as */
+        const KbmProfileDefaults *d = &p->def;
+        outf(&o, "\n[own.%s=%s]\nsens=%d\nyratio=%d\nsmooth_ms=%d\ndeadzone=%d\ncurve=%d\ninvert_y=%d\nads_pct=%d\n",
+             p->own, p->tmpl, p->sens, p->yratio, p->smooth_ms, p->deadzone, p->curve, p->invert_y, p->ads_pct);
+        for (int a = 0; a < p->n; ++a)
+            if (p->a[a].key[0] != d->key[a][0] || p->a[a].key[1] != d->key[a][1])
+                outf(&o, "key.%s=%s,%s\n", p->a[a].id, kn(p->a[a].key[0]), kn(p->a[a].key[1]));
+    }
+    outf(&o, "\n[titles]\n");
     for (int i = 0; i < c->n_titles; ++i) outf(&o, "%s=%s\n", c->titles[i].tid, c->titles[i].target);
+    if (c->n_combos) outf(&o, "\n[combos]\n");
+    for (int i = 0; i < c->n_combos; ++i) {
+        char d[128];
+        outf(&o, "%s.%s=%s\n", c->combos[i].tid[0] ? c->combos[i].tid : "all", kn(c->combos[i].key),
+             kbm_out_describe(c->combos[i].out, d, sizeof(d)));
+    }
     for (int i = 0; i < c->n_profiles; ++i) {
         const KbmProfile *p = &c->p[i];
+        if (p->own[0]) continue;
         if (!kbm_profile_modified(p)) continue;
         outf(&o, "\n[profile.%s]\nsens=%d\nyratio=%d\nsmooth_ms=%d\ndeadzone=%d\ncurve=%d\ninvert_y=%d\nads_pct=%d\n",
              p->id, p->sens, p->yratio, p->smooth_ms, p->deadzone, p->curve, p->invert_y, p->ads_pct);

@@ -169,6 +169,40 @@
   ],
   "gta_trilogy_de": [
    "grand theft auto (iii|vice city|san andreas|the trilogy) the definitive edition"
+  ],
+  "call_of_duty": [
+   "call of duty.*"
+  ],
+  "nioh_3": [
+   "nioh 3"
+  ],
+  "nioh_2": [
+   "nioh 2( remastered| the complete edition| remastered the complete edition)?"
+  ],
+  "ac_valhalla": [
+   "assassins creed valhalla"
+  ],
+  "ac_black_flag_rs": [
+   "assassins creed black flag resynced"
+  ],
+  "borderlands_4": [
+   "borderlands ?4"
+  ],
+  "expedition_33": [
+   "clair obscur expedition 33"
+  ],
+  "tomb_raider": [
+   "rise of the tomb raider.*"
+  ],
+  "dark_souls_3": [
+   "dark souls iii.*"
+  ],
+  "fallout_4": [
+   "fallout 4"
+  ],
+  "skyrim": [
+   "skyrim",
+   "the elder scrolls v skyrim.*"
   ]
  },
  "templates": {
@@ -218,7 +252,28 @@
    "s t a l k e r 2 heart of chornobyl",
    "stalker 2 heart of chornobyl",
    "chernobylite.*",
-   "the elder scrolls v skyrim.*"
+   "the elder scrolls v skyrim.*",
+   "starfield",
+   "avowed",
+   "robocop rogue city.*",
+   "terminator resistance.*",
+   "alien rogue incursion.*",
+   "stalker (call of prypiat|clear sky|shadow of chornobyl)",
+   "immortals of aveum",
+   "marathon",
+   "concord",
+   "halo campaign evolved",
+   "turok.*",
+   "star wars battlefront classic collection",
+   "predator hunting grounds",
+   "ghostbusters spirits unleashed",
+   "high on life( 2)?",
+   "trepang2",
+   "witchfire",
+   "system shock",
+   "bioshock.*",
+   "hell let loose",
+   "world war z.*"
   ],
   "tps": [
    "mass effect legendary edition",
@@ -259,7 +314,26 @@
    "dead space.*",
    "sniper elite (4|5|resistance)",
    "marvel rivals",
-   "ratchet clank rift apart"
+   "ratchet clank rift apart",
+   "metal gear solid.*snake eater",
+   "arc raiders",
+   "gears of war.*",
+   "mafia (ii |iii )?definitive edition for ps5",
+   "aliens fireteam elite.*",
+   "pragmata",
+   "saros",
+   "crimson desert 2",
+   "vampire the masquerade bloodhunt",
+   "immortals fenyx rising",
+   "fortnite.*",
+   "pubg.*",
+   "remnant from the ashes",
+   "control resonant",
+   "tormented souls( 2)?",
+   "silent hill townfall",
+   "lego batman legacy of the dark knight",
+   "james bond.*",
+   "007 first light"
   ],
   "melee": [
    "dark souls (remastered|iii|ii scholar of the first sin)",
@@ -302,7 +376,28 @@
    "lies of p.*",
    "stellar blade.*",
    "ghost of tsushima.*",
-   "kingdom come deliverance( ii)?"
+   "kingdom come deliverance( ii)?",
+   "silent hill f",
+   "hell is us",
+   "phantom blade zero",
+   "onimusha.*",
+   "stray blade",
+   "banishers ghosts of new eden",
+   "stranger of paradise final fantasy origin",
+   "ninja gaiden.*",
+   "resonance a plague tale legacy",
+   "soulstice",
+   "strayed lights",
+   "code vein( ii)?",
+   "nier.*",
+   "bleach rebirth of souls",
+   "dynasty warriors.*",
+   "warriors abyss",
+   "steelrising",
+   "thymesia",
+   "another crabs treasure",
+   "blades of fire",
+   "beast of reincarnation"
   ],
   "racing": [
    "gran turismo 7",
@@ -324,11 +419,135 @@
    "motogp (2[2-5]|24|25)",
    "ride (4|5)",
    "project cars 3",
-   "tokyo xtreme racer"
+   "tokyo xtreme racer",
+   "assetto corsa.*",
+   "f1 2[0-9].*",
+   "ea sports f1.*",
+   "motogp.*",
+   "my first gran turismo",
+   "star wars galactic racer",
+   "test drive unlimited.*",
+   "horizon chase 2",
+   "disney speedstorm",
+   "trackmania",
+   "hot wheels.*",
+   "need for speed.*",
+   "dirt.*",
+   "project motor racing",
+   "rennsport"
+  ],
+  "fighting": [
+   "street fighter.*",
+   "tekken.*",
+   "mortal kombat.*",
+   "guilty gear.*",
+   "the king of fighters.*",
+   "dragon ball fighterz",
+   "marvel tokon.*",
+   "fatal fury.*",
+   "granblue fantasy versus.*",
+   "under night.*",
+   "melty blood.*",
+   "soulcalibur.*",
+   "injustice.*",
+   "dead or alive.*",
+   "virtua fighter.*",
+   "samurai shodown.*",
+   "blazblue.*",
+   "capcom fighting collection.*",
+   "2xko",
+   "invincible vs",
+   "hunter hunter nen impact",
+   "garou.*",
+   "dnf duel",
+   "skullgirls.*",
+   "nickelodeon all star brawl.*",
+   "avatar legends the fighting game"
+  ],
+  "football": [
+   "ea sports fc.*",
+   "fifa 2[0-9].*"
   ]
  },
  "title_overrides": {
   "_comment": "Title ID -> profile/template for its whole concept, when a name pattern would pick the wrong game (e.g. the 2005 RE4 port shares the name with the 2023 remake).",
   "CUSA04885": "tps"
+ },
+ "similar": {
+  "ghost_of_tsushima": [
+   "ghost of yotei.*"
+  ],
+  "nioh_3": [
+   "rise of the ronin"
+  ],
+  "nioh_2": [
+   "nioh( remastered)?( the complete edition)?",
+   "nioh collection"
+  ],
+  "ac_valhalla": [
+   "assassins creed (odyssey|origins)"
+  ],
+  "ac_shadows": [
+   "assassins creed mirage"
+  ],
+  "dark_souls_3": [
+   "dark souls (remastered|ii.*)",
+   "demons souls"
+  ],
+  "bloodborne": [
+   "bloodborne.*"
+  ],
+  "god_of_war_3": [
+   "god of war iii.*"
+  ],
+  "god_of_war_ragnarok": [
+   "god of war laufey"
+  ],
+  "uncharted_lot": [
+   "uncharted (2|3).*",
+   "uncharted drakes fortune.*",
+   "uncharted the nathan drake collection"
+  ],
+  "tlou_part1": [
+   "the last of us( remastered| left behind.*| complete)?"
+  ],
+  "spiderman2": [
+   "marvels wolverine"
+  ],
+  "death_stranding": [
+   "death stranding 2.*"
+  ],
+  "dying_light_2": [
+   "dying light( the beast)?"
+  ],
+  "battlefield6": [
+   "battlefield (1|v|2042|redsec|4|hardline)"
+  ],
+  "far_cry_6": [
+   "far cry (4|5|new dawn|primal)"
+  ],
+  "star_wars_jedi_survivor": [
+   "star wars jedi fallen order"
+  ],
+  "monster_hunter_wilds": [
+   "monster hunter (rise|world).*"
+  ],
+  "kcd2": [
+   "kingdom come deliverance"
+  ],
+  "borderlands_4": [
+   "borderlands (2|3).*",
+   "tiny tinas wonderlands.*"
+  ],
+  "tomb_raider": [
+   "shadow of the tomb raider.*",
+   "tomb raider definitive edition"
+  ],
+  "fallout_4": [
+   "fallout 76"
+  ],
+  "skyrim": [
+   "the elder scrolls iv oblivion remastered"
+  ]
  }
 }

@@ -21,6 +21,8 @@
 typedef struct {
     int       ctrl_fd;      /* /dev/usb/B.A.0 — held to keep the interface claimed */
     int       in_fd;        /* first interrupt IN endpoint — reports from the pad */
+    int       side_fd;      /* the maker's own interface beside it, or -1 (vendor_pad.h) */
+    int       side_out, side_iface;
     int       out_fd;       /* first OUT endpoint — commands to the pad, or -1 */
     uint16_t  vendor_id;
     uint16_t  product_id;
@@ -53,6 +55,9 @@ int usb_write_report(int fd, const uint8_t *buf, int len);
 /* Send output report `id` over the control pipe, as for devices without an OUT
  * endpoint. 0: sent. */
 int usb_set_feature(int fd, int id, const uint8_t *buf, int len);
+
+/* To the maker's own interface. */
+int usb_write_side(int fd, const uint8_t *buf, int len);
 
 /* Start-up commands to the bulk endpoint of a pad's second interface. */
 int usb_vendor_commands(int fd, const uint8_t *const *cmd, const int *len, int n);

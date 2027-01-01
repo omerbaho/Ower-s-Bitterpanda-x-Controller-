@@ -1,0 +1,149 @@
+{
+ "id": "god_of_war_3",
+ "name": "God of War III",
+ "template": "melee",
+ "native_kbm_ps5": false,
+ "ads_pct": 100,
+ "confidence": "medium",
+ "notes": "No PC version: the newer games' keys on this one's buttons. It dodges with the right stick, which is the mouse.",
+ "sources": [],
+ "actions": [
+  {
+   "label": "Ataque ligero",
+   "ps5": "SQUARE",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "label": "Ataque pesado",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "label": "Agarrar",
+   "ps5": "CIRCLE",
+   "pc": [
+    "F",
+    ""
+   ]
+  },
+  {
+   "label": "Saltar",
+   "ps5": "CROSS",
+   "pc": [
+    "SPACE",
+    ""
+   ]
+  },
+  {
+   "label": "Bloquear",
+   "ps5": "L1",
+   "pc": [
+    "Q",
+    ""
+   ]
+  },
+  {
+   "label": "Interactuar",
+   "ps5": "R1",
+   "pc": [
+    "E",
+    ""
+   ]
+  },
+  {
+   "label": "Magia",
+   "ps5": "R2",
+   "pc": [
+    "R",
+    ""
+   ]
+  },
+  {
+   "label": "Arco / segundo ataque",
+   "ps5": "L2",
+   "pc": [
+    "LCTRL",
+    ""
+   ]
+  },
+  {
+   "label": "Furia",
+   "ps5": "L3+R3",
+   "pc": [
+    "V",
+    ""
+   ]
+  },
+  {
+   "label": "L3 (stick izq.)",
+   "ps5": "L3",
+   "pc": [
+    "LSHIFT",
+    ""
+   ]
+  },
+  {
+   "label": "R3 (stick der.)",
+   "ps5": "R3",
+   "pc": [
+    "MOUSE3",
+    ""
+   ]
+  },
+  {
+   "label": "Arma 1",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "1",
+    ""
+   ]
+  },
+  {
+   "label": "Arma 2",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "2",
+    ""
+   ]
+  },
+  {
+   "label": "Arma 3",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "3",
+    ""
+   ]
+  },
+  {
+   "label": "Arma 4",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "4",
+    ""
+   ]
+  },
+  {
+   "label": "Mapa / Menú",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "TAB",
+    "M"
+   ]
+  },
+  {
+   "label": "Pausa",
+   "ps5": "OPTIONS",
+   "pc": [
+    "ESC",
+    ""
+   ]
+  }
+ ],
+ "like": "god_of_war_ragnarok"
+}

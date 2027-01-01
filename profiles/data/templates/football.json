@@ -1,0 +1,168 @@
+{
+ "id": "football",
+ "name": "Plantilla: Fútbol",
+ "template": "football",
+ "actions": [
+  {
+   "label": "Cruz ✕",
+   "ps5": "CROSS",
+   "pc": [
+    "S",
+    "ENTER"
+   ]
+  },
+  {
+   "label": "Cuadrado □",
+   "ps5": "SQUARE",
+   "pc": [
+    "A",
+    ""
+   ]
+  },
+  {
+   "label": "Círculo ○",
+   "ps5": "CIRCLE",
+   "pc": [
+    "D",
+    "BACKSPACE"
+   ]
+  },
+  {
+   "label": "Triángulo △",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "W",
+    ""
+   ]
+  },
+  {
+   "label": "L1",
+   "ps5": "L1",
+   "pc": [
+    "Q",
+    ""
+   ]
+  },
+  {
+   "label": "R1",
+   "ps5": "R1",
+   "pc": [
+    "C",
+    ""
+   ]
+  },
+  {
+   "label": "R2",
+   "ps5": "R2",
+   "pc": [
+    "E",
+    "LSHIFT"
+   ]
+  },
+  {
+   "label": "L2",
+   "ps5": "L2",
+   "pc": [
+    "LCTRL",
+    ""
+   ]
+  },
+  {
+   "label": "L3 (stick izq.)",
+   "ps5": "L3",
+   "pc": [
+    "X",
+    ""
+   ]
+  },
+  {
+   "label": "R3 (stick der.)",
+   "ps5": "R3",
+   "pc": [
+    "V",
+    ""
+   ]
+  },
+  {
+   "label": "Cruceta ↑",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "1",
+    ""
+   ]
+  },
+  {
+   "label": "Cruceta ↓",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "2",
+    ""
+   ]
+  },
+  {
+   "label": "Cruceta ←",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "3",
+    ""
+   ]
+  },
+  {
+   "label": "Cruceta →",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "4",
+    ""
+   ]
+  },
+  {
+   "label": "Touchpad",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "TAB",
+    ""
+   ]
+  },
+  {
+   "label": "Options",
+   "ps5": "OPTIONS",
+   "pc": [
+    "ESC",
+    ""
+   ]
+  },
+  {
+   "label": "Avanzar",
+   "ps5": "LS_UP",
+   "pc": [
+    "UP",
+    ""
+   ]
+  },
+  {
+   "label": "Retroceder",
+   "ps5": "LS_DOWN",
+   "pc": [
+    "DOWN",
+    ""
+   ]
+  },
+  {
+   "label": "Izquierda",
+   "ps5": "LS_LEFT",
+   "pc": [
+    "LEFT",
+    ""
+   ]
+  },
+  {
+   "label": "Derecha",
+   "ps5": "LS_RIGHT",
+   "pc": [
+    "RIGHT",
+    ""
+   ]
+  }
+ ],
+ "no_auto_move": true
+}

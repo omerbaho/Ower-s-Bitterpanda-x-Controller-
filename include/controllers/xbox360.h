@@ -32,6 +32,12 @@
 #define X360_X             0x4000
 #define X360_Y             0x8000
 
+typedef struct {
+    int      vendor;            /* vendor_pad.h */
+    bool     heard;             /* its own reports come, and have everything */
+    long     heard_ms, ask_ms;
+} Xbox360Private;
+
 const ControllerDriver *xbox360_get_driver(void);
 
 #endif /* XBOX360_H */

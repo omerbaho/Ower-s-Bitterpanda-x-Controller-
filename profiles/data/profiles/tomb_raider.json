@@ -1,0 +1,150 @@
+{
+ "id": "tomb_raider",
+ "name": "Tomb Raider",
+ "template": "tps",
+ "native_kbm_ps5": false,
+ "ads_pct": 100,
+ "confidence": "high",
+ "notes": "Rise of the Tomb Raider. Shadow and the 2013 game are close to it.",
+ "sources": [
+  "https://mail.tombraiders.net/stella/walks/controls/TR10controls.html"
+ ],
+ "actions": [
+  {
+   "label": "Saltar / trepar",
+   "ps5": "CROSS",
+   "pc": [
+    "SPACE",
+    ""
+   ]
+  },
+  {
+   "label": "Rodar / soltarse",
+   "ps5": "CIRCLE",
+   "pc": [
+    "C",
+    ""
+   ]
+  },
+  {
+   "label": "Interactuar",
+   "ps5": "SQUARE",
+   "pc": [
+    "E",
+    ""
+   ]
+  },
+  {
+   "label": "Recargar",
+   "ps5": "SQUARE",
+   "pc": [
+    "R",
+    ""
+   ]
+  },
+  {
+   "label": "Cuerpo a cuerpo",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "F",
+    ""
+   ]
+  },
+  {
+   "label": "Correr / cambiar hombro",
+   "ps5": "L3",
+   "pc": [
+    "LSHIFT",
+    ""
+   ]
+  },
+  {
+   "label": "Instinto de supervivencia",
+   "ps5": "R3",
+   "pc": [
+    "Q",
+    ""
+   ]
+  },
+  {
+   "label": "Apuntar",
+   "ps5": "L2",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "label": "Disparar",
+   "ps5": "R2",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "label": "Disparo alternativo / fabricar",
+   "ps5": "R1",
+   "pc": [
+    "MOUSE3",
+    ""
+   ]
+  },
+  {
+   "label": "Curar",
+   "ps5": "L1",
+   "pc": [
+    "V",
+    ""
+   ]
+  },
+  {
+   "label": "Arco",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "1",
+    ""
+   ]
+  },
+  {
+   "label": "Pistola",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "2",
+    ""
+   ]
+  },
+  {
+   "label": "Rifle",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "3",
+    ""
+   ]
+  },
+  {
+   "label": "Escopeta",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "4",
+    ""
+   ]
+  },
+  {
+   "label": "Mapa",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "TAB",
+    ""
+   ]
+  },
+  {
+   "label": "Pausa",
+   "ps5": "OPTIONS",
+   "pc": [
+    "ESC",
+    ""
+   ]
+  }
+ ]
+}

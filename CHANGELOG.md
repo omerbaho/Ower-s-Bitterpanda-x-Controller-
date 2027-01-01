@@ -6,7 +6,10 @@ Her sürüm numarası `0.6.0-panelN` biçimindedir. Yalnızca elimde hem derleme
 
 | Sürüm | Derleme | Kaynak kod |
 |---|---|---|
-| panel35 (son) | [ELF](versions/panel35/Owers-Bitterpanda-x-controller-panel35.elf) | [kaynak](versions/panel35/source-panel35.tar.gz) |
+| panel40 (son) | [ELF](versions/panel40/Owers-Bitterpanda-x-controller-panel40.elf) | [kaynak](versions/panel40/source-panel40.tar.gz) |
+| panel39 | [ELF](versions/panel39/Owers-Bitterpanda-x-controller-panel39.elf) | [kaynak](versions/panel39/source-panel39.tar.gz) |
+| panel37 | [ELF](versions/panel37/Owers-Bitterpanda-x-controller-panel37.elf) | [kaynak](versions/panel37/source-panel37.tar.gz) |
+| panel35 | [ELF](versions/panel35/Owers-Bitterpanda-x-controller-panel35.elf) | [kaynak](versions/panel35/source-panel35.tar.gz) |
 | panel34 | [ELF](versions/panel34/Owers-Bitterpanda-x-controller-panel34.elf) | [kaynak](versions/panel34/source-panel34.tar.gz) |
 | panel33 | [ELF](versions/panel33/Owers-Bitterpanda-x-controller-panel33.elf) | [kaynak](versions/panel33/source-panel33.tar.gz) |
 | panel32 | [ELF](versions/panel32/Owers-Bitterpanda-x-controller-panel32.elf) | [kaynak](versions/panel32/source-panel32.tar.gz) |
@@ -87,6 +90,20 @@ AnyController 0.6.0 üzerine: web paneli (port 8095), PS5 Medya bölümünde sim
 - Düzeltme: kulaklık açıkken oyun sesi alınamazsa program kendi yetkisini kalıcı değiştiriyordu, bu PS4 oyunlarının titreşimini bozabilirdi. Artık yetkiyi geri veriyor.
 - Panelde iki kedi kulaklık, klavye, fare ve direksiyonla.
 
+## panel36 – panel37 (panel36 ayrı dosya değil)
+- Açık olan oyun tanınır, PC sürümündeki tuşlar kendiliğinden yüklenir. Seti olmayan oyun benzerininkini kullanır (Ghost of Yōtei, Ghost of Tsushima tuşlarıyla açılır).
+- Oyunun tuş kartı: telefondan paneli açınca hangi tuşun ne yaptığı görünür.
+- Her oyunun tuşları ayrı değiştirilebilir ve kaydedilir.
+- Tek tuşla birden çok tuş: örneğin klavyede V, L3 ve R3'e birlikte basar.
+
+## panel38 – panel39 (panel38 ayrı dosya değil)
+- Ek tuşlar (M1, M2, arka tuşlar): her birine bir ya da birkaç PS5 tuşu verilir, örneğin M1 = üçgen + kare. Xbox Elite 1 ve 2, DualSense Edge, Switch 2 Pro, Joy-Con SL/SR ile bazı 8BitDo, Flydigi ve GameSir kolları tanınır.
+- Ek tuş öğret: tanınmayan kolların ek tuşları panelden öğretilir, Bluetooth'ta da çalışır.
+
+## panel40
+- Düzeltme: bir kulaklık ya da kol bağlanırken kapanırsa program olmayan bağlantıyı bekleyip bütün Bluetooth cihazlarını engelleyebiliyordu.
+- Düzeltme: yeniden eşleşen kulaklık kol diye kaydedilip bir daha çalışmayabiliyordu.
+
 ### Ne denendi?
 Gerçek PS5'te (14.42) Xbox, Nintendo Switch, PS4 kolları ve DualSense çalışıyor. Xbox ve PS4'te Bluetooth titreşimi doğrulandı; Xbox'ta pil yüzdesi görünüyor (doğruluğu kontrol edilmedi). Diğer kollar, özelliklerin çoğu ve panel28'den sonra eklenenler yalnızca simülasyonla sınandı.
 
@@ -109,5 +126,8 @@ Builds are numbered `0.6.0-panelN`. Files are published only for versions whose 
 - **panel33:** Bluetooth keyboards and mice, with a code on the screen for keyboards that want one; a wheel plays along with a controller in every game and notices driving by itself; many more wheels; pedals and buttons of an unknown wheel can be taught; the wheel's angle and pedals are shown live.
 - **panel34:** Bluetooth headphones; 3.5 mm headphones in a controller (DualShock 4 by cable and Bluetooth, Xbox and Switch 2 Pro by cable only); an option for USB headphones.
 - **panel35:** capturing sound for headphones no longer changes the program's rights for good, which could break vibration in PS4 games; new cat drawings.
+- **panel36–37:** the running game is recognised and the keys of its PC version load by themselves, borrowed from a similar game where there is no set; a key card for the phone; each game's keys are kept on their own; one key for several buttons.
+- **panel38–39:** extra buttons (M1, M2, paddles) that press one or several PS5 buttons; buttons of unknown controllers can be taught, over Bluetooth too.
+- **panel40:** two Bluetooth fixes: a device switched off while connecting could block all others, and headphones paired again could be saved as a controller.
 
 **Tested on a real PS5 (14.42):** Xbox, Nintendo Switch, PS4 and DualSense controllers work. Bluetooth vibration confirmed for Xbox and PS4; Xbox pads show a battery percentage (accuracy not checked). Other controllers, most features, and everything added after panel28 were only simulated.

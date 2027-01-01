@@ -1,0 +1,135 @@
+{
+ "id": "fighting",
+ "name": "Plantilla: Lucha",
+ "template": "fighting",
+ "actions": [
+  {
+   "label": "Cuadrado □",
+   "ps5": "SQUARE",
+   "pc": [
+    "U",
+    ""
+   ]
+  },
+  {
+   "label": "Triángulo △",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "I",
+    ""
+   ]
+  },
+  {
+   "label": "R1",
+   "ps5": "R1",
+   "pc": [
+    "O",
+    ""
+   ]
+  },
+  {
+   "label": "L1",
+   "ps5": "L1",
+   "pc": [
+    "P",
+    ""
+   ]
+  },
+  {
+   "label": "Cruz ✕",
+   "ps5": "CROSS",
+   "pc": [
+    "J",
+    "ENTER"
+   ]
+  },
+  {
+   "label": "Círculo ○",
+   "ps5": "CIRCLE",
+   "pc": [
+    "K",
+    "BACKSPACE"
+   ]
+  },
+  {
+   "label": "R2",
+   "ps5": "R2",
+   "pc": [
+    "L",
+    ""
+   ]
+  },
+  {
+   "label": "L2",
+   "ps5": "L2",
+   "pc": [
+    "SEMICOLON",
+    ""
+   ]
+  },
+  {
+   "label": "L3 (stick izq.)",
+   "ps5": "L3",
+   "pc": [
+    "N",
+    ""
+   ]
+  },
+  {
+   "label": "R3 (stick der.)",
+   "ps5": "R3",
+   "pc": [
+    "M",
+    ""
+   ]
+  },
+  {
+   "label": "Cruceta ↑",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "1",
+    ""
+   ]
+  },
+  {
+   "label": "Cruceta ↓",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "2",
+    ""
+   ]
+  },
+  {
+   "label": "Cruceta ←",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "3",
+    ""
+   ]
+  },
+  {
+   "label": "Cruceta →",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "4",
+    ""
+   ]
+  },
+  {
+   "label": "Touchpad",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "TAB",
+    ""
+   ]
+  },
+  {
+   "label": "Options",
+   "ps5": "OPTIONS",
+   "pc": [
+    "ESC",
+    ""
+   ]
+  }
+ ]
+}

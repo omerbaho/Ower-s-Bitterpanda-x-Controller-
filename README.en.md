@@ -8,9 +8,9 @@ A free ELF payload that lets you use Xbox, Switch, PS4, 8BitDo and other control
 
 *The real panel, captured on a computer with simulated devices.*
 
-**Latest version: 0.6.0-panel35.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
+**Latest version: 0.6.0-panel40.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
 
-panel35 has not been tried on a real PS5 yet. If it gives you trouble, go back to [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf).
+panel40 has not been tried on a real PS5 yet, only in simulation. If it gives you trouble, go back to [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf).
 
 ## How it works
 
@@ -40,17 +40,19 @@ Not supported: Xbox 360 wireless receiver, Xbox One wireless adapter, Joy-Con ov
 
 All of these are off until you switch them on in the panel.
 
-- **Keyboard and mouse:** over USB, Bluetooth, or from a computer on the same network. The keys follow the game that runs; about 50 games have a layout ready.
+- **Keyboard and mouse:** over USB, Bluetooth, or from a computer on the same network. The game that runs is recognised and the keys of its PC version load by themselves. Over 60 sets are ready; a game without one borrows from a similar game (Ghost of Yōtei starts with the keys of Ghost of Tsushima).
+- **Key card:** open the panel on your phone to see the keys of the game you are playing.
+- **One key for several buttons:** for example, V on the keyboard presses L3 and R3 together.
 - **Racing wheels (USB):** Logitech, Thrustmaster, Fanatec, Moza, Hori and others. A wheel plays along with a controller connected through this program: pressing the gas starts driving, walking with the left stick ends it. [List of models](docs/WHEELS.md).
 - **GTA VI:** a 1:1 mouse, and keys that change by themselves in vehicles. It writes to the game's memory. Use it in single player only; online it can get your account banned.
 
 <p>
-<img src="docs/img/panel35/klavye-en.png" width="32%" alt="Keyboard and mouse">
-<img src="docs/img/panel35/tuslar-en.png" width="32%" alt="Keys for each game">
-<img src="docs/img/panel35/direksiyon-en.png" width="32%" alt="Racing wheel">
+<img src="docs/img/panel40/kart-en.png" width="32%" alt="Key card of the game">
+<img src="docs/img/panel40/birlesik-en.png" width="32%" alt="One key for several buttons">
+<img src="docs/img/panel40/direksiyon-en.png" width="32%" alt="Racing wheel">
 </p>
 
-<img src="docs/img/panel35/pc-en.png" width="640" alt="The page on the computer">
+<img src="docs/img/panel40/pc-en.png" width="640" alt="The page on the computer">
 
 *The real panel; the connected devices and values are samples.* **[All screenshots](docs/SCREENSHOTS.md)**
 
@@ -63,33 +65,41 @@ All of these are off until you switch them on in the panel.
 - The TV keeps playing, there is no microphone, and Bluetooth sound is a little late.
 
 <p>
-<img src="docs/img/panel35/kulaklik-en.png" width="32%" alt="Headphones">
-<img src="docs/img/panel35/kulaklik-kol-en.png" width="32%" alt="Headphones in a controller, USB headphones">
+<img src="docs/img/panel40/kulaklik-en.png" width="32%" alt="Headphones">
+<img src="docs/img/panel40/kulaklik-kol-en.png" width="32%" alt="Headphones in a controller, USB headphones">
 </p>
 
 ## Features
 
 - Vibration with a strength setting
 - Per-controller button remapping
+- **Extra buttons (M1, M2, paddles):** give each one or several PS5 buttons, such as M1 = triangle + square. Xbox Elite 1 and 2, DualSense Edge, Switch 2 Pro, Joy-Con SL/SR and some 8BitDo, Flydigi and GameSir controllers are known. For others there is **Teach an extra button** in the panel, over Bluetooth too.
 - Battery level in the panel and in PS5 notifications (only for pads that report it)
+
+<p>
+<img src="docs/img/panel40/tus-ayarlama-en.png" width="32%" alt="Button mapping">
+<img src="docs/img/panel40/ek-tus-en.png" width="32%" alt="Extra buttons">
+</p>
+
+*To teach an extra button: Change buttons, Teach an extra button, let go of the controller, press the extra button 3 times. If it only imitates another button, first give it two buttons in the controller's own settings (such as Select + L3).*
 
 ## Controller screen
 
 **[Connection steps for each controller, with pictures](docs/CONNECT.md)**
 
 <p>
-<img src="docs/img/panel35/arama-en.png" width="32%" alt="Connecting over Bluetooth">
-<img src="docs/img/panel35/kol-en.png" width="32%" alt="Controller connected">
-<img src="docs/img/panel35/kod-en.png" width="32%" alt="Code for a Bluetooth keyboard">
+<img src="docs/img/panel40/arama-en.png" width="32%" alt="Connecting over Bluetooth">
+<img src="docs/img/panel40/kol-en.png" width="32%" alt="Controller connected">
+<img src="docs/img/panel40/kod-en.png" width="32%" alt="Code for a Bluetooth keyboard">
 </p>
 
-*panel35, captured on a computer with simulated devices. The battery value and the code are samples.*
+*panel40, captured on a computer with simulated devices. The battery value and the code are samples.*
 
 ## What has been tested
 
 **Working on a real PS5 (firmware 14.42): Xbox, Nintendo Switch, PlayStation 4 and DualSense controllers.**
 
-Bluetooth vibration is also confirmed for Xbox and PS4 pads. Xbox pads show a battery percentage; its accuracy is not yet checked. Other controllers, keyboards, mice, wheels, headphones and the GTA VI part were only tested in simulation on a computer, not on real hardware. Please open an issue if something fails.
+Bluetooth vibration is also confirmed for Xbox and PS4 pads. Xbox pads show a battery percentage; its accuracy is not yet checked. Other controllers, extra buttons, keyboards, mice, wheels, headphones and the GTA VI part were only tested in simulation on a computer, not on real hardware. Please open an issue if something fails.
 
 ## Frequently asked questions
 

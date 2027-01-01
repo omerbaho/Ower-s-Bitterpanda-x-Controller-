@@ -5,6 +5,7 @@
 #define PH_PAD_H
 
 #include <stdint.h>
+#include "../../include/extras.h"
 
 enum {
     PAD_CREATE   = 0x00000001u,     /* Share / Create / View */
@@ -50,6 +51,7 @@ typedef struct {
     uint32_t half_buttons;
     uint8_t  half_x, half_y;        /* its stick */
     uint8_t  half_rail;             /* SL and SR both held */
+    Extras   extras;                /* AnyController: buttons that no PlayStation pad has */
 } pad_state;
 
 /* What the console asks of the controller. */

@@ -7,6 +7,7 @@
 #define CONTROLLER_H
 
 #include "anycontroller.h"
+#include "extras.h"
 
 struct controller;
 
@@ -61,6 +62,9 @@ typedef struct {
 
     /* Which socket of an adapter for two pads */
     uint8_t port;
+
+    /* Buttons that no PlayStation pad has (remap.h) */
+    Extras extras;
 
     /* Timestamp */
     uint64_t timestamp_us;

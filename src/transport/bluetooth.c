@@ -42,6 +42,7 @@
 #define OFF_FLAG       STATE_DIR "/no_bluetooth"
 #define HAPTICS_PATH   STATE_DIR "/haptics.txt"
 #define REMAP_PATH     STATE_DIR "/buttons.txt"
+#define EXTRAS_PATH    STATE_DIR "/extras.txt"
 #define PHONES_PATH    STATE_DIR "/headphones.txt"
 #define PLAYERS_BUSY   STATE_DIR "/players_busy"
 
@@ -376,6 +377,9 @@ static void merge(const Pad *a, const Pad *b, pad_state *out)
     out->has_battery = low->has_battery;
     out->battery_pct = low->battery_pct;
     out->charging = l->charging || r->charging;
+    out->extras = l->extras;
+    for (int i = 0; i < r->extras.n; i++)
+        extras_add(&out->extras, r->extras.code[i]);
 }
 
 /* A keyboard or mouse is connected, or gone. */
@@ -591,6 +595,35 @@ static void lesson_poll(long now)
     lesson_end("done");
 }
 
+/* The PAD_ bits in the order of remap.h. */
+static const uint32_t pad_order[REMAP_N] = {
+    PAD_CROSS, PAD_CIRCLE, PAD_SQUARE, PAD_TRIANGLE, PAD_L1, PAD_R1, PAD_L2, PAD_R2, PAD_L3, PAD_R3, PAD_UP, PAD_DOWN,
+    PAD_LEFT, PAD_RIGHT, PAD_OPTIONS, PAD_CREATE, PAD_PS, PAD_TOUCHPAD,
+};
+
+static int on_raw(void *ud, int slot, const uint8_t *rep, int len)
+{
+    (void)ud;
+    return pads[slot].used && !pads[slot].kbm &&
+           extras_raw(slot, pads[slot].vid, pads[slot].pid, rep, len, true, now_ms());
+}
+
+/* The extra buttons that were taught on the panel. */
+static void taught_extras(int slot, long now)
+{
+    Pad *p = &pads[slot];
+    pad_state *st = &p->state;
+    uint32_t down = 0, gone;
+
+    for (int b = 0; b < REMAP_N; b++)
+        if (st->buttons & pad_order[b]) down |= 1u << b;
+    gone = extras_taught(slot, p->vid, p->pid, p->side ? 0 : down, &st->extras, now);
+    for (int b = 0; b < REMAP_N; b++)
+        if (gone >> b & 1) st->buttons &= ~pad_order[b];
+    if (gone >> 6 & 1) st->l2 = 0;
+    if (gone >> 7 & 1) st->r2 = 0;
+}
+
 static void on_state(void *ud, int slot, const pad_state *st)
 {
     Pad *p = &pads[slot], *owner = p;
@@ -604,6 +637,8 @@ static void on_state(void *ud, int slot, const pad_state *st)
     p->state = *st;
     if (p->kbm)
         return;                     /* its battery */
+    taught_extras(slot, now);
+    st = &p->state;
     if (in_use(st))
         p->touched_ms = now;
     if (!p->typed)
@@ -626,6 +661,7 @@ static void on_state(void *ud, int slot, const pad_state *st)
         pad_to_normalized(st, &input);
         buttons = st->buttons;
     }
+    extras_note(owner->vid, owner->pid, &input.extras);
     if (!owner->vpad)
         return;
     note_buttons(owner, buttons, now);
@@ -633,6 +669,7 @@ static void on_state(void *ud, int slot, const pad_state *st)
     if (!owner->vpad)
         return;
     remap_apply((int)(owner - pads), owner->vid, owner->pid, &input);
+    extras_apply(owner->vid, owner->pid, &input);
     if (vpad_submit_input(owner->vpad, &input) == 0) {
         owner->refused_since = 0;
     } else if (!owner->refused_since) {
@@ -653,6 +690,7 @@ static void on_disconnect(void *ud, int slot)
     if (!p->used)
         return;
     phones_drop(slot);
+    extras_forget_place(slot);
     if (p->kbm) {                   /* asleep after a while: no news */
         kbm_gone(slot, now_ms() - p->touched_ms < KBM_ASLEEP_MS);
         return;
@@ -1006,6 +1044,7 @@ void bt_usb_pad(int u, int32_t handle, const char *name, uint16_t vid, uint16_t 
         return;
     if (handle < 0) {
         memset(&cable[u], 0, sizeof(cable[u]));
+        extras_forget_place(HOST_MAX_PADS + u);
         return;
     }
     if (!cable[u].used || cable[u].handle != handle) {
@@ -1022,6 +1061,7 @@ void bt_usb_pad(int u, int32_t handle, const char *name, uint16_t vid, uint16_t 
     cable[u].rumbles = rumbles;
     if (in) {
         cable[u].in = *in;
+        extras_note(vid, pid, &in->extras);
         if (in->cross || in->circle || in->square || in->triangle || in->l1 || in->r1 ||
             in->dpad_up || in->dpad_down || in->dpad_left || in->dpad_right || in->options ||
             in->l2_analog > 30 || in->r2_analog > 30 ||
@@ -1031,9 +1071,20 @@ void bt_usb_pad(int u, int32_t handle, const char *name, uint16_t vid, uint16_t 
     }
 }
 
+void bt_usb_raw(int u, uint16_t vid, uint16_t pid, const uint8_t *r, int len)
+{
+    extras_raw(HOST_MAX_PADS + u, vid, pid, r, len, false, now_ms());
+}
+
+void bt_usb_taught(int u, uint16_t vid, uint16_t pid, NormalizedInput *in)
+{
+    extras_release(in, extras_taught(HOST_MAX_PADS + u, vid, pid, extras_buttons(in), &in->extras, now_ms()));
+}
+
 void bt_usb_remap(int u, uint16_t vid, uint16_t pid, NormalizedInput *in)
 {
     remap_apply(HOST_MAX_PADS + u, vid, pid, in);
+    extras_apply(vid, pid, in);
 }
 
 const char *bt_pad_name(int32_t handle)
@@ -1566,6 +1617,25 @@ static void put_remap(char *out, size_t max, size_t *n, int slot, uint16_t vid, 
     }
 }
 
+/* ,"extra":[[code,name,buttons it presses,down],...] */
+static void put_extras(char *out, size_t max, size_t *n, uint16_t vid, uint16_t pid, bool usb, const Extras *held)
+{
+    ExtraUse x[16];
+    int have = extras_list(vid, pid, usb, x, 16);
+
+    for (int i = -1; have && i <= have; i++) {
+        bool down = false;
+        for (int k = 0; i >= 0 && i < have && k < held->n; k++)
+            down |= held->code[k] == x[i].code;
+        int w = i < 0 ? snprintf(out + *n, max - *n, ",\"extra\":[")
+              : i == have ? snprintf(out + *n, max - *n, "]")
+              : snprintf(out + *n, max - *n, "%s[%u,\"%s\",%u,%d]", i ? "," : "", (unsigned)x[i].code,
+                         extras_name(x[i].code), (unsigned)x[i].mask, down);
+        if (w > 0)
+            *n += (size_t)w < max - *n ? (size_t)w : max - *n - 1;
+    }
+}
+
 static size_t panel_state(char *out, size_t max)
 {
     static const char *const phase[] = { "opening", "error", "search", "found", "pairing", "setup", "failed",
@@ -1596,6 +1666,9 @@ static size_t panel_state(char *out, size_t max)
         PUT(",\"lesson\":{\"slot\":%d,\"step\":\"%s\",\"n\":%d,\"of\":%d,\"press\":%s,\"used\":\"%s\"}", lesson_slot,
             learn_step_name(lesson.step), lesson.step, LEARN_STEPS, lesson.state == LEARN_PRESS ? "true" : "false",
             learn_step_name(lesson.used));
+    ExtraLesson xl = extras_lesson(now);
+    if (xl.step != XT_IDLE)
+        PUT(",\"xteach\":{\"slot\":%d,\"step\":%d,\"n\":%d,\"code\":%u}", xl.place, xl.step, xl.presses, (unsigned)xl.code);
     if (state == BT_OPEN && (room_until_ms || (asked_room && host_room_left(host))))
         PUT(",\"room\":%ld", room_until_ms ? 20 : (host_room_left(host) + 999) / 1000);
     else
@@ -1639,6 +1712,7 @@ static size_t panel_state(char *out, size_t max)
             }
         PUT("]");
         put_remap(out, max, &n, i, p->vid, p->pid);
+        put_extras(out, max, &n, p->vid, p->pid, false, &st->extras);
         PUT("}");
         first = false;
     }
@@ -1672,6 +1746,7 @@ static size_t panel_state(char *out, size_t max)
             }
         PUT("]");
         put_remap(out, max, &n, HOST_MAX_PADS + u, cable[u].vid, cable[u].pid);
+        put_extras(out, max, &n, cable[u].vid, cable[u].pid, true, &in->extras);
         PUT("}");
         first = false;
     }
@@ -1710,6 +1785,24 @@ static bool panel_command(const char *name, const char *arg)
         return inputs_command(arg);
     if (strcmp(name, "wheel") == 0)
         return wheel_command(arg);
+    if (strcmp(name, "xteach") == 0) {
+        int slot = -1, u;
+        if (sscanf(arg, "slot=%d", &slot) != 1 || slot >= HOST_MAX_PADS + BT_USB_PADS)
+            return false;
+        u = slot - HOST_MAX_PADS;
+        if (slot < 0)
+            extras_teach(-1, 0, 0, 0);
+        else if (u < 0 ? pads[slot].used && !pads[slot].kbm : cable[u].used)
+            extras_teach(slot, u < 0 ? pads[slot].vid : cable[u].vid, u < 0 ? pads[slot].pid : cable[u].pid, now_ms());
+        else
+            return false;
+        return true;
+    }
+    if (strcmp(name, "extra") == 0) {
+        unsigned vid, pid, code, mask;
+        return sscanf(arg, "vid=%u&pid=%u&code=%u&mask=%u", &vid, &pid, &code, &mask) == 4 && vid < 0x10000 &&
+               pid < 0x10000 && extras_set((uint16_t)vid, (uint16_t)pid, code, mask);
+    }
     if (strcmp(name, "headphones") == 0)
         return sound_out_command(arg);
     for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); i++)
@@ -1885,7 +1978,7 @@ static void begin_open(long delay_ms)
 static void try_open(void)
 {
     host_events ev = { on_connect, on_state, on_disconnect, NULL, on_idle, on_system, on_kbm, on_code,
-                       on_headset, phones_sound };
+                       on_headset, phones_sound, on_raw };
     hci_t hci;
 
     tries++;
@@ -1936,6 +2029,7 @@ void bt_init(const BtHooks *h)
     sound_out_load(PHONES_PATH);
     phones_closed();
     remap_load(REMAP_PATH);
+    extras_load(EXTRAS_PATH);
     inputs_load(STATE_DIR);
     wheel_load(STATE_DIR "/wheels.txt");
     open_panel();

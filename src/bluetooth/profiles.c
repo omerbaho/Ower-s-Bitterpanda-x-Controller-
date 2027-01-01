@@ -74,6 +74,7 @@ static void sony_basic(const uint8_t *sticks, const uint8_t *buttons,
     st->l2 = l2;
     st->r2 = r2;
     st->buttons = sony_buttons(buttons) | trigger_buttons(l2, r2);
+    st->extras.n = 0;
 }
 
 /* ---- DualShock 4 ----------------------------------------------------------
@@ -277,6 +278,11 @@ static int ds5_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
     if (r[0] != 0x31 || n < 55) return PARSE_NONE;
 
     sony_basic(r + 2, r + 9, r[6], r[7], st);
+    {                                           /* mute, and the DualSense Edge's */
+        static const uint8_t more[6] = { EX_MUTE, 0xFF, EX_FNL, EX_FNR, EX_LB, EX_RB };
+        for (int i = 0; i < 6; i++)
+            if ((r[11] & 4 << i) && more[i] != 0xFF) extras_add(&st->extras, EXTRA_NAMED + more[i]);
+    }
     read_motion(r + 17, r + 23, st);
     sony_touch(r + 34, st, 0);
     sony_touch(r + 38, st, 1);
@@ -360,6 +366,7 @@ static const uint16_t xbox_ids[][2] = {
 
 typedef struct {
     int has_share;
+    int paddles;                    /* an Elite: P1 to P4 */
 } xbox_ctx;
 
 static void xbox_setup(void *ctx, uint16_t vid, uint16_t pid)
@@ -367,6 +374,7 @@ static void xbox_setup(void *ctx, uint16_t vid, uint16_t pid)
     xbox_ctx *c = ctx;
 
     c->has_share = vid == 0x045E && (pid == 0x0B12 || pid == 0x0B13);
+    c->paddles = vid == 0x045E && (pid == 0x0B00 || pid == 0x0B05 || pid == 0x0B22);
 }
 
 static int xbox_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
@@ -424,6 +432,14 @@ static int xbox_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
         b |= st->buttons & PAD_PS;              /* comes in report 0x02 */
     }
     st->buttons = b | trigger_buttons(st->l2, st->r2);
+    /* The paddles, by firmware (as SDL 2.30 reads them): where they are, and where
+     * the profile is. In one of the pad's own profiles they press its buttons. */
+    st->extras.n = 0;
+    if (c && c->paddles && (n == 20 || n == 39 || n == 55)) {
+        int at = n == 20 ? 19 : n == 39 ? 17 : 33, own = n == 20 ? 17 : n == 39 ? 19 : 35;
+        for (int i = 0; i < 4 && !r[own]; i++)
+            if (r[at] & 1 << i) extras_add(&st->extras, EXTRA_NAMED + EX_P1 + (uint32_t)i);
+    }
     return PARSE_OK;
 }
 
@@ -892,6 +908,9 @@ static void joycon_half(const joycon_ctx *c, const uint8_t *r, pad_state *st)
     st->joycon = c->right ? JOYCON_RIGHT : JOYCON_LEFT;
     st->half_buttons = b;
     st->half_rail = (own & 0x30) == 0x30;
+    st->extras.n = 0;
+    if (own & 0x20) extras_add(&st->extras, EXTRA_NAMED + (c->right ? EX_R_SL : EX_L_SL));
+    if (own & 0x10) extras_add(&st->extras, EXTRA_NAMED + (c->right ? EX_R_SR : EX_L_SR));
 }
 
 static int joycon_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
@@ -1085,6 +1104,7 @@ static void ns2_from_own(ns2_ctx *c, const uint8_t *rep, uint8_t *d)
         if (o[4] & 0x01) d[5] |= 0x10;                      /* Home */
         if (o[4] & 0x02) d[5] |= 0x20;                      /* Capture */
         if (o[4] & 0x10) d[5] |= 0x40;                      /* C */
+        d[7] = o[4] >> 2 & 3;                               /* GR GL */
         memcpy(d + 10, o + 5, 6);
     } else {
         uint8_t rail = (uint8_t)((o[3] & 0x40 ? 0x10 : 0) | (o[3] & 0x80 ? 0x20 : 0));     /* SR SL */
@@ -1135,6 +1155,11 @@ static int ns2_parse(void *ctx, const uint8_t *rep, int n, pad_state *st)
         } else {
             st->buttons |= PAD_TOUCHPAD;
         }
+    }
+    if (got != PARSE_NONE && !c->joycon) {
+        st->extras.n = 0;
+        if (d[7] & 0x01) extras_add(&st->extras, EXTRA_NAMED + EX_GR);
+        if (d[7] & 0x02) extras_add(&st->extras, EXTRA_NAMED + EX_GL);
     }
     return got;
 }

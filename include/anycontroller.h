@@ -15,7 +15,7 @@
 #define ANYCONTROLLER_VERSION_MAJOR 0
 #define ANYCONTROLLER_VERSION_MINOR 6
 #define ANYCONTROLLER_VERSION_PATCH 0
-#define ANYCONTROLLER_VERSION_SUFFIX "-panel35"         /* such as "-beta.1", or "" for a final version */
+#define ANYCONTROLLER_VERSION_SUFFIX "-panel40"         /* such as "-beta.1", or "" for a final version */
 
 #define POLL_INTERVAL_US  8333  /* ~120Hz */
 #define MAX_CONTROLLERS   4

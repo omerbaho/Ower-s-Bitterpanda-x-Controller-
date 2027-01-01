@@ -54,6 +54,9 @@ typedef struct {
     /* The sound for them: into `stereo` this many pairs, silence where there are none.
      * With NULL only how many there are. From within the host's waits too. */
     int  (*sound)(void *ud, float *stereo, int frames);
+    /* AnyController: every report of a pad as it came, before on_state. Not 0: on_state
+     * is wanted even if the pad's profile finds nothing in it. */
+    int  (*on_raw)(void *ud, int slot, const uint8_t *rep, int len);
 } host_events;
 
 /* Prepares the controller and loads the paired pads from db_path. Returns

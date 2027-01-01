@@ -1,0 +1,214 @@
+{
+ "id": "nioh_3",
+ "name": "Nioh 3",
+ "template": "melee",
+ "native_kbm_ps5": false,
+ "ads_pct": 100,
+ "confidence": "high",
+ "notes": "Shift is R1, as on the PC: Shift + mouse buttons change stances. Shooting is the left mouse button on the PC, which is Square here, so it sits on MOUSE5.",
+ "sources": [
+  "https://primagames.com/tips/nioh-3-complete-controls-for-pc-and-controller"
+ ],
+ "actions": [
+  {
+   "label": "Ataque rápido",
+   "ps5": "SQUARE",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "label": "Ataque fuerte",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "label": "Esquivar",
+   "ps5": "CIRCLE",
+   "pc": [
+    "SPACE",
+    ""
+   ]
+  },
+  {
+   "label": "Saltar",
+   "ps5": "CROSS",
+   "pc": [
+    "LCTRL",
+    ""
+   ]
+  },
+  {
+   "label": "Guardia",
+   "ps5": "L1",
+   "pc": [
+    "F",
+    ""
+   ]
+  },
+  {
+   "label": "Ritmo de ki / interactuar",
+   "ps5": "R1",
+   "pc": [
+    "LSHIFT",
+    "E"
+   ]
+  },
+  {
+   "label": "Cambio de estilo",
+   "ps5": "R2",
+   "pc": [
+    "R",
+    ""
+   ]
+  },
+  {
+   "label": "Apuntar",
+   "ps5": "L2",
+   "pc": [
+    "LALT",
+    ""
+   ]
+  },
+  {
+   "label": "Disparar",
+   "ps5": "L2+R2",
+   "pc": [
+    "MOUSE5",
+    ""
+   ]
+  },
+  {
+   "label": "Postura alta",
+   "ps5": "R1+TRIANGLE",
+   "pc": [
+    "WHEEL_UP",
+    ""
+   ]
+  },
+  {
+   "label": "Postura media",
+   "ps5": "R1+SQUARE",
+   "pc": [
+    "MOUSE4",
+    ""
+   ]
+  },
+  {
+   "label": "Postura baja",
+   "ps5": "R1+CROSS",
+   "pc": [
+    "WHEEL_DOWN",
+    ""
+   ]
+  },
+  {
+   "label": "Cambiar arma",
+   "ps5": "R1+DPAD_DOWN",
+   "pc": [
+    "TAB",
+    ""
+   ]
+  },
+  {
+   "label": "Artefacto viviente",
+   "ps5": "TRIANGLE+CIRCLE",
+   "pc": [
+    "T",
+    ""
+   ]
+  },
+  {
+   "label": "Fijar objetivo",
+   "ps5": "R3",
+   "pc": [
+    "MOUSE3",
+    ""
+   ]
+  },
+  {
+   "label": "Agacharse",
+   "ps5": "L3",
+   "pc": [
+    "C",
+    ""
+   ]
+  },
+  {
+   "label": "Correr",
+   "ps5": "L3",
+   "pc": [
+    "Q",
+    ""
+   ]
+  },
+  {
+   "label": "Atajo 1",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "1",
+    ""
+   ]
+  },
+  {
+   "label": "Atajo 2",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "2",
+    ""
+   ]
+  },
+  {
+   "label": "Atajo 3",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "3",
+    ""
+   ]
+  },
+  {
+   "label": "Atajo 4",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "4",
+    ""
+   ]
+  },
+  {
+   "label": "Cambiar atajos",
+   "ps5": "R1+DPAD_LEFT",
+   "pc": [
+    "Z",
+    "X"
+   ]
+  },
+  {
+   "label": "Gestos",
+   "ps5": "R1+OPTIONS",
+   "pc": [
+    "G",
+    ""
+   ]
+  },
+  {
+   "label": "Mapa",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "M",
+    ""
+   ]
+  },
+  {
+   "label": "Menú",
+   "ps5": "OPTIONS",
+   "pc": [
+    "ESC",
+    ""
+   ]
+  }
+ ]
+}

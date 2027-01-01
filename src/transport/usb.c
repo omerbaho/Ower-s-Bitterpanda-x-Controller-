@@ -6,6 +6,7 @@
 #include "../../include/transport/bluetooth.h"
 #include "../../include/controller.h"
 #include "../../include/controllers/usb_hid.h"
+#include "../../include/controllers/vendor_pad.h"
 #include "../../include/controllers/wheel.h"
 #include "../../include/inputs.h"
 #include "../hub/hid_boot.h"
@@ -269,6 +270,38 @@ static int open_endpoint(const char *name, int ep, int flags)
     return open(path, flags | O_NONBLOCK);
 }
 
+/* Opens the maker's own interface of a pad that is played through its Xbox one. */
+static void open_side(UsbDevice *dev, int kind, int taken)
+{
+    static uint8_t cfg[1024];
+    struct usb_gen_descriptor gd;
+    Match m, best;
+    int want = vendor_interface(kind), one = 1;
+
+    memset(&gd, 0, sizeof(gd));
+    memset(&best, 0, sizeof(best));
+    gd.ugd_data = cfg;
+    gd.ugd_maxlen = sizeof(cfg);
+    if (ioctl(dev->ctrl_fd, USB_GET_FULL_DESC, &gd) != 0) return;
+    int len = gd.ugd_actlen < sizeof(cfg) ? gd.ugd_actlen : (int)sizeof(cfg);
+
+    for (int after = -1; match_interface(cfg, len, after, &m); after = m.iface_index) {
+        if (m.type != CTRL_TYPE_GENERIC_HID || m.iface_index == taken) continue;
+        if (!best.ep_in || m.iface_number == want) best = m;
+    }
+    if (!best.ep_in) return;
+    int i = best.iface_index;
+    ioctl(dev->ctrl_fd, USB_IFACE_DRIVER_DETACH, &i);
+    i = best.iface_index;
+    ioctl(dev->ctrl_fd, USB_CLAIM_INTERFACE, &i);
+    dev->side_fd = open_endpoint(dev->name, best.ep_in, O_RDONLY);
+    dev->side_out = open_endpoint(dev->name, best.ep_out, O_WRONLY);
+    dev->side_iface = best.iface_number;
+    if (dev->side_fd >= 0) ioctl(dev->side_fd, USB_SET_RX_SHORT_XFER, &one);
+    log_line("usb %s: its own interface %d, IN ep%d OUT ep%d: %s", dev->name, best.iface_number, best.ep_in, best.ep_out,
+             dev->side_fd >= 0 ? "open" : "not opened");
+}
+
 /* -------------------------------------------------------------------------- */
 
 /* ---- a DualShock 3 ---------------------------------------------------------
@@ -455,6 +488,7 @@ static int try_open(const char *name, Controller *ctrl)
     slot->ctrl_fd    = cfd;
     slot->in_fd      = in_fd;
     slot->out_fd     = out_fd;
+    slot->side_fd    = slot->side_out = -1;
     slot->vendor_id  = vid;
     slot->product_id = pid;
     slot->report_desc_len = desc_len;
@@ -465,6 +499,8 @@ static int try_open(const char *name, Controller *ctrl)
     memcpy(slot->report_desc, desc, sizeof(desc));
     snprintf(slot->name, NAME_LEN, "%s", name);
     slot->active     = true;
+    if (m.type == CTRL_TYPE_XBOX_360 && vendor_kind(vid, pid))
+        open_side(slot, vendor_kind(vid, pid), m.iface_index);
 
     ctrl->driver    = drv;
     ctrl->fd        = in_fd;
@@ -505,15 +541,19 @@ int usb_open_next_controller(Controller *ctrl)
     return result;
 }
 
+static UsbDevice *find_by_in_fd(int fd);
+
 int usb_read_report(int fd, uint8_t *buf, int max_len)
 {
     int n = read(fd, buf, max_len);
-    if (n < 0) {
-        if (errno == EAGAIN || errno == EWOULDBLOCK)
-            return 0;
+    if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)
         return -1;
-    }
-    return n;
+    if (n > 0)
+        return n;
+    UsbDevice *dev = find_by_in_fd(fd);
+    if (dev && dev->side_fd >= 0 && (n = read(dev->side_fd, buf, max_len)) > 0)
+        return n;
+    return 0;
 }
 
 static UsbDevice *find_by_in_fd(int fd)
@@ -536,6 +576,25 @@ int usb_write_report(int fd, const uint8_t *buf, int len)
     int n = write(dev->out_fd, buf, len);
     if (n < 0) return -1;
     return n;
+}
+
+int usb_write_side(int fd, const uint8_t *buf, int len)
+{
+    UsbDevice *dev = find_by_in_fd(fd);
+    struct usb_ctl_request rq;
+    uint8_t data[64];
+
+    if (!dev || dev->side_fd < 0 || len > (int)sizeof(data)) return -1;
+    if (dev->side_out >= 0 && write(dev->side_out, buf, len) == len) return len;
+    memcpy(data, buf, len);
+    memset(&rq, 0, sizeof(rq));
+    rq.ucr_data = data;
+    rq.ucr_request.bmRequestType = UT_WRITE_CLASS_INTERFACE;
+    rq.ucr_request.bRequest = 0x09;
+    USETW2(rq.ucr_request.wValue, 0x02, buf[0]);
+    USETW(rq.ucr_request.wIndex, dev->side_iface);
+    USETW(rq.ucr_request.wLength, len);
+    return ioctl(dev->ctrl_fd, USB_DO_REQUEST, &rq) == 0 ? len : -1;
 }
 
 int usb_vendor_request(int fd, bool in, int request, int value, uint8_t *data, int len)
@@ -662,6 +721,8 @@ static void close_device(UsbDevice *dev)
 {
     close(dev->in_fd);
     if (dev->out_fd >= 0) close(dev->out_fd);
+    if (dev->side_fd >= 0) close(dev->side_fd);
+    if (dev->side_out >= 0) close(dev->side_out);
     if (dev->give_back) hand_over(dev->ctrl_fd, dev->name);
     close(dev->ctrl_fd);
     dev->active = false;

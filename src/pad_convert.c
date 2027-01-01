@@ -28,6 +28,8 @@ void pad_to_normalized(const pad_state *st, NormalizedInput *out)
     out->ps_button  = !!(b & PAD_PS);
     out->touchpad   = !!(b & PAD_TOUCHPAD);
 
+    out->extras = st->extras;
+
     out->left_stick_x  = st->lx;
     out->left_stick_y  = st->ly;
     out->right_stick_x = st->rx;

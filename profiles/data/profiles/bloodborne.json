@@ -1,0 +1,141 @@
+{
+ "id": "bloodborne",
+ "name": "Bloodborne",
+ "template": "melee",
+ "native_kbm_ps5": false,
+ "ads_pct": 100,
+ "confidence": "medium",
+ "notes": "No PC version: Dark Souls III's keys on Bloodborne's buttons.",
+ "sources": [],
+ "actions": [
+  {
+   "label": "Ataque ligero",
+   "ps5": "R1",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "label": "Ataque fuerte",
+   "ps5": "R2",
+   "pc": [
+    "MOUSE5",
+    ""
+   ]
+  },
+  {
+   "label": "Arma de fuego",
+   "ps5": "L2",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "label": "Transformar arma",
+   "ps5": "L1",
+   "pc": [
+    "LCTRL",
+    "MOUSE4"
+   ]
+  },
+  {
+   "label": "Esquivar / rodar / correr",
+   "ps5": "CIRCLE",
+   "pc": [
+    "SPACE",
+    ""
+   ]
+  },
+  {
+   "label": "Interactuar",
+   "ps5": "CROSS",
+   "pc": [
+    "E",
+    ""
+   ]
+  },
+  {
+   "label": "Usar objeto",
+   "ps5": "SQUARE",
+   "pc": [
+    "R",
+    ""
+   ]
+  },
+  {
+   "label": "Vial de sangre",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "F",
+    ""
+   ]
+  },
+  {
+   "label": "Fijar objetivo / centrar cámara",
+   "ps5": "R3",
+   "pc": [
+    "Q",
+    "MOUSE3"
+   ]
+  },
+  {
+   "label": "Saltar (corriendo)",
+   "ps5": "L3",
+   "pc": [
+    "X",
+    ""
+   ]
+  },
+  {
+   "label": "Balas de sangre",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "UP",
+    "WHEEL_UP"
+   ]
+  },
+  {
+   "label": "Cambiar objeto",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "DOWN",
+    "WHEEL_DOWN"
+   ]
+  },
+  {
+   "label": "Cambiar arma izquierda",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "LEFT",
+    ""
+   ]
+  },
+  {
+   "label": "Cambiar arma derecha",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "RIGHT",
+    ""
+   ]
+  },
+  {
+   "label": "Gestos",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "G",
+    ""
+   ]
+  },
+  {
+   "label": "Menú",
+   "ps5": "OPTIONS",
+   "pc": [
+    "ESC",
+    ""
+   ]
+  }
+ ],
+ "like": "dark_souls_3"
+}

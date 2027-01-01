@@ -43,7 +43,7 @@ static const KbmProfile *now_used;
 static KbmResolved found;
 static unsigned    ps_seen;
 
-static struct { char profile[KBM_ID_LEN], action[KBM_ID_LEN]; int slot; bool on; } arm;
+static struct { char profile[KBM_ID_LEN], action[KBM_ID_LEN]; int slot; bool on; uint64_t combo; bool all; } arm;
 
 static bool        stick_mode;                  /* F7 */
 static struct {
@@ -97,6 +97,8 @@ static void apply(void)
         p = &games.p[0];
     now_used = p;
     kbm_profile_to_mapping(p, &m);
+    if (strcmp(p->id, MENU) != 0)
+        kbm_config_combos(&games, title_known ? title : NULL, &m);
     m.pointer_sens = games.pointer_sens;
     engine.map = m;
     kbm_set_layer(&engine, engine.layer);
@@ -105,7 +107,7 @@ static void apply(void)
 
 static void save_games(void)
 {
-    static char text[32768];
+    static char text[131072];
     char path[128];
     int n = kbm_config_write(&games, text, sizeof(text));
     FILE *f;
@@ -151,7 +153,7 @@ static void gta_file(char out[128]) { snprintf(out, 128, "%s/gta6_vehicles.txt",
 
 void inputs_load(const char *where)
 {
-    static char text[32768];
+    static char text[131072];
     char line[64], name[16], path[128];
     size_t n;
     int v;
@@ -263,7 +265,9 @@ void inputs_game(const char *t, int focus)
         apply();
         log_line("game: %s %s, keys %s", title[0] ? title : known ? "none" : "?", found.info.name ? found.info.name : "",
                  now_used->id);
-        if (cfg.kbm && title[0] && !native && now_used->kind == 0)
+        if (cfg.kbm && title[0] && !native && found.info.like && strcmp(found.source, "game") == 0)
+            say("%s: %s tuşları seçildi", found.info.name, now_used->name);
+        else if (cfg.kbm && title[0] && !native && now_used->kind == 0)
             say("%s tuşları seçildi", now_used->name);
     }
     focus_known = focus >= 0;
@@ -446,8 +450,26 @@ int inputs_vehicle(bool *axes)
 static void disarm(void)
 {
     arm.on = false;
+    arm.combo = 0;
     kbm_capture_cancel(&engine);
     engine.captured = -1;
+}
+
+/* "this": the keys of the game that runs. If they are not its own (a similar game's,
+ * a genre's) it gets a copy first, when they are about to change: what is changed for
+ * Ghost of Yotei must not change Ghost of Tsushima. Any other name is that set itself. */
+static const char *named(const char *profile, bool change)
+{
+    const KbmProfile *p;
+
+    if (strcmp(profile, "this") != 0)
+        return profile;
+    if (!title_known || !title[0] || !found.p)
+        return now_used ? now_used->id : "";
+    if (!change || found.native || found.p->own[0] || (strcmp(found.source, "game") == 0 && !found.info.like))
+        return found.p->id;
+    p = kbm_config_own(&games, title, found.p->id);
+    return p ? p->id : found.p->id;
 }
 
 /* A key does one thing on foot, and may do another in a vehicle. */
@@ -477,13 +499,47 @@ static bool changed(void)
     return true;
 }
 
+/* "combo=game.L3-R3": the next key presses these together. "uncombo=PPSA01234.V" */
+static bool combo_command(const char *arg, bool take)
+{
+    char where[12], rest[64];
+    uint64_t out, buttons = 0;
+    int key;
+
+    if (sscanf(arg, "%11[A-Za-z0-9].%63[A-Z0-9_-]", where, rest) != 2)
+        return false;
+    disarm();
+    if (take) {
+        key = kbm_key_from_name(rest);
+        return key > 0 && kbm_config_set_combo(&games, strcmp(where, "all") == 0 ? "" : where, (uint8_t)key, 0) == 0 && changed();
+    }
+    for (char *c = rest; *c; c++)
+        if (*c == '-')
+            *c = '+';
+    out = kbm_out_parse(rest);
+    for (uint64_t b = out; b; b &= b - 1)
+        buttons++;
+    if (buttons < 2 || buttons > 4 || out >> 32 || !inputs_devices() || (strcmp(where, "all") != 0 && !title[0]))
+        return false;
+    arm.combo = out;
+    arm.all = strcmp(where, "all") == 0;
+    arm.on = true;
+    kbm_capture_arm(&engine);
+    return true;
+}
+
 bool inputs_command(const char *arg)
 {
     char name[16], profile[KBM_ID_LEN], what[KBM_ID_LEN];
     int v;
 
+    if (strncmp(arg, "combo=", 6) == 0)
+        return combo_command(arg + 6, false);
+    if (strncmp(arg, "uncombo=", 8) == 0)
+        return combo_command(arg + 8, true);
+
     if (sscanf(arg, "%15[a-z]=%23[a-z0-9_].%23[a-z0-9_].%d", name, profile, what, &v) == 4) {
-        KbmProfile *p = kbm_config_profile(&games, profile);
+        KbmProfile *p = kbm_config_profile(&games, named(profile, false));
 
         if (!p)
             return false;
@@ -493,15 +549,17 @@ bool inputs_command(const char *arg)
             snprintf(arm.profile, sizeof(arm.profile), "%s", profile);
             snprintf(arm.action, sizeof(arm.action), "%s", what);
             arm.slot = v;
+            arm.combo = 0;
             arm.on = true;
             kbm_capture_arm(&engine);
             return true;
         }
         if (strcmp(name, "unbind") == 0) {
             disarm();
-            return bind_key(profile, what, v, 0) && changed();
+            return kbm_profile_action(p, what) && bind_key(named(profile, true), what, v, 0) && changed();
         }
         if (strcmp(name, "tune") == 0) {
+            p = kbm_config_profile(&games, named(profile, true));
             if (strcmp(what, "sens") == 0)          p->sens = v;
             else if (strcmp(what, "deadzone") == 0) p->deadzone = v;
             else if (strcmp(what, "invert") == 0)   p->invert_y = v;
@@ -519,7 +577,7 @@ bool inputs_command(const char *arg)
         return title[0] && kbm_config_set_title(&games, title, profile) == 0 && changed();
     if (strcmp(name, "restore") == 0) {
         disarm();
-        return kbm_profile_reset(&games, profile) == 0 && changed();
+        return (kbm_config_own_drop(&games, profile) == 0 || kbm_profile_reset(&games, profile) == 0) && changed();
     }
     v = atoi(profile);
     if (strcmp(name, "reconnect") == 0 || strcmp(name, "pause") == 0) {
@@ -559,13 +617,20 @@ size_t inputs_state(char *out, size_t max)
     kbm_json_str(&j, rule ? rule : "auto");
     kbm_json_raw(&j, ",\"keys\":");
     kbm_json_str(&j, now_used ? now_used->id : "");
+    kbm_json_raw(&j, ",\"set\":");                        /* the game's, also while the PS5's menu is in front */
+    kbm_json_str(&j, title_known && found.p ? found.p->id : now_used ? now_used->id : "");
+    kbm_json_raw(&j, ",\"from\":");                       /* why these keys: see kbm_config_resolve() */
+    kbm_json_str(&j, !title[0] ? "" : found.p && found.p->own[0] ? "own" :
+                     found.info.like && strcmp(found.source, "game") == 0 ? "like" : found.source ? found.source : "");
     kbm_json_raw(&j, ",\"gtaState\":");
     kbm_json_str(&j, gta_state());
     kbm_json_raw(&j, ",\"gtaVer\":");
     kbm_json_str(&j, gta6_rawaim_version());
     kbm_json_raw(&j, ",\"arm\":");
     char at[2 * KBM_ID_LEN + 4] = "";
-    if (arm.on)
+    if (arm.on && arm.combo)
+        snprintf(at, sizeof(at), "combo");
+    else if (arm.on)
         snprintf(at, sizeof(at), "%s.%s.%d", arm.profile, arm.action, arm.slot);
     kbm_json_str(&j, at);
     kbm_json_raw(&j, "}");
@@ -577,6 +642,28 @@ size_t inputs_read(const char *what, const char *arg, char *out, size_t max)
     if (strcmp(what, "profile") == 0 && strncmp(arg, "id=", 3) == 0) {
         int n = kbm_profile_json(kbm_config_profile_c(&games, arg + 3), out, max);
         return n > 0 ? (size_t)n : 0;
+    }
+    if (strcmp(what, "combos") == 0) {
+        KbmJson j;
+        char d[128];
+        KbmTitleInfo t;
+        kbm_json_init(&j, out, max);
+        kbm_json_raw(&j, "[");
+        for (int i = 0; i < games.n_combos; i++) {
+            const KbmCombo *q = &games.combos[i];
+            kbm_title_lookup(q->tid, &t);
+            kbm_json_raw(&j, i ? ",[" : "[");
+            kbm_json_str(&j, q->tid);
+            kbm_json_raw(&j, ",");
+            kbm_json_str(&j, t.name[0] ? t.name : q->tid);
+            kbm_json_raw(&j, ",");
+            kbm_json_str(&j, kbm_out_describe(q->out, d, sizeof(d)));
+            kbm_json_raw(&j, ",");
+            kbm_json_str(&j, kbm_key_name(q->key));
+            kbm_json_raw(&j, "]");
+        }
+        kbm_json_raw(&j, "]");
+        return j.overflow ? 0 : j.len;
     }
     if (strcmp(what, "profiles") == 0) {
         KbmJson j;
@@ -655,7 +742,11 @@ static void follow(int layer_before)
     if (!arm.on)
         return;
     arm.on = false;
-    if (!bind_key(arm.profile, arm.action, arm.slot, (uint8_t)k))
+    if (arm.combo) {
+        if (kbm_config_set_combo(&games, arm.all ? "" : title, (uint8_t)k, arm.combo) != 0)
+            say(kbm_key_reserved((uint8_t)k) ? "Bu tuş programın kendi tuşu, başka bir tuş seç" : "Yer kalmadı, önce birini sil");
+        arm.combo = 0;
+    } else if (kbm_key_reserved((uint8_t)k) || !bind_key(named(arm.profile, true), arm.action, arm.slot, (uint8_t)k))
         say("Bu tuş programın kendi tuşu, başka bir tuş seç");
     changed();
 }
@@ -742,7 +833,7 @@ static void measured(void)
         say(v == -2 ? "Ölçüm iptal edildi" : "Tıklama gelmedi, ölü bölge değişmedi");
         return;
     }
-    if (now_used && (p = kbm_config_profile(&games, now_used->id))) {
+    if (now_used && (p = kbm_config_profile(&games, menu ? now_used->id : named("this", true)))) {
         p->deadzone = v;
         kbm_profile_clamp(p);
         changed();

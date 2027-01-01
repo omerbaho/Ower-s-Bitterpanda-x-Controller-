@@ -7,6 +7,7 @@
 #include "../../include/transport/usb.h"
 #include "../../include/usb_sound.h"
 #include "../bluetooth/util.h"
+#include "../../include/extras.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -98,6 +99,52 @@ static void acknowledge(Controller *ctrl, const uint8_t *r)
     usb_write_report(ctrl->fd, ack, sizeof(ack));
 }
 
+/* P1 to P4 of an Elite, or Share. Where they are goes by the message's length, and
+ * they press the pad's own buttons while one of its profiles says so (all as in
+ * SDL_hidapi_xboxone.c, zlib licence, and Linux's xpad.c). */
+static void xbox_one_extras(Controller *ctrl, const uint8_t *r, int len)
+{
+    static const struct { int size, at, own; } elite[] = { { 29, 28, -1 }, { 34, 14, 15 }, { 46, 18, 19 }, { 47, 14, 20 } };
+    static const uint8_t first[4] = { 0x02, 0x08, 0x01, 0x04 }, later[4] = { 0x01, 0x02, 0x04, 0x08 };
+    XboxOnePrivate *priv = ctrl->priv;
+    const UsbDevice *dev = usb_device(ctrl->fd);
+    const uint8_t *d = r + GIP_HEADER_LEN;
+    int n = len - GIP_HEADER_LEN, at = -1;
+    Extras *e = &priv->last.extras;
+
+    if (!dev) return;
+    if (n > r[3] && r[3] < 0x80) n = r[3];
+    if (dev->vendor_id == 0x045E && (dev->product_id == 0x02E3 || dev->product_id == 0x0B00)) {
+        if (r[0] == GIP_CMD_UNMAPPED) {
+            if (n != 17) return;
+            priv->unmapped = true;
+            e->n = 0;
+            for (int i = 0; i < 4 && !d[15]; i++)
+                if (d[14] & later[i]) extras_add(e, EXTRA_NAMED + EX_P1 + (uint32_t)i);
+            return;
+        }
+        if (priv->unmapped) return;
+        if (n == 46 && priv->asked++ % 250 == 0) {
+            uint8_t ask[] = { 0x4D, 0x00, priv->seq++, 0x02, 0x07, 0x00 };
+            usb_write_report(ctrl->fd, ask, sizeof(ask));
+        }
+        for (int k = 0; k < 4; k++) {
+            if (elite[k].size != n) continue;
+            bool own = elite[k].own < 0 ? memcmp(d, d + 14, 2) != 0 : d[elite[k].own] != 0;
+            e->n = 0;
+            for (int i = 0; i < 4 && !own; i++)
+                if (d[elite[k].at] & (k ? later : first)[i]) extras_add(e, EXTRA_NAMED + EX_P1 + (uint32_t)i);
+        }
+        return;
+    }
+    if (r[0] != GIP_CMD_INPUT) return;
+    if (n == 44) at = 18;
+    else if (dev->vendor_id == 0x045E) at = dev->product_id == 0x0B12 && n >= 15 && n < 44 ? 14 : -1;
+    else at = n == 46 ? 28 : n == 60 ? 42 : n >= 32 && n < 44 ? 14 : -1;
+    e->n = 0;
+    if (at >= 0 && (d[at] & 1)) extras_add(e, EXTRA_NAMED + EX_SHARE);
+}
+
 static int xbox_one_parse_input(Controller *ctrl, const uint8_t *r, int len,
                                 NormalizedInput *out)
 {
@@ -128,8 +175,14 @@ static int xbox_one_parse_input(Controller *ctrl, const uint8_t *r, int len,
         *out = *in;
         return 0;
     }
+    if (r[0] == GIP_CMD_UNMAPPED) {
+        xbox_one_extras(ctrl, r, len);
+        *out = *in;
+        return priv->unmapped ? 0 : -1;
+    }
     if (r[0] != GIP_CMD_INPUT || len < GIP_INPUT_LEN)
         return -1;
+    xbox_one_extras(ctrl, r, len);
 
     const uint8_t *d = r + GIP_HEADER_LEN;
     uint16_t b = (uint16_t)(d[0] | (d[1] << 8));

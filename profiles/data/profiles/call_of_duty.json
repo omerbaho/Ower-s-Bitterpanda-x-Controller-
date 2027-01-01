@@ -1,0 +1,174 @@
+{
+ "id": "call_of_duty",
+ "name": "Call of Duty",
+ "template": "fps",
+ "native_kbm_ps5": false,
+ "ads_pct": 100,
+ "confidence": "high",
+ "notes": "PC defaults of BO6, BO7 and Warzone. Prone is Ctrl on PC and a held Circle on PS5.",
+ "sources": [
+  "https://tutorialtactic.com/blog/call-of-duty-shortcuts/"
+ ],
+ "actions": [
+  {
+   "label": "Disparar",
+   "ps5": "R2",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "label": "Apuntar",
+   "ps5": "L2",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "label": "Recargar",
+   "ps5": "SQUARE",
+   "pc": [
+    "R",
+    ""
+   ]
+  },
+  {
+   "label": "Interactuar",
+   "ps5": "SQUARE",
+   "pc": [
+    "F",
+    ""
+   ]
+  },
+  {
+   "label": "Saltar / trepar",
+   "ps5": "CROSS",
+   "pc": [
+    "SPACE",
+    ""
+   ]
+  },
+  {
+   "label": "Agacharse / deslizarse",
+   "ps5": "CIRCLE",
+   "pc": [
+    "C",
+    ""
+   ]
+  },
+  {
+   "label": "Cuerpo a tierra",
+   "ps5": "CIRCLE",
+   "pc": [
+    "LCTRL",
+    ""
+   ]
+  },
+  {
+   "label": "Correr",
+   "ps5": "L3",
+   "pc": [
+    "LSHIFT",
+    ""
+   ]
+  },
+  {
+   "label": "Cuerpo a cuerpo",
+   "ps5": "R3",
+   "pc": [
+    "V",
+    "MOUSE4"
+   ]
+  },
+  {
+   "label": "Granada",
+   "ps5": "R1",
+   "pc": [
+    "E",
+    ""
+   ]
+  },
+  {
+   "label": "Táctica",
+   "ps5": "L1",
+   "pc": [
+    "Q",
+    ""
+   ]
+  },
+  {
+   "label": "Mejora de campo",
+   "ps5": "L1+R1",
+   "pc": [
+    "X",
+    ""
+   ]
+  },
+  {
+   "label": "Cambiar arma",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "WHEEL_UP",
+    "WHEEL_DOWN"
+   ]
+  },
+  {
+   "label": "Placa de blindaje",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "G",
+    ""
+   ]
+  },
+  {
+   "label": "Marcar enemigo",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "MOUSE3",
+    ""
+   ]
+  },
+  {
+   "label": "Modo de disparo / reglaje",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "B",
+    ""
+   ]
+  },
+  {
+   "label": "Racha de bajas",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "3",
+    ""
+   ]
+  },
+  {
+   "label": "Inventario",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "4",
+    ""
+   ]
+  },
+  {
+   "label": "Mapa / Puntuación",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "TAB",
+    "M"
+   ]
+  },
+  {
+   "label": "Menú / pausa",
+   "ps5": "OPTIONS",
+   "pc": [
+    "ESC",
+    ""
+   ]
+  }
+ ]
+}

@@ -30,6 +30,10 @@ typedef struct {
 void bt_usb_pad(int u, int32_t handle, const char *name, uint16_t vid, uint16_t pid,
                 bool rumbles, const NormalizedInput *in);
 /* The button choice made on the panel, for the pad in place unit. */
+/* Its extra buttons that were taught on the panel: every report as it came, then the
+ * state read from it. */
+void bt_usb_raw(int unit, uint16_t vid, uint16_t pid, const uint8_t *r, int len);
+void bt_usb_taught(int unit, uint16_t vid, uint16_t pid, NormalizedInput *in);
 void bt_usb_remap(int unit, uint16_t vid, uint16_t pid, NormalizedInput *in);
 void bt_usb_motors(int u, uint8_t *large, uint8_t *small);
 /* Whose virtual pad that is, for the person: wireless ones and those on the cable. */

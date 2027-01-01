@@ -711,6 +711,10 @@ static void poll_slot(int i, uint64_t now)
         if (n == 0)
             break;
         diag_report(i, ctrl, buf, n, now);
+        const UsbDevice *from = usb_device(ctrl->fd);
+        bool plain = from && ctrl->driver->ports <= 1 && ctrl->driver != wheel_get_driver();
+        if (plain && units[i][0] >= 0)
+            bt_usb_raw(units[i][0], from->vendor_id, from->product_id, buf, n);
         int each = ctrl->driver->report_len > 0 ? ctrl->driver->report_len : n;
         for (int at = 0; at < n; at += each) {
             NormalizedInput one;
@@ -754,8 +758,10 @@ static void poll_slot(int i, uint64_t now)
         if (!have[p] || !vpads[i][p])
             continue;
         input[p].timestamp_us = now;
-        NormalizedInput told = input[p];    /* as the panel's button choice has it */
         const UsbDevice *dev = usb_device(ctrl->fd);
+        if (dev && units[i][p] >= 0 && ctrl->driver->ports <= 1 && ctrl->driver != wheel_get_driver())
+            bt_usb_taught(units[i][p], dev->vendor_id, dev->product_id, &input[p]);
+        NormalizedInput told = input[p];    /* as the panel's button choice has it */
         if (dev && units[i][p] >= 0)
             bt_usb_remap(units[i][p], dev->vendor_id, dev->product_id, &told);
         if (ctrl->driver == wheel_get_driver())

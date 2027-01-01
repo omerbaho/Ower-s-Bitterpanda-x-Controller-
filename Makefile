@@ -54,6 +54,7 @@ SRCS = \
     src/controllers/switch_pro.c \
     src/controllers/switch_online.c \
     src/controllers/xbox360.c \
+    src/controllers/vendor_pad.c \
     src/controllers/xbox_one.c \
     src/controllers/usb_hid.c \
     src/controllers/twin_usb.c \

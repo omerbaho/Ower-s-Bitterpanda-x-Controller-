@@ -116,6 +116,7 @@
 #define T_INQ_STRAY      3000   /* results of our own search still come this long after its end */
 #define T_CHAN_CONNECT  2500
 #define T_SEC_STALL      800    /* AnyController: a step of the encryption not heard of by then is asked about */
+#define AUTH_REFUSALS   5       /* of an authentication, before the setup time runs on */
 #define T_AUTH_STALL    3000    /* ... and an authentication started again */
 #define T_LOST_CALL     6500    /* headphones: no word of the link by then, though a call ends after 5.1 s */
 #define T_LOST_ACCEPT   1500
@@ -365,7 +366,7 @@ typedef struct {
     int pairing;            /* we found it in pairing mode */
     long t_create, t_conn;
 
-    int auth_sent, auth_ok, enc_sent, enc_on;
+    int auth_sent, auth_refused, auth_ok, enc_sent, enc_on;
     int ssp_stage;                  /* pairing steps we answered: 1 key refused, 2 capabilities given, 3 confirmed */
     long t_ssp;                     /* when the last one was answered */
     long t_auth_ok, t_secure;

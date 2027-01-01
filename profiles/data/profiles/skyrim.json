@@ -1,0 +1,132 @@
+{
+ "id": "skyrim",
+ "name": "The Elder Scrolls V: Skyrim",
+ "template": "fps",
+ "native_kbm_ps5": false,
+ "ads_pct": 100,
+ "confidence": "medium",
+ "notes": "",
+ "sources": [],
+ "actions": [
+  {
+   "label": "Mano derecha / atacar",
+   "ps5": "R2",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "label": "Mano izquierda / bloquear",
+   "ps5": "L2",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "label": "Interactuar",
+   "ps5": "CROSS",
+   "pc": [
+    "E",
+    "ENTER"
+   ]
+  },
+  {
+   "label": "Desenvainar / guardar",
+   "ps5": "SQUARE",
+   "pc": [
+    "R",
+    ""
+   ]
+  },
+  {
+   "label": "Saltar",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "SPACE",
+    ""
+   ]
+  },
+  {
+   "label": "Menú del personaje",
+   "ps5": "CIRCLE",
+   "pc": [
+    "TAB",
+    ""
+   ]
+  },
+  {
+   "label": "Correr",
+   "ps5": "L1",
+   "pc": [
+    "LALT",
+    ""
+   ]
+  },
+  {
+   "label": "Grito / poder",
+   "ps5": "R1",
+   "pc": [
+    "Z",
+    ""
+   ]
+  },
+  {
+   "label": "Agacharse / Sigilo",
+   "ps5": "L3",
+   "pc": [
+    "LCTRL",
+    ""
+   ]
+  },
+  {
+   "label": "Cambiar cámara",
+   "ps5": "R3",
+   "pc": [
+    "F",
+    ""
+   ]
+  },
+  {
+   "label": "Favoritos",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "Q",
+    ""
+   ]
+  },
+  {
+   "label": "Atajo 1",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "1",
+    ""
+   ]
+  },
+  {
+   "label": "Atajo 2",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "2",
+    ""
+   ]
+  },
+  {
+   "label": "Esperar",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "T",
+    ""
+   ]
+  },
+  {
+   "label": "Diario",
+   "ps5": "OPTIONS",
+   "pc": [
+    "J",
+    "ESC"
+   ]
+  }
+ ]
+}

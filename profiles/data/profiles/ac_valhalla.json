@@ -1,0 +1,151 @@
+{
+ "id": "ac_valhalla",
+ "name": "Assassin's Creed Valhalla",
+ "template": "melee",
+ "native_kbm_ps5": false,
+ "ads_pct": 100,
+ "confidence": "medium",
+ "notes": "Heavy attack is Shift + left click on the PC; here MOUSE4.",
+ "sources": [
+  "https://shacknews.com/article/121397/pc-keybindings-and-controls-assassins-creed-valhalla",
+  "https://shacknews.com/article/121398/playstation-controls-assassins-creed-valhalla"
+ ],
+ "actions": [
+  {
+   "label": "Ataque ligero",
+   "ps5": "R1",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "label": "Ataque pesado / disparar",
+   "ps5": "R2",
+   "pc": [
+    "MOUSE4",
+    ""
+   ]
+  },
+  {
+   "label": "Apuntar",
+   "ps5": "L2",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "label": "Acción mano izquierda / parry",
+   "ps5": "L1",
+   "pc": [
+    "Q",
+    ""
+   ]
+  },
+  {
+   "label": "Interactuar",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "E",
+    ""
+   ]
+  },
+  {
+   "label": "Asesinar",
+   "ps5": "R1",
+   "pc": [
+    "F",
+    ""
+   ]
+  },
+  {
+   "label": "Parkour / saltar / nadar arriba",
+   "ps5": "CROSS",
+   "pc": [
+    "SPACE",
+    ""
+   ]
+  },
+  {
+   "label": "Esquivar / rodar",
+   "ps5": "SQUARE",
+   "pc": [
+    "LALT",
+    ""
+   ]
+  },
+  {
+   "label": "Agacharse / bajar",
+   "ps5": "CIRCLE",
+   "pc": [
+    "C",
+    ""
+   ]
+  },
+  {
+   "label": "Correr / embestir / galopar",
+   "ps5": "L3",
+   "pc": [
+    "LSHIFT",
+    ""
+   ]
+  },
+  {
+   "label": "Fijar objetivo",
+   "ps5": "R3",
+   "pc": [
+    "MOUSE3",
+    ""
+   ]
+  },
+  {
+   "label": "Cuervo / visión de Odín",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "V",
+    ""
+   ]
+  },
+  {
+   "label": "Curarse",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "H",
+    ""
+   ]
+  },
+  {
+   "label": "Silbar / llamar montura",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "X",
+    ""
+   ]
+  },
+  {
+   "label": "Acciones rápidas",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "G",
+    ""
+   ]
+  },
+  {
+   "label": "Mapa del mundo",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "M",
+    ""
+   ]
+  },
+  {
+   "label": "Inventario / menú",
+   "ps5": "OPTIONS",
+   "pc": [
+    "I",
+    "ESC"
+   ]
+  }
+ ]
+}

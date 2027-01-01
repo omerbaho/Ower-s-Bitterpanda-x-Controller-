@@ -1,0 +1,158 @@
+{
+ "id": "borderlands_4",
+ "name": "Borderlands 4",
+ "template": "fps",
+ "native_kbm_ps5": false,
+ "ads_pct": 100,
+ "confidence": "high",
+ "notes": "",
+ "sources": [
+  "https://www.destructoid.com/all-borderlands-4-pc-and-controller-bindings/"
+ ],
+ "actions": [
+  {
+   "label": "Disparar",
+   "ps5": "R2",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "label": "Apuntar",
+   "ps5": "L2",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "label": "Recargar",
+   "ps5": "SQUARE",
+   "pc": [
+    "R",
+    ""
+   ]
+  },
+  {
+   "label": "Interactuar",
+   "ps5": "SQUARE",
+   "pc": [
+    "E",
+    ""
+   ]
+  },
+  {
+   "label": "Uso secundario / rueda de armas",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "Q",
+    "MOUSE3"
+   ]
+  },
+  {
+   "label": "Cambiar arma",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "WHEEL_UP",
+    "WHEEL_DOWN"
+   ]
+  },
+  {
+   "label": "Saltar / planear",
+   "ps5": "CROSS",
+   "pc": [
+    "SPACE",
+    ""
+   ]
+  },
+  {
+   "label": "Agacharse / deslizarse",
+   "ps5": "CIRCLE",
+   "pc": [
+    "LCTRL",
+    ""
+   ]
+  },
+  {
+   "label": "Correr",
+   "ps5": "L3",
+   "pc": [
+    "LSHIFT",
+    ""
+   ]
+  },
+  {
+   "label": "Cuerpo a cuerpo / gancho",
+   "ps5": "R3",
+   "pc": [
+    "V",
+    ""
+   ]
+  },
+  {
+   "label": "Habilidad especial",
+   "ps5": "L1",
+   "pc": [
+    "F",
+    ""
+   ]
+  },
+  {
+   "label": "Granada / artillería",
+   "ps5": "R1",
+   "pc": [
+    "G",
+    ""
+   ]
+  },
+  {
+   "label": "Kit de reparación",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "T",
+    ""
+   ]
+  },
+  {
+   "label": "Modo del arma",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "C",
+    ""
+   ]
+  },
+  {
+   "label": "ECHO / marcar",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "Z",
+    ""
+   ]
+  },
+  {
+   "label": "Vehículo",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "X",
+    ""
+   ]
+  },
+  {
+   "label": "Menú ECHO / mapa",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "TAB",
+    "M"
+   ]
+  },
+  {
+   "label": "Menú / pausa",
+   "ps5": "OPTIONS",
+   "pc": [
+    "ESC",
+    ""
+   ]
+  }
+ ]
+}

@@ -1,0 +1,150 @@
+{
+ "id": "expedition_33",
+ "name": "Clair Obscur: Expedition 33",
+ "template": "melee",
+ "native_kbm_ps5": false,
+ "ads_pct": 100,
+ "confidence": "high",
+ "notes": "In battle the PC uses Q to dodge and E to parry; E is also interact and skills, which are Square on the PS5. So parry is R (R1) here, and E stays Square.",
+ "sources": [
+  "https://primagames.com/tips/clair-obscur-expedition-33-complete-controls"
+ ],
+ "actions": [
+  {
+   "label": "Interactuar / habilidades",
+   "ps5": "SQUARE",
+   "pc": [
+    "E",
+    ""
+   ]
+  },
+  {
+   "label": "Esquivar / volver",
+   "ps5": "CIRCLE",
+   "pc": [
+    "Q",
+    "BACKSPACE"
+   ]
+  },
+  {
+   "label": "Parry / golpe",
+   "ps5": "R1",
+   "pc": [
+    "R",
+    "F"
+   ]
+  },
+  {
+   "label": "Saltar / confirmar / QTE",
+   "ps5": "CROSS",
+   "pc": [
+    "SPACE",
+    "ENTER"
+   ]
+  },
+  {
+   "label": "Objetos / estado del grupo",
+   "ps5": "TRIANGLE",
+   "pc": [
+    "V",
+    ""
+   ]
+  },
+  {
+   "label": "Disparar / gradiente",
+   "ps5": "R2",
+   "pc": [
+    "MOUSE1",
+    ""
+   ]
+  },
+  {
+   "label": "Correr",
+   "ps5": "R2",
+   "pc": [
+    "LSHIFT",
+    ""
+   ]
+  },
+  {
+   "label": "Apuntar libre",
+   "ps5": "L2",
+   "pc": [
+    "MOUSE2",
+    ""
+   ]
+  },
+  {
+   "label": "Caminar",
+   "ps5": "L1",
+   "pc": [
+    "LCTRL",
+    ""
+   ]
+  },
+  {
+   "label": "Cambiar personaje / huir",
+   "ps5": "L3",
+   "pc": [
+    "T",
+    ""
+   ]
+  },
+  {
+   "label": "Centrar cámara / pasar turno",
+   "ps5": "R3",
+   "pc": [
+    "C",
+    ""
+   ]
+  },
+  {
+   "label": "Mapa",
+   "ps5": "DPAD_UP",
+   "pc": [
+    "M",
+    "1"
+   ]
+  },
+  {
+   "label": "Campamento",
+   "ps5": "DPAD_DOWN",
+   "pc": [
+    "G",
+    "2"
+   ]
+  },
+  {
+   "label": "Cruceta ←",
+   "ps5": "DPAD_LEFT",
+   "pc": [
+    "3",
+    ""
+   ]
+  },
+  {
+   "label": "Cruceta →",
+   "ps5": "DPAD_RIGHT",
+   "pc": [
+    "4",
+    ""
+   ]
+  },
+  {
+   "label": "Menú de expedición",
+   "ps5": "OPTIONS",
+   "pc": [
+    "TAB",
+    ""
+   ]
+  },
+  {
+   "label": "Pausa",
+   "ps5": "TOUCHPAD",
+   "pc": [
+    "ESC",
+    ""
+   ]
+  }
+ ]
+}
