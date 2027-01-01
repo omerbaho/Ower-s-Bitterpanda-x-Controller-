@@ -4,9 +4,9 @@
 
 An ELF payload that lets you use third-party controllers on a jailbroken PS5 **as if they were a DualSense**. They connect to the PS5's own Bluetooth or to USB. Games need no patching.
 
-<img src="docs/img/panel-en.png" width="640" alt="Pairing and connected screens">
+<img src="docs/img/panel-en.png" width="640" alt="Pairing, connected and headphones screens">
 
-*The real panel, captured on a computer with a simulated controller.*
+*The real panel, captured on a computer with simulated devices. The pictures are of panel35. The headphones section comes with panel35 and is not in the panel33 file below.*
 
 **Latest version: 0.6.0-panel33.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
 
@@ -36,6 +36,8 @@ Not supported: Xbox 360 wireless receiver, Xbox One wireless adapter, Joy-Con ov
 
 ## Keyboard, mouse and racing wheels
 
+<img src="docs/img/kediler.png" width="640" alt="Two cats with headphones, a keyboard, a mouse and a wheel">
+
 All of these are off until you switch them on in the panel.
 
 - **Keyboard and mouse:** over USB, Bluetooth, or from a computer on the same network. The keys follow the game that runs; about 50 games have a layout ready.
@@ -43,12 +45,12 @@ All of these are off until you switch them on in the panel.
 - **GTA VI:** a 1:1 mouse, and keys that change by themselves in vehicles. It writes to the game's memory. Use it in single player only; online it can get your account banned.
 
 <p>
-<img src="docs/img/panel33/klavye-en.png" width="32%" alt="Keyboard and mouse">
-<img src="docs/img/panel33/tuslar-en.png" width="32%" alt="Keys for each game">
-<img src="docs/img/panel33/direksiyon-en.png" width="32%" alt="Racing wheel">
+<img src="docs/img/panel35/klavye-en.png" width="32%" alt="Keyboard and mouse">
+<img src="docs/img/panel35/tuslar-en.png" width="32%" alt="Keys for each game">
+<img src="docs/img/panel35/direksiyon-en.png" width="32%" alt="Racing wheel">
 </p>
 
-<img src="docs/img/panel33/pc-en.png" width="640" alt="The page on the computer">
+<img src="docs/img/panel35/pc-en.png" width="640" alt="The page on the computer">
 
 *The real panel; the connected devices and values are samples.* **[All screenshots](docs/SCREENSHOTS.md)**
 
@@ -63,12 +65,12 @@ All of these are off until you switch them on in the panel.
 **[Connection steps for each controller, with pictures](docs/CONNECT.md)**
 
 <p>
-<img src="docs/img/panel33/arama-en.png" width="32%" alt="Connecting over Bluetooth">
-<img src="docs/img/panel33/kol-en.png" width="32%" alt="Controller connected">
-<img src="docs/img/panel33/kod-en.png" width="32%" alt="Code for a Bluetooth keyboard">
+<img src="docs/img/panel35/arama-en.png" width="32%" alt="Connecting over Bluetooth">
+<img src="docs/img/panel35/kol-en.png" width="32%" alt="Controller connected">
+<img src="docs/img/panel35/kod-en.png" width="32%" alt="Code for a Bluetooth keyboard">
 </p>
 
-*panel33, captured on a computer with simulated devices. The battery value and the code are samples.*
+*panel35, captured on a computer with simulated devices. The battery value and the code are samples.*
 
 ## What has been tested
 

@@ -4,9 +4,9 @@
 
 Jailbreak'li PS5'te başka marka kolları **DualSense gibi** kullandıran bir program (ELF payload). Kol, PS5'in kendi Bluetooth'una ya da USB'ye bağlanır. Oyunları yamalamaya gerek yoktur.
 
-<img src="docs/img/panel-tr.png" width="640" alt="Eşleştirme ve bağlandı ekranları">
+<img src="docs/img/panel-tr.png" width="640" alt="Eşleştirme, bağlandı ve kulaklık ekranları">
 
-*Gerçek arayüz; bilgisayarda, taklit bir kolla alınmıştır.*
+*Gerçek arayüz; bilgisayarda, taklit cihazlarla alınmıştır. Resimler panel35 sürümündendir. Kulaklık bölümü panel35 ile gelir, aşağıdaki panel33 dosyasında yoktur.*
 
 **Son sürüm: 0.6.0-panel33.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
 
@@ -36,6 +36,8 @@ Desteklenmeyen: Xbox 360 kablosuz alıcısı, Xbox One kablosuz adaptörü, USB'
 
 ## Klavye, fare ve direksiyon
 
+<img src="docs/img/kediler.png" width="640" alt="İki kedi kulaklık, klavye, fare ve direksiyonla">
+
 Hepsi panelden açılır, başlangıçta kapalıdır.
 
 - **Klavye ve fare:** USB, Bluetooth ya da aynı ağdaki bir bilgisayar. Tuşlar açık olan oyuna göre seçilir, yaklaşık 50 oyunun hazır tuşu vardır.
@@ -43,12 +45,12 @@ Hepsi panelden açılır, başlangıçta kapalıdır.
 - **GTA VI:** 1:1 fare ve araca binince değişen tuşlar. Oyunun belleğine yazar. Yalnızca tek kişilik oyunda kullan, çevrimiçi oyunda hesabın yasaklanabilir.
 
 <p>
-<img src="docs/img/panel33/klavye-tr.png" width="32%" alt="Klavye ve fare">
-<img src="docs/img/panel33/tuslar-tr.png" width="32%" alt="Oyuna göre tuşlar">
-<img src="docs/img/panel33/direksiyon-tr.png" width="32%" alt="Direksiyon">
+<img src="docs/img/panel35/klavye-tr.png" width="32%" alt="Klavye ve fare">
+<img src="docs/img/panel35/tuslar-tr.png" width="32%" alt="Oyuna göre tuşlar">
+<img src="docs/img/panel35/direksiyon-tr.png" width="32%" alt="Direksiyon">
 </p>
 
-<img src="docs/img/panel33/pc-tr.png" width="640" alt="Bilgisayardaki sayfa">
+<img src="docs/img/panel35/pc-tr.png" width="640" alt="Bilgisayardaki sayfa">
 
 *Gerçek arayüz; bağlı cihazlar ve değerler örnektir.* **[Bütün ekran görüntüleri](docs/GORUNTULER.md)**
 
@@ -65,12 +67,12 @@ Hepsi panelden açılır, başlangıçta kapalıdır.
 **[Kol kol bağlanma adımları (görselli)](docs/BAGLANMA.md)**
 
 <p>
-<img src="docs/img/panel33/arama-tr.png" width="32%" alt="Bluetooth ile bağlanma">
-<img src="docs/img/panel33/kol-tr.png" width="32%" alt="Kol bağlandı">
-<img src="docs/img/panel33/kod-tr.png" width="32%" alt="Bluetooth klavye kodu">
+<img src="docs/img/panel35/arama-tr.png" width="32%" alt="Bluetooth ile bağlanma">
+<img src="docs/img/panel35/kol-tr.png" width="32%" alt="Kol bağlandı">
+<img src="docs/img/panel35/kod-tr.png" width="32%" alt="Bluetooth klavye kodu">
 </p>
 
-*panel33, bilgisayarda taklit cihazlarla alındı. Pil değeri ve kod örnektir.*
+*panel35, bilgisayarda taklit cihazlarla alındı. Pil değeri ve kod örnektir.*
 
 ## Ne denendi?
 
