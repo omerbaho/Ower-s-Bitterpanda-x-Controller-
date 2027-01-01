@@ -5,6 +5,8 @@
  * as DualSense devices at the PS5 system level.
  */
 
+#include "../include/sound_out.h"
+#include "../include/usb_sound.h"
 #include "../include/anycontroller.h"
 #include "../include/controller.h"
 #include "../include/notice.h"
@@ -176,9 +178,113 @@ static Slot      slots[MAX_CONTROLLERS];
 static uint64_t  next_attach_us;
 static bool      vpad_failure_notified;
 
+/* ---- headphones on the cable: in a pad's jack, or by themselves ------------- */
+
+#define PHONES_USB     MAX_CONTROLLERS          /* USB headphones, taken over if that is chosen */
+#define PHONES_GONE_MS 600                      /* a loose plug is no end */
+#define PHONES_SCAN_MS 2000
+
+static struct {
+    UsbSound *u;
+    char      name[16];
+    long      there_ms, retry_ms;
+    int       failed;
+    bool      told;
+} phones[MAX_CONTROLLERS + 1];
+
+static void phones_stop(int i, bool give_back)
+{
+    usb_sound_close(phones[i].u, give_back);
+    memset(&phones[i], 0, sizeof(phones[i]));
+    sound_out_shows(i, NULL, NULL);
+}
+
+/* Devices that are not to be taken for USB headphones. */
+static bool phones_skip(const char *name)
+{
+    for (int i = 0; i < MAX_CONTROLLERS; i++) {
+        const UsbDevice *dev = usb_device(controllers[i].fd);
+        if (controllers[i].state == CTRL_STATE_CONNECTED && dev && strcmp(dev->name, name) == 0 &&
+            (controllers[i].driver->type != CTRL_TYPE_GENERIC_HID || usb_hid_is_ds4(dev->vendor_id, dev->product_id)))
+            return true;
+    }
+    return false;
+}
+
+static void phones_pads(long now)
+{
+    for (int i = 0; i < MAX_CONTROLLERS; i++) {
+        Controller *ctrl = &controllers[i];
+        const UsbDevice *dev = usb_device(ctrl->fd);
+        int client = -1, rate = 0;
+
+        if (ctrl->state == CTRL_STATE_CONNECTED && dev && ctrl->driver->phones && sound_out_jacks())
+            client = ctrl->driver->phones(ctrl, now, &rate);
+        if (client >= 0)
+            phones[i].there_ms = now;
+        if (phones[i].u) {
+            bool runs = usb_sound_tick(phones[i].u, now);
+            if (!runs || now - phones[i].there_ms > PHONES_GONE_MS) {
+                bool told = phones[i].told && client >= 0;
+                phones_stop(i, false);
+                phones[i].told = told;
+                phones[i].retry_ms = now + 1000;
+            }
+        } else if (client >= 0 && now >= phones[i].retry_ms && phones[i].failed < 5) {
+            phones[i].u = usb_sound_open(dev->name, client, rate);
+            phones[i].retry_ms = now + 3000;
+            if (!phones[i].u) {
+                phones[i].failed++;
+                continue;
+            }
+            sound_out_shows(i, usb_hid_is_ds4(dev->vendor_id, dev->product_id) ? "ds4" : client ? "xbox" : "pad",
+                            usb_hid_is_ds4(dev->vendor_id, dev->product_id) ? "DualShock 4" : ctrl->driver->name);
+            if (!phones[i].told)
+                notice("Kulaklık kolda bulundu. Ses oradan da gelecek");
+            phones[i].told = true;
+        } else if (client < 0) {
+            phones[i].failed = 0;
+            phones[i].told = false;
+        }
+    }
+}
+
+static void phones_usb(long now)
+{
+    const int i = PHONES_USB;
+    char product[40] = "";
+
+    if (phones[i].u && !sound_out_usb()) {
+        phones_stop(i, true);
+    } else if (phones[i].u) {
+        if (!usb_sound_tick(phones[i].u, now)) {
+            phones_stop(i, false);
+            phones[i].retry_ms = now + 1000;
+            notice("USB kulaklık ayrıldı");
+        }
+    } else if (sound_out_usb() && now >= phones[i].retry_ms) {
+        phones[i].retry_ms = now + PHONES_SCAN_MS;
+        if (usb_sound_headset(phones[i].name, product, phones_skip) &&
+            (phones[i].u = usb_sound_open(phones[i].name, 0, 0))) {
+            sound_out_shows(i, "usb", product);
+            notice("USB kulaklık bağlandı");
+        }
+    }
+}
+
+static void phones_tick(void)
+{
+    long now = now_ms();
+
+    phones_pads(now);
+    phones_usb(now);
+    sound_out_poll(now);
+}
+
 static void release_usb(int i)
 {
     Controller *ctrl = &controllers[i];
+    phones_stop(i, false);
     if (ctrl->driver && ctrl->driver->cleanup)
         ctrl->driver->cleanup(ctrl);
     usb_close_device(ctrl->fd);
@@ -921,6 +1027,7 @@ static void service_usb(void)
         if (controllers[i].state == CTRL_STATE_CONNECTED)
             poll_slot(i, now);
     expire_grace(now);
+    phones_tick();
 }
 
 /* The time to stop is over, whatever still goes on. The virtual pads outlive
@@ -953,7 +1060,9 @@ static bool console_awake(void)
                 if (controllers[i].state == CTRL_STATE_CONNECTED || vpads[i][0] || vpads[i][1])
                     drop_slot(i, "rest mode");
             kbm_let_go(false);
+            phones_stop(PHONES_USB, true);
             bt_sleep();
+            sound_out_stop();
             break;
         case SUS_DO_RESUME:
             klog_printf("[AnyController] awake again\n");
@@ -1055,7 +1164,9 @@ int main(void)
             drop_slot(i, "shutdown");
     kbm_let_go(true);
     inputs_shutdown();
+    phones_stop(PHONES_USB, true);
     bt_shutdown();
+    sound_out_stop();
     vpad_shutdown();
     usb_shutdown();
     while (!notice_quiet() && now_ms() < stop_asked_ms + STOP_WORK_MS)

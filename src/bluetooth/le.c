@@ -654,7 +654,7 @@ static void share_the_air(host_t *h, long now)
         for (i = 0; i < HOST_MAX_PADS; i++) h->links[i].le_s.rate_at = 0;
         return;
     }
-    for (i = 0; i < HOST_MAX_PADS; i++) classic += h->links[i].used && !h->links[i].le;
+    for (i = 0; i < HOST_MAX_PADS; i++) classic += h->links[i].used && !h->links[i].le ? (h->links[i].audio ? 2 : 1) : 0;
     if ((classic >= CROWD) == crowd) {
         h->crowd_at = 0;
     } else if (!h->crowd_at) {
@@ -702,7 +702,7 @@ void le_poll(host_t *h, long now)
 
     if (!h->le_ok) return;
     share_the_air(h, now);
-    if (now < h->pair_until) want = 1;
+    if (now < h->pair_until && !h->search_audio) want = 1;
     if (h->le_listen) want = 1;                 /* AnyController: for paired ones, see mind_the_door() */
     for (i = 0; i < HOST_MAX_PADS; i++)
         if (h->links[i].used && ((h->links[i].le && !h->links[i].connected) || h->links[i].off_at)) want = 0;

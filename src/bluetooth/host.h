@@ -49,6 +49,11 @@ typedef struct {
     void (*on_kbm)(void *ud, int slot, const uint8_t *key, const uint8_t *mouse);
     /* A keyboard being paired: this has to be typed on it, then Enter. */
     void (*on_code)(void *ud, const char *code);
+    /* AnyController: headphones begin to play, at this rate. */
+    void (*on_headset)(void *ud, int rate);
+    /* The sound for them: into `stereo` this many pairs, silence where there are none.
+     * With NULL only how many there are. From within the host's waits too. */
+    int  (*sound)(void *ud, float *stereo, int frames);
 } host_events;
 
 /* Prepares the controller and loads the paired pads from db_path. Returns
@@ -65,6 +70,23 @@ int  host_search(host_t *h, int ms);
 /* AnyController: whether keyboards and mice are looked for and let in too. Those
  * that are connected stay: see host_power_off(). */
 void host_accept_kbm(host_t *h, int on);
+
+/* AnyController: headphones (a2dp.c). One pair at a time, and never found by the search
+ * for pads: they have one of their own. high: more bits for the sound, and more air. */
+void host_headset_allow(host_t *h, int on, int high);
+int  host_headset_search(host_t *h, int ms);                    /* as host_search() */
+void host_headset_call(host_t *h, const unsigned char addr[6]); /* paired ones */
+void host_headset_end(host_t *h);
+enum { HEADSET_NONE, HEADSET_CALLING, HEADSET_PAIRING, HEADSET_SETUP, HEADSET_PLAYS };
+typedef struct {
+    int stage;
+    unsigned char addr[6];
+    const char *name;           /* NULL or "" if not known */
+    const char *why;            /* the last try failed: "none", "format", "setup", else "" */
+    unsigned packets, silent, lost, stalls;
+    int bitpool;
+} host_headset;
+void host_headset_get(const host_t *h, host_headset *out);
 
 /* AnyController: what the PS5's log tells. It has a new controller: its link is
  * set up. It disconnects one of its own: the events of that are for the system. */
@@ -83,6 +105,9 @@ void host_emergency(void);
 
 /* Game rumble: changes the motors only, and sends nothing if they are the same. */
 void host_rumble(host_t *h, int slot, uint8_t strong, uint8_t weak);
+
+/* AnyController: sound for a pad's own jack, a whole output report. 0: not now. */
+int  host_sound_report(host_t *h, int slot, const unsigned char *r, int n);
 
 /* For how long no controller of the PS5's own could have called, ms. Searching and
  * pairing shut the door on them; one that is not heard gives up after some 5 s. */
@@ -129,6 +154,7 @@ typedef struct {
     uint16_t vid, pid;
     int slot;                   /* where it is connected, -1: it is not */
     int kbm;                    /* a keyboard or mouse */
+    int audio;                  /* headphones */
 } host_saved;
 int  host_saved_count(const host_t *h);
 int  host_saved_get(const host_t *h, int i, host_saved *out);

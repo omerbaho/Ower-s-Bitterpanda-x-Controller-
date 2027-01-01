@@ -16,6 +16,7 @@ typedef struct {
     const pad_profile *profile;
     pad_state          state;
     unsigned           count;
+    bool               phones;
     union { uint8_t bytes[PROFILE_CTX_MAX]; uint64_t align; } ctx;
 } Ns2;
 
@@ -54,6 +55,8 @@ static int ns2_usb_parse(Controller *ctrl, const uint8_t *r, int len, Normalized
     if (len < 1 || s->profile->parse(s->ctx.bytes, r, len, &s->state) == PARSE_NONE)
         return -1;
     pad_to_normalized(&s->state, out);
+    if (r[0] == 0x09 && len > 14)               /* its jack: 5 and D headphones, 7 and F with a microphone */
+        s->phones = (r[14] & 0x05) == 0x05;
     /* Only the whole report (0x05) measures the battery; in the pad's own one
      * the level is just the starting guess, "full". */
     if (r[0] != 0x05)
@@ -72,6 +75,15 @@ static void ns2_usb_motors(Controller *ctrl, int port, uint8_t large, uint8_t sm
     usb_write_report(ctrl->fd, r, sizeof(r));
 }
 
+static int ns2_usb_phones(Controller *ctrl, long now, int *rate)
+{
+    const Ns2 *s = ctrl->priv;
+
+    (void)now;
+    (void)rate;
+    return s && s->phones ? 0 : -1;
+}
+
 static void ns2_usb_cleanup(Controller *ctrl)
 {
     free(ctrl->priv);
@@ -88,6 +100,7 @@ static const ControllerDriver ns2_usb_driver = {
     .parse_input = ns2_usb_parse,
     .rumble      = ns2_usb_motors,
     .refresh_ms  = 20,
+    .phones      = ns2_usb_phones,
     .cleanup     = ns2_usb_cleanup,
 };
 

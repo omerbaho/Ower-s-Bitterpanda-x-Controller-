@@ -110,6 +110,7 @@ static int ds4_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
             st->battery_pct = (uint8_t)(level * 100 / full);
             st->charging = (uint8_t)(cable && level < full);
             st->has_battery = 1;
+            st->phones = r[30] >> 5 & 1;
         }
         return PARSE_OK;
     }
@@ -125,6 +126,7 @@ static int ds4_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
         st->battery_pct = (uint8_t)(level * 100 / full);
         st->charging = (uint8_t)(cable && level < full);
         st->has_battery = 1;
+        st->phones = r[32] >> 5 & 1;
     }
     if (n >= 45 && r[35] > 0) {
         sony_touch(r + 37, st, 0);
@@ -136,7 +138,8 @@ static int ds4_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
 
 /* Output report 0x11: 73 bytes after the id, then the CRC.
  *   [1] 0xC0 | report interval  [2] 0x20  [3] 0xF3 (rumble, light bar)
- *   [4] 0x04  [6] weak motor  [7] strong motor  [8..10] light bar RGB */
+ *   [4] 0x04  [6] weak motor  [7] strong motor  [8..10] light bar RGB
+ *   [21] [22] loudness of the jack, left and right */
 static int ds4_output(void *ctx, const pad_output *o, uint8_t *b, int max)
 {
     const int len = 1 + 73 + 4;
@@ -154,6 +157,7 @@ static int ds4_output(void *ctx, const pad_output *o, uint8_t *b, int max)
     b[8] = o->r;
     b[9] = o->g;
     b[10] = o->b;
+    b[21] = b[22] = 0x50;               /* its jack, all the way: sound_out.c is quieter */
     crc32_seal_output(b, len);
     return len;
 }

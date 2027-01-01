@@ -5,6 +5,7 @@
 
 #include "host.h"
 #include "profiles.h"
+#include "sbc.h"
 
 #include <stdint.h>
 
@@ -38,6 +39,8 @@
 #define OP_READ_SCAN_ENABLE     0x0C19
 #define OP_READ_AUTH_ENABLE     0x0C1F
 #define OP_READ_SSP_MODE        0x0C55
+#define OP_WRITE_LINK_TIMEOUT   0x0C37
+#define OP_REMOTE_NAME          0x0419
 
 #define CID_SIGNALING   0x0001
 #define PSM_SDP         0x0001
@@ -114,6 +117,10 @@
 #define T_CHAN_CONNECT  2500
 #define T_SEC_STALL      800    /* AnyController: a step of the encryption not heard of by then is asked about */
 #define T_AUTH_STALL    3000    /* ... and an authentication started again */
+#define T_LOST_CALL     6500    /* headphones: no word of the link by then, though a call ends after 5.1 s */
+#define T_LOST_ACCEPT   1500
+#define T_LOOKED_AT     3000    /* the first moments, when they still ask things */
+#define T_THERE_ALONE  15000    /* between two looks whether headphones are there, with no pad of ours */
 #define T_LINKED_WAIT   2500    /* ... and a pad that the chip says is linked already called again */
 #define HOST_MINE          8
 #define T_CFG_RESEND    1200
@@ -218,6 +225,8 @@ typedef struct {
     long t_state, t_cfg;
     unsigned refused;
     long retry_at;
+    int mtu;                /* AnyController: the most the other side takes in one frame */
+    int theirs;             /* ... it opened the channel */
 } chan;
 
 /* A paired pad. Classic pads keep a link key; LE pads a long-term key
@@ -231,6 +240,7 @@ typedef struct {
     uint8_t rand[8], irk[16], has_irk;
     int seen;                   /* AnyController: connected since this run began; not stored */
     uint8_t kbm;                /* AnyController: a keyboard or mouse */
+    uint8_t audio;              /* ... headphones */
 } db_rec;
 
 /* Key types of the store that are none of Bluetooth's: a DualShock 3, which has
@@ -320,6 +330,33 @@ typedef struct {
     uint16_t ns2_odd;               /* another handle that sent something */
 } le_link;
 
+#define HP_RING 8
+#define HP_TRIES 3              /* links made again by themselves until one plays */
+
+/* AnyController: headphones, see a2dp.c. */
+typedef struct {
+    int stage;
+    long t_stage, t_theirs;         /* since then; the headset's last question */
+    uint8_t label, waiting;         /* our question that waits for its answer, 0: none */
+    unsigned char cmd[16];
+    int cmd_len, tries;
+    long t_cmd;
+    int8_t n_seps, i_sep;           /* where sound can go to; -1: not asked yet */
+    uint8_t seps[12], seid;
+    int have_caps, cfg_ok, theirs;  /* the format is chosen, agreed; the headset chose it */
+    int asked_media;
+    unsigned char cfg[4];
+    int rate, bitpool, frames;      /* frames of SBC in a packet */
+    sbc_t sbc;
+    uint16_t seq;
+    uint32_t stamp;
+    long t_play, t_sent, t_there;
+    long t_in[HP_RING];             /* packets on their way */
+    int in_at, n_in;
+    long t_stuck, rest_until;
+    unsigned packets, silent, lost, stalls;
+} a2dp_link;
+
 typedef struct {
     int used;
     unsigned char addr[6];
@@ -396,6 +433,10 @@ typedef struct {
         int trust, doubts, off;     /* its answers fit what it reported; they do not; it is not asked */
         int fixed;                  /* reports that had been lost, as its answers showed */
     } ask;
+    int audio;                      /* AnyController: headphones, `hp` is theirs */
+    int called;                     /* we made the link */
+    int looked;                     /* for a link nobody told us of */
+    a2dp_link hp;
 } link_t;
 
 struct host {
@@ -519,6 +560,12 @@ struct host {
     struct { unsigned char addr[6]; uint8_t used, n; } ns2_tries[HOST_MAX_PADS];    /* see ns2.c */
     link_t *asked;              /* the link a "still there?" question is about */
     int kbm_on;                 /* keyboards and mice are let in */
+    int hp_on, hp_high;         /* headphones too, and with more bits */
+    int search_audio;           /* the search that goes on is for them alone */
+    unsigned char hp_call[6];   /* to be called at hp_call_at, 0: none */
+    long hp_call_at;
+    int hp_left;                /* links that may still be made again */
+    char hp_why[12];            /* why the last try came to nothing */
     unsigned char code_addr[6]; /* a keyboard that wants to be paired with a code */
     int code_wanted;
 };
@@ -538,6 +585,24 @@ void link_ready(host_t *h, link_t *l);
 void link_input(host_t *h, link_t *l, const unsigned char *rep, int len);
 int  l2_send(host_t *h, link_t *l, unsigned cid, const unsigned char *d, int len);
 void init_tick(host_t *h, link_t *l, long now);
+void pool_expire(acl_pool *p);
+int  reads_full(host_t *h);
+void headset_there(host_t *h, link_t *l);
+void headset_name(host_t *h, link_t *l);
+void chan_connect(host_t *h, link_t *l, chan *c);
+void chan_tick(host_t *h, link_t *l, chan *c, long now);
+
+/* a2dp.c */
+int  class_is_headset(uint32_t cod);
+void a2dp_begin(link_t *l);
+chan *a2dp_channel(link_t *l, unsigned psm);
+void a2dp_sdp(host_t *h, link_t *l, const unsigned char *d, int len);
+void a2dp_signal(host_t *h, link_t *l, const unsigned char *d, int len);
+void a2dp_step(host_t *h, link_t *l, long now);
+void a2dp_play(host_t *h, link_t *l);
+void a2dp_failed(host_t *h, link_t *l, const char *why, int final);
+void a2dp_sent(link_t *l, int n);
+void a2dp_pump(host_t *h, link_t *l, long now);
 int  code_mode(const host_t *h, const link_t *l);       /* pair it with a code on the screen */
 void code_failed(host_t *h, link_t *l);                 /* the other way next time */
 void code_show(host_t *h, link_t *l, const char *code);

@@ -36,3 +36,11 @@ hid-sony.
 The tile in Media (`src/tile.c`) and the page that the PS5's browser keeps for it
 (`panel/start.html`) work as OmniPad CE's by Spaced1127 and AnyPad PS5's by
 elmonomalvad0 do (both GPL-3.0). The cats are drawn after the user's own.
+
+Headphones (`a2dp.c`, `sbc.c`, `src/sound_source.c`, `src/sound_out.c`) are our own
+code. How the console's sound is captured was learnt from
+[FGG-PlayPods](https://github.com/FGGstore/FGG-PlayPods),
+[BlueV](https://github.com/0xZ3n0x/BlueV) and
+[HearBridge](https://github.com/X-F1REBALL-X/HearBridge-PS5) (GPL-3.0), what the
+PS5's chip can take beside controllers from their users' reports, and report 0x17 of
+the DualShock 4 from [DS4AudioStreamer](https://github.com/nefarius/DS4AudioStreamer) (MIT).

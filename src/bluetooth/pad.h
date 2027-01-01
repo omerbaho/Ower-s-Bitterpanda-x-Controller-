@@ -42,6 +42,7 @@ typedef struct {
 
     uint8_t  has_battery;
     uint8_t  battery_pct, charging;
+    uint8_t  phones;                /* AnyController: headphones are in its jack */
 
     /* AnyController: a Joy-Con also says what it is as half of a pair, held
      * upright. The fields above are always the pad used alone, sideways. */

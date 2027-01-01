@@ -191,8 +191,9 @@ h2{font-size:1.3125rem;font-weight:700;letter-spacing:-.01em;line-height:1.2}
 .small:disabled{opacity:.5;cursor:default}
 .small.sure{background:var(--bad);border-color:var(--bad);color:#fff}
 .more{margin-top:.9rem}
-#hapNow,#sndNow{margin-top:.75rem}
-#sSnd h3{font-size:1rem;font-weight:700;margin:1.5rem 0 0}
+#hapNow,#sndNow,#hpJNow,#hpUNow,#hpHigh+.hint{margin-top:.75rem}
+.duo{display:flex;gap:1.25rem;margin:.9rem 0 .8rem}.duo svg{width:min(10.5rem,calc(50% - .625rem));height:auto;aspect-ratio:200/130;overflow:visible}
+#sSnd h3,#sHp h3{font-size:1rem;font-weight:700;margin:1.5rem 0 0}
 .small[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--ground)}
 summary{font-size:1.3125rem;font-weight:700;letter-spacing:-.01em;cursor:pointer;padding:.25rem 0}
 pre{margin:1rem 0;padding:.9rem;background:var(--press);border-radius:.5rem;font:400 .8125rem/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:22rem;overflow:auto}
@@ -290,12 +291,16 @@ html.tv .hint,html.tv .who span{font-size:1.0625rem}
 <div class="rest">
   <section><h2 id="hPads"></h2><div class="none" id="none"><svg class="nap" aria-hidden="true"><use href="#c-sleep"/></svg><p class="hint" id="noPads"></p></div><ul class="rows" id="pads"></ul><p class="hint" id="rumble"></p><p class="hint" id="teachHint"></p></section>
   <section id="sMap" hidden><h2 id="hMap"></h2><p class="hint" id="pMap"></p><div id="mapRows"></div><div class="btns" id="mapBtns"></div></section>
+  <section id="sHp" hidden><h2 id="hHp"></h2><div class="duo" aria-hidden="true"><svg viewBox="0 0 200 130"><use href="#c-hp"/></svg></div><p class="hint" id="pHp"></p><p class="hint" id="hpSrc"></p><div id="hpVol"></div>
+    <h3 id="hHpBt"></h3><p class="hint" id="hpNow" aria-live="polite"></p><div class="more btns" id="hpDo"></div><div id="hpHigh"></div><p class="hint" id="pHpBt"></p>
+    <h3 id="hHpJ"></h3><p class="hint" id="pHpJ"></p><div class="more btns" id="hpJ" role="group" aria-labelledby="hHpJ"></div><p class="hint" id="hpJNow"></p>
+    <h3 id="hHpU"></h3><p class="hint" id="pHpU"></p><div class="more btns" id="hpU" role="group" aria-labelledby="hHpU"></div><p class="hint" id="hpUNow"></p></section>
   <section id="sInp" hidden><h2 id="hInp"></h2><p class="hint" id="pInp"></p>
-    <h3 id="hKbm"></h3><p class="hint" id="pKbm"></p><div class="more btns" id="kbmOn" role="group" aria-labelledby="hKbm"></div><p class="hint" id="kbmNow"></p><div class="more btns" id="kbmDo"></div><p class="hint" id="kbmBt"></p><div id="kbmGame"></div>
+    <h3 id="hKbm"></h3><div class="duo" aria-hidden="true"><svg viewBox="0 0 200 130"><use href="#c-kb"/></svg><svg viewBox="0 0 200 130"><use href="#c-mouse"/></svg></div><p class="hint" id="pKbm"></p><div class="more btns" id="kbmOn" role="group" aria-labelledby="hKbm"></div><p class="hint" id="kbmNow"></p><div class="more btns" id="kbmDo"></div><p class="hint" id="kbmBt"></p><div id="kbmGame"></div>
     <h3 id="hNet"></h3><p class="hint" id="pNet"></p><div class="more btns" id="netOn" role="group" aria-labelledby="hNet"></div><p class="hint" id="netNow"></p>
     <h3 id="hGta"></h3><p class="hint" id="pGta"></p><div class="more btns" id="gtaOn" role="group" aria-labelledby="hGta"></div><p class="hint" id="gtaNow"></p>
     <h3 id="hKeys"></h3><p class="hint" id="pKeys"></p><div id="keysPick"></div><div id="kbmSet"></div><details id="keysBox" class="more"><summary id="keysSum"></summary><ul class="keys" id="keys"></ul><div class="more btns" id="keysEnd"></div></details>
-    <h3 id="hWh"></h3><p class="hint" id="pWh"></p><div class="more btns" id="whOn" role="group" aria-labelledby="hWh"></div><p class="hint" id="whNow"></p><div id="whLive" hidden><b id="whName"></b><span id="whAngle"></span><i class="turn"><i id="whTurn"></i></i><div id="whBars"></div></div><div id="whTeach"></div><div id="whSet"></div><p class="hint" id="dsHint"></p></section>
+    <h3 id="hWh"></h3><div class="duo" aria-hidden="true"><svg viewBox="0 0 200 130"><use href="#c-wheel"/></svg></div><p class="hint" id="pWh"></p><div class="more btns" id="whOn" role="group" aria-labelledby="hWh"></div><p class="hint" id="whNow"></p><div id="whLive" hidden><b id="whName"></b><span id="whAngle"></span><i class="turn"><i id="whTurn"></i></i><div id="whBars"></div></div><div id="whTeach"></div><div id="whSet"></div><p class="hint" id="dsHint"></p></section>
   <section id="sHap"><h2 id="hHap"></h2><p class="hint" id="pHap"></p><div class="more btns" id="hap" role="group" aria-labelledby="hHap"></div><p class="hint" id="hapNow"></p><div id="sSnd"><h3 id="hSnd"></h3><p class="hint" id="pSnd"></p><div class="more btns" id="snd" role="group" aria-labelledby="hSnd"></div><p class="hint" id="sndNow"></p></div></section>
   <section id="sSaved"><h2 id="hSaved"></h2><p class="hint" id="pSaved"></p><ul class="rows" id="saved"></ul><div class="more" id="wipe"></div></section>
   <section id="sRoom"><h2 id="hRoom"></h2><p class="hint" id="pRoom"></p><div class="more btns" id="room"></div></section>
@@ -308,6 +313,15 @@ html.tv .hint,html.tv .who span{font-size:1.0625rem}
 'use strict';
 var T={
 tr:{other:'English',about:function(v){return 'Sürüm '+v+'. AnyController projesinden uyarlandı, GPL-3.0 lisanslı.'},
+ hp:{h:'Kulaklık',p:'Oyunun sesini kulaklığa verir. Televizyonun sesi açık kalır, istersen televizyondan kıs. Mikrofon çalışmaz.',
+  src:{none:'Bu konsolda oyunun sesi alınamadı.',wait:'Oyunun sesi bekleniyor. Bir oyun aç.'},
+  vol:'Ses düzeyi',bt:'Bluetooth kulaklık',find:'Kulaklık ara',again:'Kulaklık ara',call:function(n){return(n||'Son kulaklık')+' ile bağlan'},end:'Bağlantıyı kes',quit:'Vazgeç',
+  idle:'Bağlı kulaklık yok.',looking:function(n){return'Kulaklığı eşleştirme moduna al, konsola yakın tut. Aranıyor, '+n+' sn.'},busy:'Kulaklık bağlanıyor.',plays:function(n){return(n||'Kulaklık')+' bağlı. Ses kulaklıkta.'},
+  why:{none:'Kulaklığa ulaşılamadı. Açık ve yakında olduğuna bak.',format:'Bu kulaklığın ses biçimi desteklenmiyor.',setup:'Kulaklık bağlanamadı. Kapatıp aç, sonra tekrar ara.',key:'Eşleşme bozulmuş. Kulaklığı eşleştirme moduna alıp yeniden ara.'},
+  high:'Ses kalitesi',highs:['Normal','Yüksek'],note:'Bluetooth’ta ses biraz geç gelir. Kollar takılırsa kaliteyi Normal’de tut ve DualSense’i kabloyla kullan: kulaklık ve kollar aynı Bluetooth’u paylaşır. Kulaklık çalarken yeni kol eklemek için sayfanın başındaki düğmeye bas.',
+  j:'Kola takılan 3,5 mm kulaklık',jP:'DualShock 4’te kablolu ve kablosuz, Xbox ve Switch 2 Pro kollarında yalnızca USB kablosuyla çalışır. Xbox kolu Bluetooth’ta ses taşımaz. DualSense’in girişini PS5 kendisi çalar.',js:['Kapalı','Otomatik'],
+  jNow:function(n){return'Çalıyor: '+n+'.'},
+  u:'USB kulaklık',uP:'PS5 çoğu USB kulaklığı kendisi çalar. Seninkinden ses gelmiyorsa programın çalmasını dene.',us:['PS5’e bırak','Program çalsın'],uNo:'USB kulaklık bulunamadı.',less:'azalt',more:'artır'},
  steps:['Tuşu tut','Bırak','Eşleşiyor','Bağlandı'],
  opening:['Bluetooth açılıyor','Birkaç saniye sürer.'],
  error:['Bluetooth yanıt vermiyor','PS5’i tamamen kapatıp aç, jailbreak yap ve dosyayı yeniden gönder.'],
@@ -385,6 +399,15 @@ tr:{other:'English',about:function(v){return 'Sürüm '+v+'. AnyController proje
  l3:['Sol çubuğun üstüne bastır','Tık sesi gelene kadar içeri bastır.','sol çubuğa basma'],r3:['Sağ çubuğun üstüne bastır','Tık sesi gelene kadar içeri bastır.','sağ çubuğa basma'],
  create:['Ortadaki sol küçük tuşa bas','Select, Share ya da View yazabilir.','ortadaki sol tuş'],options:['Ortadaki sağ küçük tuşa bas','Start, Options ya da Menu yazabilir.','ortadaki sağ tuş'],ps:['Ana menü tuşuna bas','Ortadaki logo ya da Home tuşu.','ana menü tuşu']}},
 en:{other:'Türkçe',about:function(v){return 'Version '+v+'. Adapted from the AnyController project, GPL-3.0 licence.'},
+ hp:{h:'Headphones',p:'Sends the game’s sound to headphones. The TV keeps playing, so turn it down there if you like. The microphone does not work.',
+  src:{none:'The game’s sound could not be captured on this console.',wait:'Waiting for the game’s sound. Start a game.'},
+  vol:'Volume',bt:'Bluetooth headphones',find:'Find headphones',again:'Find headphones',call:function(n){return'Connect '+(n||'the last pair')},end:'Disconnect',quit:'Cancel',
+  idle:'No headphones connected.',looking:function(n){return'Put the headphones in pairing mode and keep them near the console. Searching, '+n+' s.'},busy:'Connecting the headphones.',plays:function(n){return(n||'Headphones')+' connected and playing.'},
+  why:{none:'The headphones could not be reached. Check that they are on and near.',format:'The sound format of these headphones is not supported.',setup:'The headphones did not connect. Turn them off and on, then search again.',key:'The pairing is broken. Put the headphones in pairing mode and search again.'},
+  high:'Sound quality',highs:['Normal','High'],note:'Bluetooth sound arrives a little late. If controllers stutter, keep the quality at Normal and use the DualSense on its cable: headphones and controllers share the same Bluetooth. To add a controller while headphones play, use the button at the top of this page.',
+  j:'3.5 mm headphones in a controller',jP:'Works on the DualShock 4 with or without its cable, and on Xbox and Switch 2 Pro controllers only over USB. An Xbox controller carries no sound over Bluetooth. The PS5 itself plays to the DualSense’s jack.',js:['Off','Automatic'],
+  jNow:function(n){return'Playing: '+n+'.'},
+  u:'USB headphones',uP:'The PS5 plays to most USB headphones by itself. If yours stay silent, let this program try.',us:['Leave to the PS5','Play from here'],uNo:'No USB headphones found.',less:'less',more:'more'},
  steps:['Hold','Let go','Pairing','Connected'],
  opening:['Starting Bluetooth','This takes a few seconds.'],
  error:['Bluetooth does not answer','Turn the PS5 off completely and on again, jailbreak it, and send the file again.'],
@@ -492,7 +515,7 @@ function catIs(k){
 function flash(k){done=k;show();setTimeout(function(){if(done===k){done='';show()}},1200)}
 function hex(n){return('000'+n.toString(16)).slice(-4)}
 function isKbm(p){return p.usb&&!p.vid&&p.pid===0x4b4d}
-function nameOf(p){return p.addr&&p.kbm?t.inp.kbAny:p.kbm?t.inp.kb[p.kbm]:isKbm(p)?t.inp.kbm:p.name==='Direksiyon'?t.inp.wh:p.vid===0x0810?p.name:p.name&&/^NES/.test(p.name)?p.name:NAMES[p.vid*65536+p.pid]||(p.name&&!p.generic?p.name:p.vid===0x2dc8?'8BitDo':t.ctrl+(p.vid?' '+hex(p.vid)+':'+hex(p.pid):''))}
+function nameOf(p){return p.addr&&p.audio?p.name||t.hp.h:p.addr&&p.kbm?t.inp.kbAny:p.kbm?t.inp.kb[p.kbm]:isKbm(p)?t.inp.kbm:p.name==='Direksiyon'?t.inp.wh:p.vid===0x0810?p.name:p.name&&/^NES/.test(p.name)?p.name:NAMES[p.vid*65536+p.pid]||(p.name&&!p.generic?p.name:p.vid===0x2dc8?'8BitDo':t.ctrl+(p.vid?' '+hex(p.vid)+':'+hex(p.pid):''))}
 
 /* The shell, its nub, the fill, and a bolt while it charges. */
 function batteryIcon(pct,charging){
@@ -676,7 +699,7 @@ function show(){
         if(p.own)confirmPair(g,'u'+p.slot,t.unteach,t.unteachSure,function(){post('unteach','slot='+p.slot)})}
       if(!p.usb)g.appendChild(btn(t.turnOff,'small',function(){sentOff[p.slot]=Date.now();post('off','slot='+p.slot)}));
       li.append(w,g);el.appendChild(li)})});
-  drawMap(s);drawInputs(s);
+  drawMap(s);drawPhones(s);drawInputs(s);
   text($('rumble'),s&&live.some(function(p){return p.rumbles})?(s.rumble<0?t.rx:s.rumble===2?t.r2:s.rumble===1&&!(s.haptics&&s.haptics.state==='felt')?t.r1:''):'');
   text($('teachHint'),s&&!s.lesson&&live.some(function(p){return p.generic&&!p.own})?t.teachHint:'');
   $('sHap').hidden=!(s&&s.haptics);text($('hHap'),t.hap);text($('pHap'),t.hapP);
@@ -741,6 +764,28 @@ var OUTS=['CROSS','CIRCLE','SQUARE','TRIANGLE','L1','R1','L2','R2','L3','R3','DP
 /* The keys of the games: their list, and those that are shown. */
 var keySets=null,keySet=null,gotSet='',askSet='',editSet='';
 function read(what,ok,no){fetch('/api/'+what,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(v){ok(v);show()}).catch(no)}
+/* Headphones: Bluetooth, in a controller's jack, USB. */
+function drawPhones(s){
+  var h=s&&s.hp,x=t.hp;$('sHp').hidden=!h;if(!h)return;
+  function send(a){return function(){post('headphones',a)}}
+  function row(el,label){var d=document.createElement('div'),a=document.createElement('span'),g=document.createElement('div');d.className='inp';a.textContent=label;g.className='btns';d.append(a,g);el.appendChild(d);return g}
+  function two(el,labels,now,name){labels.forEach(function(l,k){var b=btn(l,'small',send(name+'='+k));b.setAttribute('aria-pressed',k===now);el.appendChild(b)})}
+  text($('hHp'),x.h);text($('pHp'),x.p);text($('hpSrc'),h.source==='off'?'':x.src[h.source]||'');text($('hHpBt'),x.bt);text($('pHpBt'),x.note);
+  text($('hHpJ'),x.j);text($('pHpJ'),x.jP);text($('hHpU'),x.u);text($('pHpU'),x.uP);
+  redraw('hpVol',lang+h.volume,function(el){var g=row(el,x.vol),o=document.createElement('output'),a=btn('−','small',send('volume='+Math.max(0,h.volume-10))),b=btn('+','small',send('volume='+Math.min(100,h.volume+10)));
+    a.setAttribute('aria-label',x.vol+': '+x.less);b.setAttribute('aria-label',x.vol+': '+x.more);a.disabled=h.volume<=0;b.disabled=h.volume>=100;o.textContent=h.volume;g.append(a,o,b)});
+  text($('hpNow'),h.stage===4?x.plays(h.name):h.stage?x.busy:h.left?x.looking(h.left):x.why[h.why]||x.idle);
+  redraw('hpDo',[lang,h.stage,!!h.left,h.known,h.last,s.phase==='opening'||s.phase==='error'].join(),function(el){
+    if(h.stage||h.left){el.appendChild(btn(h.stage===4?x.end:x.quit,'small',send('end')));return}
+    var a=btn(x.find,'small',send('search'));el.appendChild(a);
+    if(h.known)el.appendChild(btn(x.call(h.last),'small',send('call')));
+    if(s.phase==='opening'||s.phase==='error')el.childNodes.forEach(function(b){b.disabled=true})});
+  redraw('hpHigh',lang+h.high,function(el){two(row(el,x.high),x.highs,h.high,'high')});
+  redraw('hpJ',lang+h.jacks,function(el){two(el,x.js,h.jacks,'jacks')});
+  redraw('hpU',lang+h.usb,function(el){two(el,x.us,h.usb,'usb')});
+  var j=h.on.filter(function(o){return o.kind!=='usb'}).map(function(o){return o.name}),u=h.on.filter(function(o){return o.kind==='usb'})[0];
+  text($('hpJNow'),j.length?x.jNow(j.join(', ')):'');text($('hpUNow'),u?x.jNow(u.name||x.u):h.usb?x.uNo:'');
+}
 /* The keyboard, the mouse and the wheel: their switches and what goes with them. */
 function drawInputs(s){
   var i=s&&s.inputs,x=t.inp;$('sInp').hidden=!i;if(!i)return;

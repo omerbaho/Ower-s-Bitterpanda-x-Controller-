@@ -425,6 +425,14 @@ static void op_yield(void *ctx, int ms)
     c->drain_tries = 1;
 }
 
+static int op_acl_ready(void *ctx)
+{
+    usb_ctx *c = ctx;
+
+    if (c->busy[c->out_idx]) reap(c);
+    return !c->busy[c->out_idx];
+}
+
 static int op_next_event(void *ctx, unsigned char *out, int max)
 {
     return ring_get(&((usb_ctx *)ctx)->events, out, max);
@@ -503,7 +511,7 @@ static void default_endpoints(usb_ctx *c)
 
 static const hci_ops k_usb_ops = {
     op_cmd, op_acl_send, op_pump, op_next_event, op_next_acl, op_close, op_yield, op_missing_reads,
-    op_event_reads, op_acl_reads, op_acl_pending, op_event_pending, op_event_len,
+    op_event_reads, op_acl_reads, op_acl_pending, op_event_pending, op_event_len, op_acl_ready,
 };
 
 /* Opens one device node and reads its device descriptor. */

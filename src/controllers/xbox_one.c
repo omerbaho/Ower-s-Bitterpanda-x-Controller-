@@ -3,7 +3,10 @@
  */
 
 #include "../../include/controllers/xbox_one.h"
+#include "../../include/controllers/gip_sound.h"
 #include "../../include/transport/usb.h"
+#include "../../include/usb_sound.h"
+#include "../bluetooth/util.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -11,11 +14,6 @@
 #include <ps5/klog.h>
 
 #define GREETING_STEPS 3
-
-static int16_t le16(const uint8_t *p)
-{
-    return (int16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
-}
 
 /* Signed 16-bit, Y upwards -> 0..255, Y downwards. */
 static uint8_t axis(int16_t v)     { return (uint8_t)(((int)v + 32768) >> 8); }
@@ -41,6 +39,31 @@ static int greeting(XboxOnePrivate *priv, int step, uint8_t *buf)
     buf[3] = steps[step].len;
     memcpy(&buf[GIP_HEADER_LEN], steps[step].data, steps[step].len);
     return GIP_HEADER_LEN + steps[step].len;
+}
+
+static void sound_send(void *ud, const uint8_t *r, int len)
+{
+    usb_write_report(((Controller *)ud)->fd, r, len);
+}
+
+static void sound_way(void *ud)
+{
+    const UsbDevice *dev = usb_device(((Controller *)ud)->fd);
+
+    if (dev)
+        usb_sound_way(dev->name);
+}
+
+static int xbox_one_phones(Controller *ctrl, long now, int *rate)
+{
+    XboxOnePrivate *priv = ctrl->priv;
+    int client;
+
+    if (!priv)
+        return -1;
+    client = gip_sound_ready(&priv->sound, now);
+    *rate = priv->sound.rate;
+    return client ? client : -1;
 }
 
 static int xbox_one_init(Controller *ctrl)
@@ -83,6 +106,12 @@ static int xbox_one_parse_input(Controller *ctrl, const uint8_t *r, int len,
 
     if (len < GIP_HEADER_LEN)
         return -1;
+    /* What is plugged into it speaks for itself. */
+    priv->sound.send = sound_send;
+    priv->sound.way = sound_way;
+    priv->sound.ud = ctrl;
+    if (gip_sound_message(&priv->sound, r, len, now_ms()))
+        return -1;
     if (r[1] & GIP_OPT_ACK)
         acknowledge(ctrl, r);
 
@@ -122,10 +151,10 @@ static int xbox_one_parse_input(Controller *ctrl, const uint8_t *r, int len,
 
     in->l2_analog = trigger(d + 2);
     in->r2_analog = trigger(d + 4);
-    in->left_stick_x  = axis(le16(d + 6));
-    in->left_stick_y  = axis_inv(le16(d + 8));
-    in->right_stick_x = axis(le16(d + 10));
-    in->right_stick_y = axis_inv(le16(d + 12));
+    in->left_stick_x  = axis(les16(d + 6));
+    in->left_stick_y  = axis_inv(les16(d + 8));
+    in->right_stick_x = axis(les16(d + 10));
+    in->right_stick_y = axis_inv(les16(d + 12));
 
     *out = *in;
     return 0;
@@ -171,6 +200,7 @@ static const ControllerDriver xbox_one_driver = {
     .parse_input  = xbox_one_parse_input,
     .build_output = xbox_one_build_output,
     .rumble       = xbox_one_rumble,
+    .phones       = xbox_one_phones,
     .cleanup      = xbox_one_cleanup,
 };
 

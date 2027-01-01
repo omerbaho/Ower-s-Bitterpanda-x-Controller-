@@ -6,11 +6,11 @@ Jailbreak'li PS5'te başka marka kolları **DualSense gibi** kullandıran bir pr
 
 <img src="docs/img/panel-tr.png" width="640" alt="Eşleştirme, bağlandı ve kulaklık ekranları">
 
-*Gerçek arayüz; bilgisayarda, taklit cihazlarla alınmıştır. Resimler panel35 sürümündendir. Kulaklık bölümü panel35 ile gelir, aşağıdaki panel33 dosyasında yoktur.*
+*Gerçek arayüz; bilgisayarda, taklit cihazlarla alınmıştır.*
 
-**Son sürüm: 0.6.0-panel33.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
+**Son sürüm: 0.6.0-panel35.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
 
-panel33 henüz gerçek PS5'te denenmedi. Sorun çıkarırsa [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf) sürümüne dön.
+panel35 henüz gerçek PS5'te denenmedi. Sorun çıkarırsa [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf) sürümüne dön.
 
 ## Nasıl çalışır?
 
@@ -54,6 +54,19 @@ Hepsi panelden açılır, başlangıçta kapalıdır.
 
 *Gerçek arayüz; bağlı cihazlar ve değerler örnektir.* **[Bütün ekran görüntüleri](docs/GORUNTULER.md)**
 
+## Kulaklık
+
+- **Bluetooth kulaklık:** Eşleştirme moduna al, panelde "Kulaklık ara"ya bas.
+- Kola takılan 3,5 mm kulaklık: DualShock 4'te kablolu ve Bluetooth, Xbox ve Switch 2 Pro'da yalnızca USB kablosuyla. Xbox kolu Bluetooth'ta ses taşımaz.
+- PS5'in kendisinin çalmadığı USB kulaklıklar için deneme seçeneği.
+- Bilinen sınır: DualSense Bluetooth'tayken PS5 oyunlarının titreşimi kulaklık sesini kesebilir. DualSense'i kabloyla kullan.
+- Televizyonun sesi açık kalır, mikrofon çalışmaz, Bluetooth'ta ses biraz geç gelir.
+
+<p>
+<img src="docs/img/panel35/kulaklik-tr.png" width="32%" alt="Kulaklık">
+<img src="docs/img/panel35/kulaklik-kol-tr.png" width="32%" alt="Kola takılan ve USB kulaklık">
+</p>
+
 ## Özellikler
 
 - Titreşim ve güç ayarı
@@ -78,7 +91,7 @@ Hepsi panelden açılır, başlangıçta kapalıdır.
 
 **Gerçek PS5'te (yazılım 14.42) çalışıyor: Xbox, Nintendo Switch, PlayStation 4 kolları ve DualSense.**
 
-Xbox ve PS4 kolunda Bluetooth titreşimi de doğrulandı. Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Diğer kollar, klavye, fare, direksiyon ve GTA VI kısmı yalnızca bilgisayardaki simülasyonla sınandı, gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
+Xbox ve PS4 kolunda Bluetooth titreşimi de doğrulandı. Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Diğer kollar, klavye, fare, direksiyon, kulaklık ve GTA VI kısmı yalnızca bilgisayardaki simülasyonla sınandı, gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
 
 ## Derleme
 

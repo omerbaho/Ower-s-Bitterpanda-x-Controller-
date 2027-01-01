@@ -103,6 +103,10 @@ typedef struct controller_driver {
     /* Optional: for drivers where only some devices have motors. */
     int (*rumbles)(struct controller *ctrl);
 
+    /* Optional: the headphones in its own jack. -1: none now, 0: they play what goes to
+     * its USB sound interface, else the number of an Xbox pad's headset and its rate. */
+    int (*phones)(struct controller *ctrl, long now, int *rate);
+
     int ports;          /* pads on one device, 0: one */
     int report_len;     /* reports may arrive strung together, each this long */
     int refresh_ms;     /* running motors are told again this often, 0: 500 */

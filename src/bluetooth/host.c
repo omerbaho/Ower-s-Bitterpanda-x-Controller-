@@ -29,7 +29,6 @@ const char *addr_str(const unsigned char *a)
     return s;
 }
 
-static int reads_full(host_t *h);
 static void pump(host_t *h, int timeout_ms);
 static void system_pairs(host_t *h, const char *how);
 static void system_data(host_t *h, unsigned handle);
@@ -79,11 +78,13 @@ static void chan_init(chan *c, unsigned psm, unsigned scid)
     memset(c, 0, sizeof *c);
     c->psm = psm;
     c->scid = scid;
+    c->mtu = 672;
 }
 
 /* AnyController: what to call a pad in messages. */
 const char *pad_label(const link_t *l)
 {
+    if (l->audio) return l->name[0] ? l->name : "headphones";
     if (l->vid == 0x057E)
         switch (l->pid) {
         case 0x2006: return "Joy-Con L";
@@ -134,6 +135,7 @@ void link_free(host_t *h, link_t *l)
         }
     }
     if (h->asked == l) h->asked = NULL;
+    if (l->audio && l->ready && h->ev.on_headset) h->ev.on_headset(h->ev.ud, 0);
     if (l->announced && h->ev.on_disconnect) h->ev.on_disconnect(h->ev.ud, slot_of(h, l));
     memset(l, 0, sizeof *l);
 }
@@ -202,7 +204,7 @@ void db_save(host_t *h)
         memcpy(r + 31, d->rand, 8);
         memcpy(r + 39, d->irk, 16);
         r[55] = d->has_irk;
-        r[56] = d->kbm;
+        r[56] = d->audio ? 2 : d->kbm;
         fwrite(r, 1, sizeof r, f);
     }
     ok = fflush(f) == 0 && !ferror(f);
@@ -238,7 +240,8 @@ static void db_load(host_t *h)
         memcpy(d->rand, r + 31, 8);
         memcpy(d->irk, r + 39, 16);
         d->has_irk = r[55];
-        d->kbm = r[56] != 0;
+        d->kbm = r[56] == 1;
+        d->audio = r[56] == 2;
     }
     fclose(f);
     log_line("store: %d paired pad(s)", h->ndb);
@@ -271,7 +274,7 @@ void db_forget(host_t *h, const unsigned char *addr)
 
 /* ---- ACL out ---------------------------------------------------------------- */
 
-static void pool_expire(acl_pool *p)
+void pool_expire(acl_pool *p)
 {
     long now = now_ms();
 
@@ -300,6 +303,19 @@ static acl_pool *pool_of(host_t *h, const link_t *l)
     return l->le && h->le_separate ? &h->lep : &h->br;
 }
 
+/* Whether the chip is full of packets for headphones that are out of range: sending
+ * would mean waiting, with everybody's input. */
+static int behind_headphones(const host_t *h)
+{
+    int i;
+
+    if (!h->hci.ops->acl_ready) return 0;
+    for (i = 0; i < HOST_MAX_PADS; i++)
+        if (h->links[i].used && h->links[i].audio && (h->links[i].hp.t_stuck || now_ms() < h->links[i].hp.rest_until))
+            return !h->hci.ops->acl_ready(h->hci.ctx);
+    return 0;
+}
+
 /* Sends one L2CAP frame, unfragmented. With no controller buffer free the
  * frame is dropped; everything sent here is retried or refreshed. */
 int l2_send(host_t *h, link_t *l, unsigned cid, const unsigned char *d, int len)
@@ -309,7 +325,7 @@ int l2_send(host_t *h, link_t *l, unsigned cid, const unsigned char *d, int len)
     int mtu = (int)(l->le && h->le_separate ? h->le_mtu : h->acl_mtu);
     int total = 4 + len, at, part;
 
-    if (!l->connected) return 0;
+    if (!l->connected || behind_headphones(h)) return 0;
     if (!mtu) mtu = total;
     /* AnyController: an LE buffer may hold no more than 27 bytes, so a frame
      * for an LE pad is cut in pieces if it has to be. */
@@ -379,6 +395,7 @@ static chan *chan_by_scid(link_t *l, unsigned cid)
 
 static chan *chan_by_psm(link_t *l, unsigned psm)
 {
+    if (l->audio) return a2dp_channel(l, psm);
     if (psm == PSM_HID_CTRL) return &l->ctrl;
     if (psm == PSM_HID_INTR) return &l->intr;
     return NULL;            /* SDP is only ever opened by us */
@@ -414,12 +431,13 @@ static void chan_check_open(link_t *l, chan *c)
     }
 }
 
-static void chan_connect(host_t *h, link_t *l, chan *c)
+void chan_connect(host_t *h, link_t *l, chan *c)
 {
     unsigned char r[4];
 
     if (now_ms() < c->retry_at) return;
     chan_set(c, CH_CONNECTING);
+    c->theirs = 0;
     put16(r, c->psm);
     put16(r + 2, c->scid);
     sig_send(h, l, SIG_CONN_REQ, next_sig_id(h), r, 4);
@@ -445,11 +463,18 @@ static void chan_lost(host_t *h, link_t *l, chan *c)
     if (c != &l->sdp && l->ready) link_disconnect(h, l, "HID channel closed");
 }
 
-static void chan_tick(host_t *h, link_t *l, chan *c, long now)
+void chan_tick(host_t *h, link_t *l, chan *c, long now)
 {
     if (c->st == CH_CONNECTING && now - c->t_state > T_CHAN_CONNECT) {
         log_line("pad %s: channel %#x: no connection response", addr_str(l->addr), c->psm);
         chan_set(c, CH_CLOSED);         /* opened again by the link's step */
+    } else if (c->st == CH_CONFIG && l->audio && c->psm != PSM_SDP && c != &l->intr && c->cfg_ours_ok &&
+               now - c->t_state > T_CFG_TIMEOUT / 2) {
+        /* Its request was read by the system. To the headset the channel is open; a
+         * second one would be refused. (Not so for the sound's: it would stay mute.) */
+        log_line("%s: channel %#x taken as open", pad_label(l), c->psm);
+        c->cfg_theirs_ok = 1;
+        chan_check_open(l, c);
     } else if (c->st == CH_CONFIG && now - c->t_state > T_CFG_TIMEOUT) {
         /* Only the pad can repeat its configuration request; if it went to
          * the system's driver, start the channel over. */
@@ -492,6 +517,8 @@ static void on_signaling(host_t *h, link_t *l, const unsigned char *d, int len)
             ch->early_cfg = 0;
             chan_set(ch, CH_CONFIG);
             ch->dcid = le16(c + 2);
+            ch->theirs = 1;
+            ch->mtu = 672;
             put16(r, ch->scid);
             put16(r + 4, 0);            /* success */
             sig_send(h, l, SIG_CONN_RSP, id, r, 8);
@@ -517,7 +544,7 @@ static void on_signaling(host_t *h, link_t *l, const unsigned char *d, int len)
                  * a new link worked at once both times). A fresh link is made
                  * instead of waiting out the eight refusals: at most
                  * FRESH_LINK_TRIES per search, then the refusals run out as before. */
-                if (le16(c + 4) == 4 && l->pairing && ch->refused >= 3 &&
+                if (le16(c + 4) == 4 && l->pairing && !l->audio && ch->refused >= 3 &&
                     h->fresh_left > 0 && memcmp(h->last_call, l->addr, 6) == 0) {
                     h->fresh_left--;                    /* the search window is not stretched */
                     h->repage_at = now_ms() + T_FRESH_LINK;
@@ -559,6 +586,8 @@ static void on_signaling(host_t *h, link_t *l, const unsigned char *d, int len)
             put16(r, ch->dcid);
             put16(r + 2, 0);
             put16(r + 4, 0);            /* success, options as asked */
+            for (int k = 4; k + 2 <= clen && k + 2 + c[k + 1] <= clen; k += 2 + c[k + 1])
+                if ((c[k] & 0x7F) == 0x01 && c[k + 1] == 2 && le16(c + k + 2) >= 48) ch->mtu = (int)le16(c + k + 2);
             sig_send(h, l, SIG_CFG_RSP, id, r, 6);
             ch->cfg_theirs_ok = 1;
             chan_check_open(l, ch);
@@ -1252,6 +1281,11 @@ static void on_frame(host_t *h, link_t *l, unsigned cid, const unsigned char *d,
     }
     c = chan_by_scid(l, cid);
     if (!c) return;
+    if (l->audio) {
+        if (c == &l->sdp) a2dp_sdp(h, l, d, len);
+        else if (c == &l->ctrl) a2dp_signal(h, l, d, len);
+        return;                         /* nothing comes on the sound's */
+    }
     if (c == &l->sdp) on_sdp(h, l, d, len);
     else on_hid(h, l, c, d, len);
 }
@@ -1362,6 +1396,10 @@ static void pair_with(host_t *h, const unsigned char *rec)
     l->cod = (uint32_t)rec[8] | (uint32_t)rec[9] << 8 | (uint32_t)rec[10] << 16;
     l->kbm = profile_class_is_kbm(l->cod);
     l->no_keys = l->kbm && !(l->cod & 0x40);
+    if (h->search_audio && class_is_headset(l->cod)) {
+        l->audio = l->called = 1;
+        a2dp_begin(l);
+    }
     memcpy(h->last_call, rec, sizeof h->last_call);
     if (!h->in_repage) h->repage_left = REPAGE_TRIES;      /* a new call gets its extra tries */
     if (h->inquiring) send_cmd(h, OP_INQUIRY_CANCEL, NULL, 0);
@@ -1426,6 +1464,7 @@ static void ban_load(host_t *h)
 /* AnyController: what a search is for. */
 static int class_wanted(const host_t *h, uint32_t cod)
 {
+    if (h->search_audio) return class_is_headset(cod);
     return profile_class_is_gamepad(cod) || (h->kbm_on && profile_class_is_kbm(cod));
 }
 
@@ -1484,7 +1523,7 @@ static void eir_name(const unsigned char *eir, int n, char *out, int max)
  * already refused "0000"), "0000" for the rest. */
 static int pin_is_address(const host_t *h, const link_t *l)
 {
-    if (l->kbm) return 0;
+    if (l->kbm || l->audio) return 0;
     if (strncmp(l->name, "Nintendo RVL-", 13) == 0) return 1;
     if (l->cod == 0x002504) return 1;               /* peripheral, joystick: the Wii Remote */
     return h->pin_addr_set && memcmp(h->pin_addr, l->addr, 6) == 0;
@@ -1569,7 +1608,7 @@ static void on_found(host_t *h, const unsigned char *rec, const unsigned char *e
     }
     if (h->defer_at && memcmp(h->defer_rec, rec, 6) == 0) h->defer_at = 0;
     if (!not_the_systems(h, rec)) memcpy(h->mine[h->n_mine++ % HOST_MINE], rec, 6);
-    log_line("found %s %s (class %06x) after %ld ms of search", profile_class_is_gamepad(cod) ? "gamepad" : "keyboard or mouse",
+    log_line("found %s %s (class %06x) after %ld ms of search", h->search_audio ? "headphones" : profile_class_is_gamepad(cod) ? "gamepad" : "keyboard or mouse",
              addr_str(rec), (unsigned)cod, now_ms() - h->search_started);
     pair_with(h, rec);
     {
@@ -1942,23 +1981,53 @@ static void awaited(const host_t *h, long now, int *classic, int *le)
         int linked = 0;
         for (j = 0; j < HOST_MAX_PADS; j++)
             linked |= h->links[j].used && memcmp(link_id_addr(&h->links[j]), d->addr, 6) == 0;
-        if (linked || !h->away_since || (d->kbm && !h->kbm_on)) continue;
+        if (linked || !h->away_since || (d->kbm && !h->kbm_on) || (d->audio && !h->hp_on)) continue;
         if (d->kbm) *(d->le ? le : classic) |= away < T_AWAY_KBM;
         else if (d->le) *le |= away < (ns2_known(d) ? T_AWAY_LE_SLOW : T_AWAY_LE);
         else *classic |= d->seen ? away < T_AWAY_CLASSIC : now - h->opened_at < T_START_CLASSIC;
     }
 }
 
+/* Whether headphones that play are still there. Asked in one go, with all our reads:
+ * while they play nothing is read, so the word of their end goes to the system. */
+void headset_there(host_t *h, link_t *l)
+{
+    unsigned char p[2];
+
+    l->hp.t_there = now_ms();
+    h->asked = NULL;
+    put16(p, l->handle);
+    if (ask(h, OP_READ_RSSI, p, 2) || !l->used || h->cc_op != OP_READ_RSSI || h->cc_len < 6 || h->cc[5] != 0x02) return;
+    log_line("%s: switched off or out of range", pad_label(l));
+    link_free(h, l);
+}
+
 /* Opens and shuts the door, while nothing else goes on. */
 static void mind_the_door(host_t *h, long now)
 {
     int i, used = 0, classic, le;
+    link_t *playing = NULL;
 
-    for (i = 0; i < HOST_MAX_PADS; i++) used |= h->links[i].used;
+    for (i = 0; i < HOST_MAX_PADS; i++) {
+        /* Headphones send nothing that has to be read. Once no read of ours waits any
+         * more, a DualSense may come while they play. */
+        const link_t *l = &h->links[i];
+        int quiet = l->audio && l->ready && !(h->hci.ops->acl_pending && h->hci.ops->acl_pending(h->hci.ctx) > 0);
+        used |= l->used && !quiet;
+        if (l->used && quiet) playing = &h->links[i];
+    }
     awaited(h, now, &classic, &le);
 
     if (!used && !classic && !le && !reads_left_over(h)) {                     /* the system's, all of the time */
         h->le_listen = 0;
+        h->listen_end = 0;              /* else all events went on being read here */
+        if (playing && now - playing->hp.t_there >= T_THERE_ALONE) {
+            /* Not next to a DualSense that is just connecting: its calls wait outside
+             * for these three seconds, and it calls for five. */
+            if (h->door == DOOR_SYSTEM) door(h, DOOR_SHUT);
+            else if (now >= h->quiet_until) headset_there(h, playing);
+            return;
+        }
         door(h, DOOR_SYSTEM);
         return;
     }
@@ -2092,8 +2161,12 @@ static int data_reads(host_t *h, long now)
 
     for (i = 0; i < HOST_MAX_PADS; i++) {
         const link_t *l = &h->links[i];
-        used |= l->used && !l->off_at && !l->disconnecting;
+        used |= l->used && !l->off_at && !l->disconnecting && !(l->audio && l->ready);
         linking |= l->used && !l->ready;
+        /* Headphones: few of their answers come twice, and once they play they look at
+         * what we are. */
+        fragile |= l->used && l->audio && !l->ready && !l->disconnecting;
+        used |= l->used && l->audio && l->ready && !l->disconnecting && now - l->hp.t_play < T_LOOKED_AT;
         fragile |= l->used && l->le && !l->le_s.ns2 && !l->ready && !l->disconnecting;
     }
     if (!used) {
@@ -2208,6 +2281,55 @@ static void system_lost_end(host_t *h, unsigned handle)
     log_show("the end of the PS5's own link %#05x was read here", handle);
 }
 
+/* Headphones that are paired did not answer our call. */
+static void headset_missed(host_t *h, const link_t *l, int status)
+{
+    if (!l->pairing && h->hp_left > 0) {
+        h->hp_left--;
+        memcpy(h->hp_call, l->addr, 6);
+        h->hp_call_at = now_ms() + 2000;
+        return;
+    }
+    snprintf(h->hp_why, sizeof h->hp_why, "%s", "none");
+    log_line("headphones %s: not reached (status %#04x)", addr_str(l->addr), status);
+}
+
+static void know_links(host_t *h)
+{
+    reads_full(h);
+    h->known_links = system_links(h);
+    h->known_at = now_ms();
+}
+
+static void call_headset(host_t *h)
+{
+    unsigned char p[13] = { 0 };
+    link_t *l;
+
+    h->hp_call_at = 0;
+    know_links(h);
+    if (!h->hp_on || !db_find(h, h->hp_call) || link_by_addr(h, h->hp_call) || !(l = link_new(h, h->hp_call))) return;
+    l->audio = l->called = 1;
+    a2dp_begin(l);
+    memcpy(p, l->addr, 6);
+    put16(p + 6, 0xCC18);               /* DM1..DH5 */
+    p[8] = 1;                           /* it listens at least every 1.28 s */
+    p[12] = 1;                          /* allow role switch */
+    send_cmd(h, OP_CREATE_CONNECTION, p, 13);
+    log_line("headphones %s: calling", addr_str(l->addr));
+}
+
+/* Many do not say it in the search. */
+void headset_name(host_t *h, link_t *l)
+{
+    unsigned char p[10] = { 0 };
+
+    if (l->name[0]) return;
+    memcpy(p, l->addr, 6);
+    p[6] = 1;
+    send_cmd(h, OP_REMOTE_NAME, p, 10);
+}
+
 static int known_kbm(host_t *h, const unsigned char *addr)
 {
     const db_rec *r = db_find(h, addr);
@@ -2263,7 +2385,7 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
         if (len < 12 || ev[11] != 1) break;
         {
             db_rec *r = db_find(h, ev + 2);
-            if (h->system_full && !(r && r->le) && !link_by_addr(h, ev + 2)) {
+            if (h->system_full && !(r && (r->le || r->audio)) && !link_by_addr(h, ev + 2)) {
                 memcpy(p, ev + 2, 6);
                 p[6] = 0x0D;            /* limited resources */
                 send_cmd(h, OP_REJECT_CONNECTION, p, 7);
@@ -2309,7 +2431,9 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
                 break;
             }
             if (!r || r->le) break;                                 /* not ours */
-            if (r->kbm && !h->kbm_on) {                             /* ours, but not wanted now */
+            for (i = 0; r->audio && i < HOST_MAX_PADS; i++)         /* one pair at a time */
+                if (h->links[i].used && h->links[i].audio && memcmp(h->links[i].addr, ev + 2, 6) != 0) break;
+            if ((r->kbm && !h->kbm_on) || (r->audio && (!h->hp_on || i < HOST_MAX_PADS))) {     /* ours, but not wanted now */
                 memcpy(p, ev + 2, 6);
                 p[6] = 0x0D;
                 send_cmd(h, OP_REJECT_CONNECTION, p, 7);
@@ -2338,6 +2462,12 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
         }
         l->cod = (uint32_t)ev[8] | (uint32_t)ev[9] << 8 | (uint32_t)ev[10] << 16;
         l->kbm = known_kbm(h, ev + 2);
+        if (db_find(h, ev + 2) && db_find(h, ev + 2)->audio) {
+            l->audio = 1;
+            a2dp_begin(l);
+            h->hp_call_at = 0;
+            h->hp_left = HP_TRIES;
+        }
         p[6] = 0x00;                    /* become central, as a host does */
         send_cmd(h, OP_ACCEPT_CONNECTION, p, 7);
         log_line("pad %s: reconnecting", addr_str(ev + 2));
@@ -2375,6 +2505,8 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
                 if (h->pair_until < hold) h->pair_until = hold;
                 log_line("pad %s: no answer to the call; calling it again (%d more after this)",
                          addr_str(l->addr), h->repage_left);
+            } else if (l->audio) {
+                headset_missed(h, l, ev[2]);
             }
             link_free(h, l);
             break;
@@ -2382,6 +2514,7 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
         l->connected = 1;
         l->handle = le16(ev + 3) & 0x0FFF;
         l->t_conn = now_ms();
+        if (l->audio) h->pair_until = l->t_conn;        /* that is the one */
         log_line("%s: connected, starting it", pad_label(l));
         break;
 
@@ -2413,7 +2546,17 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
         }
         if (l->pairing) code_failed(h, l);
         if (!l->pairing) db_forget(h, l->addr);     /* the pad lost its key */
+        if (l->audio) {
+            snprintf(h->hp_why, sizeof h->hp_why, "%s", l->pairing ? "setup" : "key");
+            h->hp_left = 0;
+        }
         link_disconnect(h, l, "authentication failed");
+        break;
+
+    case 0x07:  /* Remote Name Request Complete: status, address, name */
+        if (len < 10 || ev[2] || !(l = link_by_addr(h, ev + 3)) || !l->audio) break;
+        for (i = 0; i < (int)sizeof l->name - 1 && 9 + i < len && ev[9 + i]; i++) l->name[i] = (char)ev[9 + i];
+        l->name[i] = 0;
         break;
 
     case 0x08:  /* Encryption Change: status, handle, enabled */
@@ -2492,7 +2635,12 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
             for (i = 0; i < HOST_MAX_PADS; i++) {
                 l = &h->links[i];
                 if (l->used && !l->connected && l->le == want_le &&
-                    (l->pairing || want_le)) {
+                    (l->pairing || l->audio || want_le)) {
+                    if (l->audio && !l->pairing) {      /* an old link that is not over yet, or the PS5 is busy */
+                        headset_missed(h, l, ev[2]);
+                        link_free(h, l);
+                        continue;
+                    }
                     if (!want_le && ev[2] == 0x0b && h->turned_down < TURNDOWN_TRIES) {
                         /* Usually the pad itself is calling the console: it
                          * thinks it is still linked from an earlier session,
@@ -2558,7 +2706,10 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
             int done = (int)le16(ev + 3 + i * 4 + 2);
             unsigned handle = le16(ev + 3 + i * 4) & 0x0FFF;
             l = link_by_handle(h, handle);
-            if (l) pool_done(pool_of(h, l), done);
+            if (l) {
+                pool_done(pool_of(h, l), done);
+                if (l->audio) a2dp_sent(l, done);
+            }
             else if (handle >= SYS_HANDLE_FIRST && handle < SYS_HANDLE_FIRST + SYS_HANDLES && !was_ours(h, handle)) {
                 int *owed = &h->owed[handle - SYS_HANDLE_FIRST];
                 *owed = *owed + done > PS5_BUFFERS ? PS5_BUFFERS : *owed + done;
@@ -2609,6 +2760,7 @@ static void on_event(host_t *h, const unsigned char *ev, int len)
             memcpy(r->key, ev + 8, 16);
             r->type = ev[24];
             r->kbm = l->kbm == 1;
+            r->audio = l->audio != 0;
             db_save(h);
         }
         l->t_key = now_ms();
@@ -2656,6 +2808,24 @@ static void off_again(host_t *h, link_t *l, long now)
     if (ns2_power_off(h, l)) l->off_told++;
 }
 
+/* The word that a link is up may have gone to the system. The chip knows of one more
+ * then: nobody else can have made it, as nobody could call meanwhile. */
+static void find_lost_link(host_t *h, link_t *l)
+{
+    unsigned more;
+    int i;
+
+    if (!h->known_at || h->door == DOOR_SYSTEM || !reads_full(h)) return;
+    more = system_links(h) & ~h->known_links;
+    if (!l->used || l->connected || count_bits(more) != 1) return;
+    for (i = 0; !(more & 1u << i); i++) {}
+    l->handle = SYS_HANDLE_FIRST + (unsigned)i;
+    l->connected = 1;
+    l->t_conn = now_ms();
+    h->pair_until = l->t_conn;
+    log_line("%s: its link %#x is up, unheard of", pad_label(l), l->handle);
+}
+
 /* Advances one link from whatever has happened so far. Each step waits
  * first for the pad to take it, then takes it itself, so it works for pads
  * that drive their own reconnection and for those that wait to be asked. */
@@ -2665,7 +2835,7 @@ static void link_step(host_t *h, link_t *l, long now)
 
     /* AnyController: with few event reads, the end of a link may be read by
      * the system. A silent pad's link is asked about. */
-    if (l->ready && l->connected && !l->disconnecting && !l->off_at &&
+    if (l->ready && !l->audio && l->connected && !l->disconnecting && !l->off_at &&
         (!h->asked || now - h->asked->t_asked > T_SILENT) &&
         now - l->t_rx > (l->prof->needs_full && l->full ? T_SILENT_STREAM : T_SILENT) &&
         now - l->t_asked > T_SILENT) {
@@ -2713,7 +2883,15 @@ static void link_step(host_t *h, link_t *l, long now)
         return;
     }
     if (!l->connected) {
-        if (now - l->t_create > T_CONN_TIMEOUT) link_disconnect(h, l, "no connection");
+        if (l->audio && !l->looked && now - l->t_create > (l->called ? T_LOST_CALL : T_LOST_ACCEPT)) {
+            l->looked = 1;
+            find_lost_link(h, l);
+            return;
+        }
+        if (now - l->t_create > T_CONN_TIMEOUT) {
+            if (l->audio) headset_missed(h, l, 0);
+            link_disconnect(h, l, "no connection");
+        }
         return;
     }
     if (l->disconnecting) return;
@@ -2734,7 +2912,11 @@ static void link_step(host_t *h, link_t *l, long now)
         l->t_ssp = now;
     }
     if (l->code_until && now < l->code_until) return;       /* someone is typing */
-    if (!l->ready && now - l->t_conn > T_SETUP_TIMEOUT + (l->code_until ? T_CODE : 0)) {
+    if (l->audio && !l->ready && now - l->t_conn > 2 * T_SETUP_TIMEOUT) {
+        a2dp_failed(h, l, "setup did not finish", 0);
+        return;
+    }
+    if (!l->audio && !l->ready && now - l->t_conn > T_SETUP_TIMEOUT + (l->code_until ? T_CODE : 0)) {
         if (l->pairing && !l->t_key) code_failed(h, l);
         link_disconnect(h, l, "setup did not finish");
         return;
@@ -2768,7 +2950,22 @@ static void link_step(host_t *h, link_t *l, long now)
         } else if (l->auth_sent && !l->pairing && now - l->t_auth > T_AUTH_STALL) {
             log_line("pad %s: no word of the authentication, asking again", addr_str(l->addr));
             l->auth_sent = 0;
+        } else if (l->audio && l->auth_sent && l->pairing && !l->ssp_stage && !l->t_key && now - l->t_auth > T_AUTH_STALL) {
+            /* The question for a key went to the system. Answered without: if it was never
+             * put, the chip takes no notice. The next steps are seen to above. */
+            log_line("headphones %s: not asked for a key, saying that there is none", addr_str(l->addr));
+            send_cmd(h, OP_LINK_KEY_NEG_REPLY, l->addr, 6);
+            l->ssp_stage = 1;
+            l->t_ssp = now;
         }
+        return;
+    }
+    if (l->audio && l->pairing && !l->t_key && now - l->t_auth_ok > T_SEC_STALL && h->fresh_left > 0) {
+        /* Paired, and the key was read by the system: it could never come back. */
+        log_line("headphones %s: the key was not heard, pairing again", addr_str(l->addr));
+        h->fresh_left--;
+        h->repage_at = now + T_FRESH_LINK;
+        link_disconnect(h, l, "no key");
         return;
     }
     if (!l->enc_on) {
@@ -2794,6 +2991,11 @@ static void link_step(host_t *h, link_t *l, long now)
     if (!l->t_secure) {
         l->t_secure = now;
         log_line("pad %s: link encrypted", addr_str(l->addr));
+        if (l->audio) headset_name(h, l);
+    }
+    if (l->audio) {
+        a2dp_step(h, l, now);
+        return;
     }
 
     /* Which pad is it: the store, the pad's Device ID record, and for pads
@@ -2850,6 +3052,8 @@ static void pump(host_t *h, int timeout_ms)
 
     if (h->hci.ops->pump(h->hci.ctx, timeout_ms) < 0) h->dead = 1;
     if (h->ev.idle) h->ev.idle(h->ev.ud);
+    for (n = 0; n < HOST_MAX_PADS && !h->dead; n++)
+        if (h->links[n].used && h->links[n].audio) a2dp_pump(h, &h->links[n], now_ms());
     while ((n = h->hci.ops->next_event(h->hci.ctx, buf, (int)sizeof buf)) > 0) {
         h->last_rx = now_ms();
         on_event(h, buf, n);
@@ -2865,7 +3069,7 @@ static void pump(host_t *h, int timeout_ms)
  * the system's come first: the next few events, the reply to our own command
  * among them, would be theirs. A harmless question is repeated until its answer
  * comes here. Returns 0 if the events are being left to the system on purpose. */
-static int reads_full(host_t *h)
+int reads_full(host_t *h)
 {
     int i;
 
@@ -2910,7 +3114,7 @@ static int pairing_busy(const host_t *h, long now)
 
     if (now < h->pair_until || h->repage_at) return 1;
     for (i = 0; i < HOST_MAX_PADS; i++)
-        if (h->links[i].used && (h->links[i].off_at || (h->links[i].pairing && !h->links[i].ready))) return 1;
+        if (h->links[i].used && (h->links[i].off_at || ((h->links[i].pairing || h->links[i].audio) && !h->links[i].ready))) return 1;
     return 0;
 }
 
@@ -2931,6 +3135,7 @@ int host_search(host_t *h, int ms)
     long now = now_ms();
 
     if (h->dead || pairing_busy(h, now) || yielding(h, now) || h->aside_due || h->search_at || h->listen_end) return 0;
+    h->search_audio = 0;
     h->collision_blocked = 0;
     h->turned_down = 0;
     h->fresh_left = FRESH_LINK_TRIES;
@@ -2959,7 +3164,7 @@ void host_poll(host_t *h, int timeout_ms)
             int want = data_reads(h, now);
             h->hci.ops->acl_reads(h->hci.ctx, want);
             /* Gone still: what is waiting beyond that is finished now. */
-            if (want == ACL_READS_QUIET && h->hci.ops->acl_pending && now >= h->ping_at &&
+            if ((want == ACL_READS_QUIET || (!want && now >= h->acl_hold_until)) && h->hci.ops->acl_pending && now >= h->ping_at &&
                 h->hci.ops->acl_pending(h->hci.ctx) > want) {
                 ping_pads(h, h->hci.ops->acl_pending(h->hci.ctx) - want);
                 h->ping_at = now + T_PING;
@@ -2974,7 +3179,7 @@ void host_poll(host_t *h, int timeout_ms)
         /* An inquiry takes the air from a pad being started, and from the
          * command that switches one off. */
         if (h->links[i].used && (h->links[i].off_at || (!h->links[i].ready &&
-            (h->links[i].le ? h->links[i].connected : h->links[i].pairing)))) linking = 1;
+            (h->links[i].le ? h->links[i].connected : h->links[i].pairing || h->links[i].audio)))) linking = 1;
     }
     le_poll(h, now);
     if (h->door != DOOR_SYSTEM || h->reads_now > 0) h->system_since = 0;
@@ -3059,9 +3264,17 @@ void host_poll(host_t *h, int timeout_ms)
             now = now_ms();
             if (now >= h->quiet_until) {
                 h->search_at = 0;
+                if (h->search_audio) {
+                    know_links(h);
+                    now = now_ms();
+                }
                 h->search_started = now;
                 h->pair_until = now + h->search_ms;
             }
+        } else if (h->hp_call_at && now >= h->hp_call_at && now >= h->pair_until && !h->repage_at && !h->inquiring) {
+            /* Shut: the chip's own listening leaves a call next to no air time. */
+            if (h->door != DOOR_SHUT) door(h, DOOR_SHUT);
+            if (now_ms() >= h->quiet_until) call_headset(h);
         } else if (now >= h->pair_until && !h->repage_at && !h->defer_at && !h->inquiring) {
             mind_the_door(h, now);
         }
@@ -3092,6 +3305,10 @@ void host_power_off(host_t *h, int slot)
      * not get through to the PS5. */
     if (!others) finish_data(h, T_FINISH_DATA);
     if (!l->used || l->disconnecting) return;
+    if (l->audio) {
+        link_disconnect(h, l, "switched off");
+        return;
+    }
     if (l->le) {                        /* it may go on advertising for a moment */
         memcpy(h->le_off[h->le_off_next].addr, l->addr, 6);
         h->le_off[h->le_off_next].until = now_ms() + T_LE_OFF;
@@ -3342,6 +3559,22 @@ void host_rumble(host_t *h, int slot, uint8_t strong, uint8_t weak)
     else l->out_due = 1;
 }
 
+int host_sound_report(host_t *h, int slot, const unsigned char *r, int n)
+{
+    unsigned char buf[600];
+    link_t *l;
+
+    if (!h || h->dead || slot < 0 || slot >= HOST_MAX_PADS || n > (int)sizeof buf - 1) return 0;
+    l = &h->links[slot];
+    if (!l->used || !l->ready || l->le || l->off_at || l->disconnecting) return 0;
+    /* The motors and the others' packets come first. */
+    pool_expire(&h->br);
+    if (h->br.credits < 3 || (h->hci.ops->acl_ready && !h->hci.ops->acl_ready(h->hci.ctx))) return 0;
+    buf[0] = HID_DATA_OUTPUT;
+    memcpy(buf + 1, r, (size_t)n);
+    return l2_send(h, l, l->intr.dcid, buf, n + 1);
+}
+
 /* ---- room for a DualSense ----------------------------------------------------- */
 
 long host_deaf_ms(const host_t *h)
@@ -3406,7 +3639,7 @@ void host_progress_get(const host_t *h, host_progress *out)
     for (i = 0; h && !h->dead && i < HOST_MAX_PADS; i++) {
         const link_t *l = &h->links[i];
         int stage;
-        if (!l->used || l->ready || l->disconnecting || l->off_at) continue;
+        if (!l->used || l->ready || l->audio || l->disconnecting || l->off_at) continue;
         stage = !l->connected ? HOST_FOUND : l->enc_on ? HOST_SETUP : HOST_PAIRING;
         if (stage <= out->stage) continue;
         out->stage = stage;
@@ -3428,6 +3661,7 @@ int host_saved_get(const host_t *h, int i, host_saved *out)
     out->pid = h->db[i].pid;
     out->slot = -1;
     out->kbm = h->db[i].kbm;
+    out->audio = h->db[i].audio;
     for (k = 0; k < HOST_MAX_PADS; k++) {
         const link_t *l = &h->links[k];
         if (l->used && l->ready && !l->disconnecting &&

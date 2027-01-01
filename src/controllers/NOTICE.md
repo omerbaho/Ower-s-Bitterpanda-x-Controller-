@@ -16,3 +16,6 @@ the controls in the reports, the button numbers and the commands were taken from
 - [SDL](https://github.com/libsdl-org/SDL) (zlib): ids
 
 None of these wheels was at hand. What is not known for sure is marked in the code.
+
+The jack of Xbox controllers (`gip_sound.c`) follows [xone](https://github.com/dlundqvist/xone)
+(GPL-2.0-or-later), a fork of [medusalix/xone](https://github.com/medusalix/xone).

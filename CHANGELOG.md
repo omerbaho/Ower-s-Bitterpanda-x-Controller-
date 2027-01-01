@@ -6,7 +6,9 @@ Her sürüm numarası `0.6.0-panelN` biçimindedir. Yalnızca elimde hem derleme
 
 | Sürüm | Derleme | Kaynak kod |
 |---|---|---|
-| panel33 (son) | [ELF](versions/panel33/Owers-Bitterpanda-x-controller-panel33.elf) | [kaynak](versions/panel33/source-panel33.tar.gz) |
+| panel35 (son) | [ELF](versions/panel35/Owers-Bitterpanda-x-controller-panel35.elf) | [kaynak](versions/panel35/source-panel35.tar.gz) |
+| panel34 | [ELF](versions/panel34/Owers-Bitterpanda-x-controller-panel34.elf) | [kaynak](versions/panel34/source-panel34.tar.gz) |
+| panel33 | [ELF](versions/panel33/Owers-Bitterpanda-x-controller-panel33.elf) | [kaynak](versions/panel33/source-panel33.tar.gz) |
 | panel32 | [ELF](versions/panel32/Owers-Bitterpanda-x-controller-panel32.elf) | [kaynak](versions/panel32/source-panel32.tar.gz) |
 | panel31 | [ELF](versions/panel31/Owers-Bitterpanda-x-controller-panel31.elf) | [kaynak](versions/panel31/source-panel31.tar.gz) |
 | panel30 | [ELF](versions/panel30/Owers-Bitterpanda-x-controller-panel30.elf) | [kaynak](versions/panel30/source-panel30.tar.gz) |
@@ -75,6 +77,16 @@ AnyController 0.6.0 üzerine: web paneli (port 8095), PS5 Medya bölümünde sim
 - Tanınmayan direksiyonun pedalları ve tuşları panelden öğretilebilir.
 - Panelde direksiyonun açısı ve pedallar canlı görünür.
 
+## panel34
+- Bluetooth kulaklık: oyunun sesi kulaklığa gider. Televizyonun sesi açık kalır, mikrofon çalışmaz, ses biraz geç gelir.
+- Kola takılan 3,5 mm kulaklık: DualShock 4'te kablolu ve Bluetooth, Xbox ve Switch 2 Pro'da yalnızca USB kablosuyla. Xbox kolu Bluetooth'ta ses taşımaz.
+- PS5'in kendisinin çalmadığı USB kulaklıklar için deneme seçeneği.
+- Bilinen sınır: DualSense Bluetooth'tayken PS5 oyunlarının titreşimi kulaklık sesini kesebilir. DualSense'i kabloyla kullan.
+
+## panel35
+- Düzeltme: kulaklık açıkken oyun sesi alınamazsa program kendi yetkisini kalıcı değiştiriyordu, bu PS4 oyunlarının titreşimini bozabilirdi. Artık yetkiyi geri veriyor.
+- Panelde iki kedi kulaklık, klavye, fare ve direksiyonla.
+
 ### Ne denendi?
 Gerçek PS5'te (14.42) Xbox, Nintendo Switch, PS4 kolları ve DualSense çalışıyor. Xbox ve PS4'te Bluetooth titreşimi doğrulandı; Xbox'ta pil yüzdesi görünüyor (doğruluğu kontrol edilmedi). Diğer kollar, özelliklerin çoğu ve panel28'den sonra eklenenler yalnızca simülasyonla sınandı.
 
@@ -95,5 +107,7 @@ Builds are numbered `0.6.0-panelN`. Files are published only for versions whose 
 - **panel31:** keys for each of about 50 games, editable in the panel; a computer's keyboard and mouse over the network (`/play`); GTA VI 1:1 mouse and vehicle keys, based on soldsawn's ps5-gta6-rawaim.
 - **panel32:** the GTA VI part knows versions 01.002.001, 01.002.002 and 01.003.001.
 - **panel33:** Bluetooth keyboards and mice, with a code on the screen for keyboards that want one; a wheel plays along with a controller in every game and notices driving by itself; many more wheels; pedals and buttons of an unknown wheel can be taught; the wheel's angle and pedals are shown live.
+- **panel34:** Bluetooth headphones; 3.5 mm headphones in a controller (DualShock 4 by cable and Bluetooth, Xbox and Switch 2 Pro by cable only); an option for USB headphones.
+- **panel35:** capturing sound for headphones no longer changes the program's rights for good, which could break vibration in PS4 games; new cat drawings.
 
 **Tested on a real PS5 (14.42):** Xbox, Nintendo Switch, PS4 and DualSense controllers work. Bluetooth vibration confirmed for Xbox and PS4; Xbox pads show a battery percentage (accuracy not checked). Other controllers, most features, and everything added after panel28 were only simulated.

@@ -27,6 +27,10 @@ SRCS = \
     src/haptics.c \
     src/haptic_map.c \
     src/sound_map.c \
+    src/sound_source.c \
+    src/sound_out.c \
+    src/usb_sound.c \
+    src/controllers/gip_sound.c \
     src/notice.c \
     src/console_log.c \
     src/pad_convert.c \

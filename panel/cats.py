@@ -73,9 +73,58 @@ cats={
 # a print, for the list
 'print':''.join(f'<ellipse cx="{x}" cy="{y}" rx="{a}" ry="{b}" transform="rotate({r} {x} {y})"/>' for x,y,a,b,r in((23,56,11,15,-28),(45,31,12,17,-8),(75,31,12,17,8),(97,56,11,15,28)))+'<path d="M60 56C78 56 92 74 90 90C88 105 74 101 60 101C46 101 32 105 30 90C28 74 42 56 60 56Z"/>',
 }
+# --- both of them with what can be plugged in: 200 x 130
+def he(px=0,py=0,a=4.4,b=6.8): return ''.join(eye(x,56,9.5,9.5,Y,px,py,a,b) for x in(41,79))
+def she(px=0,py=0,a=5,b=7.6): return ''.join(eye(x,62,9.5,10,G,px,py,a,b) for x in(39,81))
+def at(x,y,s,d,r=0): return f'<g transform="translate({x} {y})'+(f' rotate({r})' if r else '')+f' scale({s})">{d}</g>'
+happy='<path d="M52 85Q60 99 68 85Q60 88 52 85Z" fill="#d9626b"/>'+line('M60 81.500V85M60 85Q55 89 50 85.500M60 85Q65 89 70 85.500','#8a5a4c',2.2)
+# a paw put down on something; its arm comes from above
+ARM='M-9-20H9L10 4C10 12 5 15 0 15C-5 15-10 12-10 4Z'
+def rest(x,y,arm,r=0,s=1): return at(x,y,s,border(ARM,w=7)+f'<path d="{ARM}" fill="{W}"/><path d="M-9-20H9L9.600-5Q0 1-9.600-5Z" fill="{arm}"/>'+line('M-3.600 8V14M3.600 8V14','#b9aeb4',2),r)
+def solid(d,c,w=8): return border(d,w=w)+f'<path d="{d}" fill="{c}"/>'
+def rr(x,y,w,h,r): return f'M{x+r} {y}H{x+w-r}Q{x+w} {y} {x+w} {y+r}V{y+h-r}Q{x+w} {y+h} {x+w-r} {y+h}H{x+r}Q{x} {y+h} {x} {y+h-r}V{y+r}Q{x} {y} {x+r} {y}Z'
+def phones(l,r,top,y,c,d):
+    band=f'M{l} {y}C{l} {top-8} {r} {top-8} {r} {y}'
+    a,b=rr(l-10,y-17,18,36,8.5),rr(r-8,y-17,18,36,8.5)
+    return (f'<path d="{band}" fill="none" stroke="#fff" stroke-width="17"/>'+border(a,b,w=8)+f'<path d="{band}" fill="none" stroke="{d}" stroke-width="9"/>'+line(band,c,4.5)
+        +f'<path d="{a}" fill="{c}"/><path d="{b}" fill="{c}"/>'+line(f'M{l-4} {y-8}V{y+10}M{r+4} {y-8}V{y+10}','#fff',2.6))
+def note(x,y,s=1): return at(x,y,s,line('M0 0V-17L13-20V-3','currentColor',3.6)+'<ellipse cx="-4" cy="1" rx="5" ry="4" fill="currentColor"/><ellipse cx="9" cy="-2" rx="5" ry="4" fill="currentColor"/>')
+def keys(x,y,w,rows):
+    s=''
+    for j,n in enumerate(rows):
+        k=(w-(n-1)*3)/n
+        for i in range(n): s+=f'<rect x="{x+i*(k+3):.1f}" y="{y+j*9}" width="{k:.1f}" height="6.500" rx="1.800" fill="'+('#ffc22e' if (j,i) in((0,2),(1,1),(1,2),(1,3)) else '#eef2f4')+'"/>'
+    return s
+MOUSE='M0-25C12-25 17-16 17-3V8C17 20 10 27 0 27C-10 27-17 20-17 8V-3C-17-16-12-25 0-25Z'
+def wheel(x,y,r,s=1):
+    return at(x,y,s,f'<circle r="39" fill="none" stroke="#fff" stroke-width="18"/><path d="M-36 0H36M0 0V36" stroke="#fff" stroke-width="22"/>'
+      +f'<path d="M-36 0H36M0 0V36" stroke="#56616b" stroke-width="12"/><circle r="39" fill="none" stroke="#23272e" stroke-width="10.500"/><path d="M-6.700-38.400A39 39 0 0 1 6.700-38.400" fill="none" stroke="#ffc22e" stroke-width="10.500"/>'
+      +f'<circle r="14" fill="#23272e"/><g fill="#f4b01e" transform="translate(-9 -9.500) scale(.15)">'+PRINT+'</g>'
+      +'<circle cx="-23" cy="0" r="3" fill="#e0574c"/><circle cx="23" cy="0" r="3" fill="#62b6e8"/>',r)
+PRINT=''.join(f'<ellipse cx="{x}" cy="{y}" rx="{a}" ry="{b}" transform="rotate({r} {x} {y})"/>' for x,y,a,b,r in((23,56,11,15,-28),(45,31,12,17,-8),(75,31,12,17,8),(97,56,11,15,28)))+'<path d="M60 56C78 56 92 74 90 90C88 105 74 101 60 101C46 101 32 105 30 90C28 74 42 56 60 56Z"/>'
+
+scenes={
+# headphones: both listen, each in their own way
+'hp':at(2,27,.82,fold(line('M31 57Q41 66 51 57M69 57Q79 66 89 57',Y,3.8),fm)+phones(16,104,2,62,'#d9626b','#7f2f3a')+border(FL,FR,w=5)+f'<path d="{FL}" fill="{K2}"/><path d="{FR}" fill="{K2}"/>'+line('M23 38C33 38 43 33 49 26M97 38C87 38 77 33 71 26','#57545f',2),-5)
+    +at(104,13,.85,calico(she(0,-1),happy)+phones(14,106,18,66,'#3f78d8','#22407a'),6)+note(95,21,.78)+note(9,30,.66),
+# the keyboard: four paws on it
+'kb':at(5,1,.82,fold(he(1,4),fm))+at(97,-5,.86,calico(she(-2,4),cm))
+    +solid(rr(14,90,172,37,7),'#39424c')+keys(21,96,158,(13,12,11))
+    +rest(38,96,K,6,.86)+rest(74,99,K,-5,.86)+rest(126,99,O,5,.86)+rest(163,96,O,-6,.86),
+# the mouse: what a cat does with one
+'mouse':at(1,9,.84,fold(he(3,4,6.4,7.6),line('M60 74V78M56 82Q60 79 64 82','#3a2a2e',2.4)))+at(98,1,.88,calico(she(-3,4,6.6,7.8),happy))
+    +f'<path d="M101 84C100 72 91 72 93 58C94 49 101 45 99 34" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>'+line('M101 84C100 72 91 72 93 58C94 49 101 45 99 34','#39424c',3.6)
+    +at(101,101,1,solid(MOUSE,'#e6ebee')+'<path d="M0-25C12-25 17-16 17-3H-17C-17-16-12-25 0-25Z" fill="#c9d2d8"/>'+line('M0-25V-3M-17-3H17','#7d8993',2)+'<rect x="-3" y="-19" width="6" height="11" rx="3" fill="#ffc22e"/>')
+    +rest(66,106,K,-62,.9)+rest(134,106,O,74,.9),
+# the wheel, its pedals and the lever
+'wheel':at(18,-10,.84,fold(he(2,2),fm))+at(104,-6,.84,calico(she(-3,3),happy))
+    +solid(rr(139,112,54,15,5),'#39424c')+''.join(solid(rr(x,92,12,26,3.5),c,5)+line(f'M{x+3.5} 99H{x+8.5}M{x+3.5} 105H{x+8.5}','#39424c',2) for x,c in((144,'#c9d2d8'),(160,'#c9d2d8'),(176,'#ffc22e')))
+    +wheel(68,94,-14,.78)+rest(36,90,K,20,.8)+rest(99,84,K,-24,.8)+rest(150,88,O,0,.84),
+}
+SIZE={k:(200,130) for k in scenes}; cats.update(scenes)
 import re
 def symbols(names=None):
-    s=''.join(f'<symbol id="c-{k}" viewBox="0 0 120 120" overflow="visible">{v}</symbol>' for k,v in cats.items() if not names or k in names)
+    s=''.join(f'<symbol id="c-{k}" viewBox="0 0 {SIZE.get(k,(120,120))[0]} {SIZE.get(k,(120,120))[1]}" overflow="visible">{v}</symbol>' for k,v in cats.items() if not names or k in names)
     return re.sub(r'(\.\d*?)0+(?=[^\d])',lambda m:m.group(1) if m.group(1)!='.' else '',s)
 if __name__=='__main__':
     names=list(cats); cols=('#ffc22e','#2346e0','#0a7a4c','#bf3216','#4b5b67','#e9eef1','#1a2731')

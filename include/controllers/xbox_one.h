@@ -10,6 +10,7 @@
 #define XBOX_ONE_H
 
 #include "../controller.h"
+#include "gip_sound.h"
 
 #define GIP_CMD_ACK        0x01
 #define GIP_CMD_STATUS     0x03
@@ -49,6 +50,7 @@ typedef struct {
     NormalizedInput last;       /* the guide button comes in its own message */
     uint8_t         seq;
     unsigned        keepalives;
+    GipSound        sound;      /* the headphones in its jack */
 } XboxOnePrivate;
 
 const ControllerDriver *xbox_one_get_driver(void);

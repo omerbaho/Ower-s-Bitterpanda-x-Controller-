@@ -16,6 +16,7 @@
 typedef struct {
     const pad_profile *profile;
     pad_state          state;
+    bool               loud;
     union { uint8_t bytes[PROFILE_CTX_MAX]; uint64_t align; } ctx;
 } UsbHidPrivate;
 
@@ -176,6 +177,29 @@ static void usb_hid_rumble(Controller *ctrl, int port, uint8_t large, uint8_t sm
     }
 }
 
+/* A DualShock 4 says whether something is in its jack, and is turned up once. */
+static int usb_hid_phones(Controller *ctrl, long now, int *rate)
+{
+    const UsbDevice *dev = usb_device(ctrl->fd);
+    UsbHidPrivate *priv = ctrl->priv;
+
+    (void)now;
+    (void)rate;
+    if (!dev || !priv || !usb_hid_is_ds4(dev->vendor_id, dev->product_id))
+        return -1;
+    if (!priv->state.phones) {
+        priv->loud = false;
+        return -1;
+    }
+    if (!priv->loud) {
+        uint8_t m[32] = { 0x05, 0x30 };         /* only the loudness, left and right */
+        m[19] = m[20] = 0x50;
+        send_report(ctrl, m, sizeof(m));
+        priv->loud = true;
+    }
+    return 0;
+}
+
 static void usb_hid_cleanup(Controller *ctrl)
 {
     free(ctrl->priv);
@@ -189,6 +213,7 @@ static const ControllerDriver usb_hid_driver = {
     .parse_input = usb_hid_parse_input,
     .rumble      = usb_hid_rumble,
     .rumbles     = usb_hid_rumbles,
+    .phones      = usb_hid_phones,
     .cleanup     = usb_hid_cleanup,
 };
 

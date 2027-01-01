@@ -6,11 +6,11 @@ An ELF payload that lets you use third-party controllers on a jailbroken PS5 **a
 
 <img src="docs/img/panel-en.png" width="640" alt="Pairing, connected and headphones screens">
 
-*The real panel, captured on a computer with simulated devices. The pictures are of panel35. The headphones section comes with panel35 and is not in the panel33 file below.*
+*The real panel, captured on a computer with simulated devices.*
 
-**Latest version: 0.6.0-panel33.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
+**Latest version: 0.6.0-panel35.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
 
-panel33 has not been tried on a real PS5 yet. If it gives you trouble, go back to [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf).
+panel35 has not been tried on a real PS5 yet. If it gives you trouble, go back to [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf).
 
 ## How it works
 
@@ -54,6 +54,19 @@ All of these are off until you switch them on in the panel.
 
 *The real panel; the connected devices and values are samples.* **[All screenshots](docs/SCREENSHOTS.md)**
 
+## Headphones
+
+- **Bluetooth headphones:** put them in pairing mode and tap "Find headphones" in the panel.
+- 3.5 mm headphones in a controller: DualShock 4 by cable and Bluetooth, Xbox and Switch 2 Pro by USB cable only. An Xbox controller carries no sound over Bluetooth.
+- An option to try USB headphones that the PS5 does not play to by itself.
+- Known limit: with a DualSense on Bluetooth, vibration in PS5 games can break up the headphones' sound. Use the DualSense on its cable.
+- The TV keeps playing, there is no microphone, and Bluetooth sound is a little late.
+
+<p>
+<img src="docs/img/panel35/kulaklik-en.png" width="32%" alt="Headphones">
+<img src="docs/img/panel35/kulaklik-kol-en.png" width="32%" alt="Headphones in a controller, USB headphones">
+</p>
+
 ## Features
 
 - Vibration with a strength setting
@@ -76,7 +89,7 @@ All of these are off until you switch them on in the panel.
 
 **Working on a real PS5 (firmware 14.42): Xbox, Nintendo Switch, PlayStation 4 and DualSense controllers.**
 
-Bluetooth vibration is also confirmed for Xbox and PS4 pads. Xbox pads show a battery percentage; its accuracy is not yet checked. Other controllers, keyboards, mice, wheels and the GTA VI part were only tested in simulation on a computer, not on real hardware. Please open an issue if something fails.
+Bluetooth vibration is also confirmed for Xbox and PS4 pads. Xbox pads show a battery percentage; its accuracy is not yet checked. Other controllers, keyboards, mice, wheels, headphones and the GTA VI part were only tested in simulation on a computer, not on real hardware. Please open an issue if something fails.
 
 ## Building
 

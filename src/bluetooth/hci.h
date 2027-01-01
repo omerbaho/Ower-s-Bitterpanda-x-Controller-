@@ -45,6 +45,8 @@ typedef struct hci_ops {
      * default) splits a long event among whoever reads; a larger one ends on
      * the event's short last packet, so each read holds whole events. */
     void (*event_len)(void *ctx, int n);
+    /* AnyController, optional: whether a packet sent now would go at once. */
+    int  (*acl_ready)(void *ctx);
 } hci_ops;
 
 typedef struct {

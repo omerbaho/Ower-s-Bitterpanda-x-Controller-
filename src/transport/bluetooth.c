@@ -11,6 +11,7 @@
 #include "../../include/controllers/wheel.h"
 #include "../../include/battery_notice.h"
 #include "../../include/haptics.h"
+#include "../../include/sound_out.h"
 #include "../../include/tile.h"
 #include "../../include/pad_convert.h"
 #include "../../include/players.h"
@@ -41,6 +42,7 @@
 #define OFF_FLAG       STATE_DIR "/no_bluetooth"
 #define HAPTICS_PATH   STATE_DIR "/haptics.txt"
 #define REMAP_PATH     STATE_DIR "/buttons.txt"
+#define PHONES_PATH    STATE_DIR "/headphones.txt"
 #define PLAYERS_BUSY   STATE_DIR "/players_busy"
 
 #define OPEN_TRIES     5
@@ -639,6 +641,8 @@ static void on_state(void *ud, int slot, const pad_state *st)
     }
 }
 
+static void phones_drop(int slot);
+
 static void on_disconnect(void *ud, int slot)
 {
     Pad *p = &pads[slot];
@@ -648,6 +652,7 @@ static void on_disconnect(void *ud, int slot)
     keen_until_ms = now_ms() + SEARCH_KEEN_MS;
     if (!p->used)
         return;
+    phones_drop(slot);
     if (p->kbm) {                   /* asleep after a while: no news */
         kbm_gone(slot, now_ms() - p->touched_ms < KBM_ASLEEP_MS);
         return;
@@ -1249,6 +1254,148 @@ static bool ds3_waits(long now)
     return ds3_shown_ms && ds3_shown_ok && now - ds3_shown_ms <= DS3_SHOWN_MS;
 }
 
+/* ---- headphones ------------------------------------------------------------ */
+
+#define PHONES_SEARCH_MS   60000
+#define PHONES_BURST_MS    2200
+#define PHONES_LOOSE_MS    600
+#define PHONES_FIRST       5            /* the wireless pads' places in sound_out_shows() */
+
+static host_headset phones;             /* as of the last round; its texts are the host's */
+static char  phones_name[32];
+static long  phones_until_ms;           /* searching until then, 0: no */
+static long  phones_next_ms;
+static bool  phones_played, phones_tried;
+static struct { Ds4Sound s; long there_ms; } jacks[HOST_MAX_PADS];
+
+static void on_headset(void *ud, int rate)
+{
+    (void)ud;
+    sound_out_bt_begin(rate);
+}
+
+static int phones_sound(void *ud, float *stereo, int frames)
+{
+    (void)ud;
+    return sound_out_bt(stereo, frames);
+}
+
+static void phones_drop(int slot)
+{
+    if (jacks[slot].s.open)
+        sound_out_shows(PHONES_FIRST + slot, NULL, NULL);
+    memset(&jacks[slot], 0, sizeof(jacks[slot]));
+}
+
+static bool phones_paired(const unsigned char *addr)
+{
+    host_saved d;
+
+    for (int i = 0; addr && i < host_saved_count(host); i++)
+        if (host_saved_get(host, i, &d) && d.audio && memcmp(d.addr, addr, 6) == 0)
+            return true;
+    return false;
+}
+
+static void phones_bluetooth(long now)
+{
+    int was = phones.stage;
+
+    host_headset_allow(host, sound_out_bluetooth(), sound_out_high());
+    if (sound_out_asked('e')) {
+        phones_until_ms = 0;
+        host_headset_end(host);
+    }
+    if (sound_out_asked('c')) {
+        if (phones_paired(sound_out_bt_addr())) {
+            phones_until_ms = 0;
+            phones_tried = true;
+            host_headset_call(host, sound_out_bt_addr());
+        } else {
+            phones_until_ms = now + PHONES_SEARCH_MS;
+        }
+    }
+    if (sound_out_asked('s')) {
+        force_until_ms = 0;
+        phones_until_ms = now + PHONES_SEARCH_MS;
+        phones_next_ms = 0;
+    }
+    host_headset_get(host, &phones);
+    if (phones.name && phones.name[0])
+        snprintf(phones_name, sizeof(phones_name), "%s", phones.name);
+    if (phones.stage == HEADSET_PLAYS && was != HEADSET_PLAYS) {
+        sound_out_bt_is(phones.addr, phones.name);
+        snprintf(phones_name, sizeof(phones_name), "%s", sound_out_bt_name(phones.addr));
+        phones_until_ms = 0;
+        phones_tried = false;
+        hooks.notify("%s bağlandı. Oyunun sesi kulaklıkta", phones_name[0] ? phones_name : "Kulaklık");
+        phones_played = true;
+    } else if (phones.stage != HEADSET_PLAYS && was == HEADSET_PLAYS) {
+        sound_out_bt_begin(0);
+    }
+    if (phones.stage == HEADSET_NONE && phones_played) {
+        phones_played = false;
+        hooks.notify("Kulaklık ayrıldı");
+    }
+    if (phones.stage == HEADSET_NONE && phones.why[0] && (phones_tried || (phones_until_ms && was != HEADSET_NONE))) {
+        phones_tried = false;
+        hooks.notify(strcmp(phones.why, "none") == 0 ? "Kulaklığa ulaşılamadı. Açık ve yakında mı?"
+                                                     : "Kulaklık bağlanamadı, tekrar dene");
+    }
+    if (phones_until_ms && now >= phones_until_ms) {
+        phones_until_ms = 0;
+        hooks.notify("Kulaklık bulunamadı. Eşleştirme moduna alıp tekrar ara");
+    }
+    if (phones_until_ms && phones.stage == HEADSET_NONE && now >= phones_next_ms)
+        phones_next_ms = now + (host_headset_search(host, PHONES_BURST_MS) ? PHONES_BURST_MS + 300 : 400);
+}
+
+/* Those in a wireless DualShock 4. An Xbox pad has no such way over Bluetooth, and a
+ * DualSense's jack is the PS5's own. */
+static void phones_wireless(long now)
+{
+    uint8_t r[DS4_SOUND_REPORT];
+
+    for (int i = 0; i < HOST_MAX_PADS; i++) {
+        const Pad *p = &pads[i];
+        if (p->used && p->state.phones && sound_out_jacks())
+            jacks[i].there_ms = now;
+        if (!p->used || !jacks[i].there_ms || now - jacks[i].there_ms > PHONES_LOOSE_MS) {
+            phones_drop(i);
+            continue;
+        }
+        if (!jacks[i].s.open) {
+            sound_out_shows(PHONES_FIRST + i, "ds4", p->name);
+            hooks.notify("Kulaklık kolda bulundu. Ses oradan da gelecek");
+        }
+        for (int k = 0; k < 3 && ds4_sound(&jacks[i].s, now, r); k++)
+            host_sound_report(host, i, r, sizeof(r));
+    }
+}
+
+static void phones_closed(void)
+{
+    sound_out_bt_begin(0);
+    memset(&phones, 0, sizeof(phones));
+    phones.why = "";
+    phones_until_ms = 0;
+    phones_played = phones_tried = false;
+    for (int i = 0; i < HOST_MAX_PADS; i++)
+        phones_drop(i);
+}
+
+static size_t phones_state(char *out, size_t max, long now)
+{
+    size_t n = sound_out_state(out, max);
+    int k = snprintf(out + n, max - n, ",\"stage\":%d,\"why\":\"%s\",\"name\":\"%s\",\"left\":%ld,\"known\":%s}",
+                     state == BT_OPEN ? phones.stage : 0, state == BT_OPEN && phones.why ? phones.why : "",
+                     phones.stage && sound_out_bt_name(phones.addr)[0] ? sound_out_bt_name(phones.addr) : "",
+                     phones_until_ms > now ? (phones_until_ms - now + 999) / 1000 : 0,
+                     state == BT_OPEN && phones_paired(sound_out_bt_addr()) ? "true" : "false");
+
+    return n + (k > 0 ? (size_t)k < max - n ? (size_t)k : max - n - 1 : 0);
+}
+
 /* ---- looking for pads ---------------------------------------------------- */
 
 static void search(long now)
@@ -1266,6 +1413,8 @@ static void search(long now)
         return;
     if (ds3_waits(now) && now >= force_until_ms)
         return;                     /* a search would not hear its call */
+    if (phones_until_ms)
+        return;                     /* the search for headphones is another one */
     if (room_until_ms || host_deaf_ms(host) > (others() ? DEAF_NEXT_MS : DEAF_MS))
         return;
 
@@ -1286,6 +1435,9 @@ static void search(long now)
 
     bool force = now < force_until_ms;
     bool group = connected && now - latest < GROUP_MS;
+    /* While headphones play, a search is heard: only if there is no controller at all. */
+    if (!force && phones.stage && (connected || others()))
+        return;
     if (!force && connected && !half && now - touched < (group ? GROUP_UNTOUCHED_MS : UNTOUCHED_MS))
         return;
     if (!force && connected && !group && now - touched > UNTOUCHED_MAX_MS)
@@ -1439,6 +1591,7 @@ static size_t panel_state(char *out, size_t max)
         tile_status());
     PUT(",\"haptics\":{\"level\":%d,\"state\":\"%s\"}", haptics_level(), haptics_status());
     PUT(",\"sound\":{\"mode\":%d,\"state\":\"%s\"}", haptics_sound_mode(), haptics_sound_status());
+    n += phones_state(out + n, max - n, now);
     if (lesson_slot >= 0 && lesson.state != LEARN_DONE)
         PUT(",\"lesson\":{\"slot\":%d,\"step\":\"%s\",\"n\":%d,\"of\":%d,\"press\":%s,\"used\":\"%s\"}", lesson_slot,
             learn_step_name(lesson.step), lesson.step, LEARN_STEPS, lesson.state == LEARN_PRESS ? "true" : "false",
@@ -1531,8 +1684,9 @@ static size_t panel_state(char *out, size_t max)
         host_saved d;
         if (!host_saved_get(host, i, &d))
             break;
-        PUT("%s{\"addr\":\"%02X%02X%02X%02X%02X%02X\",\"vid\":%u,\"pid\":%u,\"slot\":%d,\"kbm\":%d}", first ? "" : ",",
-            d.addr[5], d.addr[4], d.addr[3], d.addr[2], d.addr[1], d.addr[0], d.vid, d.pid, d.slot, d.kbm);
+        PUT("%s{\"addr\":\"%02X%02X%02X%02X%02X%02X\",\"vid\":%u,\"pid\":%u,\"slot\":%d,\"kbm\":%d,\"audio\":%d,\"name\":\"%s\"}", first ? "" : ",",
+            d.addr[5], d.addr[4], d.addr[3], d.addr[2], d.addr[1], d.addr[0], d.vid, d.pid, d.slot, d.kbm, d.audio != 0,
+            d.audio ? sound_out_bt_name(d.addr) : "");
         first = false;
     }
     PUT("]}");
@@ -1556,6 +1710,8 @@ static bool panel_command(const char *name, const char *arg)
         return inputs_command(arg);
     if (strcmp(name, "wheel") == 0)
         return wheel_command(arg);
+    if (strcmp(name, "headphones") == 0)
+        return sound_out_command(arg);
     for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); i++)
         ok |= strcmp(name, known[i]) == 0;
     if (!ok || n_commands == (int)(sizeof(commands) / sizeof(commands[0])))
@@ -1602,7 +1758,9 @@ static void forget(const unsigned char addr[6])
 
     for (int i = 0; i < host_saved_count(host); i++)
         if (host_saved_get(host, i, &d) && memcmp(d.addr, addr, 6) == 0) {
-            if (d.slot >= 0)
+            if (d.audio)
+                host_headset_end(host);
+            else if (d.slot >= 0)
                 switch_off(d.slot);
             break;
         }
@@ -1649,6 +1807,7 @@ static void do_commands(long now)
             continue;
         } else if (strcmp(c->name, "search") == 0) {
             force_until_ms = now + FORCE_MS;
+            phones_until_ms = 0;
             failed_tries = 0;
             next_search_ms = 0;
             if (ui == UI_CONNECTED || ui == UI_FAILED)
@@ -1705,6 +1864,7 @@ static void open_panel(void)
 static void close_chip(void)
 {
     haptics_close();
+    phones_closed();
     /* Virtual pads first: they outlive the process if it is cut off while
      * waiting for the chip. Again after, for one that connected meanwhile. */
     remove_pads();
@@ -1724,7 +1884,8 @@ static void begin_open(long delay_ms)
 
 static void try_open(void)
 {
-    host_events ev = { on_connect, on_state, on_disconnect, NULL, on_idle, on_system, on_kbm, on_code };
+    host_events ev = { on_connect, on_state, on_disconnect, NULL, on_idle, on_system, on_kbm, on_code,
+                       on_headset, phones_sound };
     hci_t hci;
 
     tries++;
@@ -1772,6 +1933,8 @@ void bt_init(const BtHooks *h)
     }
     disabled = off_by_file = access(OFF_FLAG, F_OK) == 0;
     haptics_load(HAPTICS_PATH);
+    sound_out_load(PHONES_PATH);
+    phones_closed();
     remap_load(REMAP_PATH);
     inputs_load(STATE_DIR);
     wheel_load(STATE_DIR "/wheels.txt");
@@ -1813,8 +1976,10 @@ bool bt_poll(int wait_ms)
     }
 
     follow_kbm();
+    phones_bluetooth(now_ms());
     search(now_ms());
     host_poll(host, wait_ms);
+    phones_wireless(now_ms());
     read_console_log(now_ms());
     follow_removed_pads(now_ms());
     show_players(now_ms());
