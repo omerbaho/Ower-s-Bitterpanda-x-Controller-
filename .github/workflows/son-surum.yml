@@ -1,0 +1,15 @@
+name: Son surumu Releases'e ekle
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/son-surum.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash versions/release.sh $(ls versions | sed -n 's/^panel//p' | sort -n | tail -1)
