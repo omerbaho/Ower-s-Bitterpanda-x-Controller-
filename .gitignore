@@ -2,3 +2,5 @@
 *.elf
 build/
 __pycache__/
+!versions/**/*.elf
+!dist/*.elf

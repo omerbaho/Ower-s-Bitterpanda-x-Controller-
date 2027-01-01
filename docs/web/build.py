@@ -4,11 +4,21 @@ from html import escape
 R=os.path.abspath(os.path.dirname(__file__)+'/../..'); sys.path.insert(0,R+'/panel'); sys.dont_write_bytecode=True; import cats
 G='https://github.com/omerbaho/Ower-s-Bitterpanda-x-Controller-'; U='https://omerbaho.github.io/Ower-s-Bitterpanda-x-Controller-/'
 ELF=G+'/raw/main/dist/Owers-Bitterpanda-x-controller.elf'
+import os
+ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# The download link never changes; the file behind it is always the newest version
+# in versions/. Its number on the page comes from there too.
+import glob as _g,re as _r,shutil as _s
+_V={int(_r.search(r'panel(\d+)\.elf$',f).group(1)):f for f in _g.glob(os.path.join(ROOT,'versions/panel*/*.elf')) if _r.search(r'panel\d+\.elf$',f)}
+NEW=max(_V)
+_top=max(int(_r.search(r'panel(\d+)$',d).group(1)) for d in _g.glob(os.path.join(ROOT,'versions/panel*')) if _r.search(r'panel\d+$',d))
+assert NEW==_top,f'versions/panel{_top} has no ELF'
+_s.copyfile(_V[NEW],os.path.join(ROOT,'dist/Owers-Bitterpanda-x-controller.elf'))
 T={
 'tr':dict(file='index.html',url=U,other=('README.en.html','English'),title="PS5'te Xbox kolu ve Bluetooth kulaklık kullanma",
  desc="Jailbreak'li PS5'e Xbox, Switch, PS4 ve 8BitDo kolu, Bluetooth kulaklık, klavye, mouse ve direksiyon bağlayan ücretsiz program. Resimli anlatım.",
  h1="PS5'te Xbox kolunla oyna",lead="Xbox, Switch, PS4 ve 8BitDo kolların PS5'te DualSense gibi çalışır. Bluetooth kulaklık, klavye, mouse ve direksiyon da bağlanır. Ücretsiz, ek adaptör gerekmez.",
- dl='Programı indir',gh='GitHub sayfası',need="Jailbreak'li PS5 gerekir. Son sürüm: panel40.",
+ dl='Programı indir',gh='GitHub sayfası',need="Jailbreak'li PS5 gerekir. Son sürüm: panel%d."%NEW,
  nav=[('kurulum','Kurulum'),('kollar','Kollar'),('kulaklik','Kulaklık'),('klavye','Klavye ve mouse'),('direksiyon','Direksiyon'),('ayarlar','Ayarlar'),('denenen','Ne denendi?'),('sorular','Sorular')],
  setup=('Nasıl kurulur?',["<b>Programı indir.</b> Tek bir ELF dosyası.","<b>PS5'e gönder.</b> PS5'te ELF yükleyicin açık olsun. Dosyayı PS5'in IP adresine, 9021 portuna yolla. Bilgisayarda Python varsa repodaki araç yeter: <code>python3 send_payload.py PS5_IP dosya.elf</code>","<b>Paneli aç.</b> PS5'te Medya bölümündeki kedili simgeye gir ya da aynı ağdaki telefonundan <code>http://PS5_IP:8095</code> adresini aç.","<b>Cihazını bağla.</b> Aşağıdan kolunu seç ve adımları izle. Bağlanınca PS5 ekranında kullanıcını seç."],[('arama','Panel açılınca: kolunu bekliyor'),('kol','Kol bağlanınca: yeşil ekran'),('cok-kol','Birden fazla kol aynı anda')]),
  pads=('Kolun nasıl bağlanır?','Kolunu seç, ekranda göreceğin sayfa yanında dursun.',[
@@ -43,7 +53,7 @@ T={
 'en':dict(file='en.html',url=U+'README.en.html',other=('./','Türkçe'),title="Use an Xbox controller and Bluetooth headphones on PS5",
  desc="Free payload for a jailbroken PS5: Xbox, Switch, PS4 and 8BitDo controllers, Bluetooth headphones, keyboard, mouse and racing wheels. With pictures for every step.",
  h1="Play PS5 with your Xbox controller",lead="Xbox, Switch, PS4 and 8BitDo controllers work on the PS5 as if they were a DualSense. Bluetooth headphones, keyboards, mice and wheels connect too. Free, with no extra adapter.",
- dl='Download the payload',gh='GitHub page',need="Needs a jailbroken PS5. Latest version: panel40.",
+ dl='Download the payload',gh='GitHub page',need="Needs a jailbroken PS5. Latest version: panel%d."%NEW,
  nav=[('kurulum','Setup'),('kollar','Controllers'),('kulaklik','Headphones'),('klavye','Keyboard and mouse'),('direksiyon','Wheels'),('ayarlar','Settings'),('denenen','What is tested?'),('sorular','Questions')],
  setup=('How to set it up',["<b>Download the payload.</b> It is a single ELF file.","<b>Send it to the PS5.</b> Have your ELF loader running, then send the file to the PS5's IP address, port 9021. With Python on a computer, the tool in the repository does it: <code>python3 send_payload.py PS5_IP file.elf</code>","<b>Open the panel.</b> Use the tile with the cats in Media on the PS5, or open <code>http://PS5_IP:8095</code> on a phone on the same network.","<b>Connect your device.</b> Pick your controller below and follow the steps. Once it connects, pick your user on the PS5."],[('arama','The panel waits for a controller'),('kol','Connected: the page turns green'),('cok-kol','Several controllers at once')]),
  pads=('How to connect your controller','Pick yours. The picture shows what you will see.',[
@@ -143,7 +153,7 @@ def band(i,c,k,body): return f'<section id="{i}" class="band {c}">{cat(k) if k e
 strip=lambda s:__import__('re').sub('<[^>]+>','',s)
 for l,t in T.items():
     a,b=t['setup'],t['pads']
-    ld=[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Ower's Bitterpanda x controller","operatingSystem":"PlayStation 5","applicationCategory":"UtilitiesApplication","softwareVersion":"0.6.0-panel40","description":t['desc'],"url":t['url'],"downloadUrl":G+"/releases/latest","license":"https://www.gnu.org/licenses/gpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},
+    ld=[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Ower's Bitterpanda x controller","operatingSystem":"PlayStation 5","applicationCategory":"UtilitiesApplication","softwareVersion":"0.6.0-panel%d"%NEW,"description":t['desc'],"url":t['url'],"downloadUrl":G+"/releases/latest","license":"https://www.gnu.org/licenses/gpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},
         {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":strip(x)}} for q,x in t['faq'][1]]}]
     h=('---\nlayout: null\n'+('permalink: /README.en.html\n' if l=='en' else '')+'---\n'+f'''<!DOCTYPE html>
 <html lang="{l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
