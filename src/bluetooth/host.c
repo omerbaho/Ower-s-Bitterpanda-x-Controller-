@@ -2024,7 +2024,7 @@ static void mind_the_door(host_t *h, long now)
     if (!used && !classic && !le && !reads_left_over(h)) {                     /* the system's, all of the time */
         h->le_listen = 0;
         h->listen_end = 0;              /* else all events went on being read here */
-        if (playing && now - playing->hp.t_there >= T_THERE_ALONE) {
+        if (playing && now - playing->hp.t_there >= (h->system_pads > 0 ? T_THERE_PADS : T_THERE_ALONE)) {
             /* Not next to a DualSense that is just connecting: its calls wait outside
              * for these three seconds, and it calls for five. */
             if (h->door == DOOR_SYSTEM) door(h, DOOR_SHUT);

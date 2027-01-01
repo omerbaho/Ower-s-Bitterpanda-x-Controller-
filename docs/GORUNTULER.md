@@ -84,7 +84,7 @@ Tanınmayan ya da pedalları yanlış çalışan direksiyonlar için.
 
 ## Kulaklık
 
-Bluetooth kulaklık, kola takılan 3,5 mm kulaklık ve USB kulaklık. Gerçek PS5'te henüz denenmedi.
+Bluetooth kulaklık, kola takılan 3,5 mm kulaklık ve USB kulaklık. Bluetooth kulaklık gerçek PS5'te kısa süre denendi, diğerleri denenmedi.
 
 <img src="img/panel40/kulaklik-tr.png" width="340" alt="Kulaklık">
 

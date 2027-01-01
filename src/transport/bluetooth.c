@@ -1384,6 +1384,12 @@ static void phones_bluetooth(long now)
     } else if (phones.stage != HEADSET_PLAYS && was == HEADSET_PLAYS) {
         sound_out_bt_begin(0);
     }
+    {
+        static bool calm;
+        if (phones.calm && !calm)
+            hooks.notify("Kulaklığın sesi 20 saniye bekliyor. Şimdi kolunu aç");
+        calm = phones.calm > 0;
+    }
     if (phones.stage == HEADSET_NONE && phones_played) {
         phones_played = false;
         hooks.notify("Kulaklık ayrıldı");

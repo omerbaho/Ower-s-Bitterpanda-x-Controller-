@@ -8,9 +8,9 @@ Jailbreak'li PS5'te Xbox, Switch, PS4, 8BitDo ve başka kolları **DualSense gib
 
 *Gerçek arayüz; bilgisayarda, taklit cihazlarla alınmıştır.*
 
-**Son sürüm: 0.6.0-panel40.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
+**Son sürüm: 0.6.0-panel41.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
 
-panel40 henüz gerçek PS5'te denenmedi, yalnızca simülasyonla sınandı. Sorun çıkarırsa [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf) sürümüne dön.
+panel41 gerçek PS5'te Bluetooth kulaklık ve kollarla kısa süre denendi, sorun görülmedi. Diğer yeni özellikler yalnızca simülasyonla sınandı. Sorun çıkarırsa [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf) sürümüne dön.
 
 ## Nasıl çalışır?
 
@@ -59,6 +59,7 @@ Hepsi panelden açılır, başlangıçta kapalıdır.
 ## Kulaklık
 
 - **Bluetooth kulaklık:** Eşleştirme moduna al, panelde "Kulaklık ara"ya bas.
+- **Kolla birlikte:** Önce kolu, sonra kulaklığı bağla. Ses çalarken kol bağlayacaksan önce panelde "DualSense'e yol ver"e bas.
 - Kola takılan 3,5 mm kulaklık: DualShock 4'te kablolu ve Bluetooth, Xbox ve Switch 2 Pro'da yalnızca USB kablosuyla. Xbox kolu Bluetooth'ta ses taşımaz.
 - PS5'in kendisinin çalmadığı USB kulaklıklar için deneme seçeneği.
 - Bilinen sınır: DualSense Bluetooth'tayken PS5 oyunlarının titreşimi kulaklık sesini kesebilir. DualSense'i kabloyla kullan.
@@ -109,7 +110,7 @@ Jailbreak'li PS5'te bu programla doğrudan Bluetooth'tan ya da USB kablosuyla ba
 
 ### PS5'e Bluetooth kulaklık nasıl bağlanır?
 
-PS5 normalde Bluetooth kulaklık desteklemez. Jailbreak'li PS5'te bu programın panelinden "Kulaklık ara" ile bağlanır, AirPods dahil standart Bluetooth ses (A2DP, SBC) kullanan kulaklıklar hedeflenir. Bu özellik panel34 ile geldi ve gerçek PS5'te henüz denenmedi.
+PS5 normalde Bluetooth kulaklık desteklemez. Jailbreak'li PS5'te bu programın panelinden "Kulaklık ara" ile bağlanır, AirPods dahil standart Bluetooth ses (A2DP, SBC) kullanan kulaklıklar hedeflenir. Bu özellik panel34 ile geldi, panel41'de gerçek PS5'te kısa süre denendi.
 
 ### PS5'te Switch, PS4 ya da 8BitDo kolu çalışır mı?
 

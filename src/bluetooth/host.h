@@ -88,6 +88,7 @@ typedef struct {
     const char *why;            /* the last try failed: "none", "format", "setup", else "" */
     unsigned packets, silent, lost, stalls;
     int bitpool;
+    int calm;                   /* seconds its sound still waits for a controller to connect */
 } host_headset;
 void host_headset_get(const host_t *h, host_headset *out);
 

@@ -8,9 +8,9 @@ A free ELF payload that lets you use Xbox, Switch, PS4, 8BitDo and other control
 
 *The real panel, captured on a computer with simulated devices.*
 
-**Latest version: 0.6.0-panel40.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
+**Latest version: 0.6.0-panel41.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
 
-panel40 has not been tried on a real PS5 yet, only in simulation. If it gives you trouble, go back to [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf).
+panel41 was tried for a short time on a real PS5 with Bluetooth headphones and controllers, without trouble. The other new features were only simulated. If it gives you trouble, go back to [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf).
 
 ## How it works
 
@@ -59,6 +59,7 @@ All of these are off until you switch them on in the panel.
 ## Headphones
 
 - **Bluetooth headphones:** put them in pairing mode and tap "Find headphones" in the panel.
+- **With a controller:** connect the controller first, then the headphones. To connect one while sound plays, press "Make way for the DualSense" in the panel first.
 - 3.5 mm headphones in a controller: DualShock 4 by cable and Bluetooth, Xbox and Switch 2 Pro by USB cable only. An Xbox controller carries no sound over Bluetooth.
 - An option to try USB headphones that the PS5 does not play to by itself.
 - Known limit: with a DualSense on Bluetooth, vibration in PS5 games can break up the headphones' sound. Use the DualSense on its cable.
@@ -109,7 +110,7 @@ On a jailbroken PS5, this payload connects it directly over Bluetooth or a USB c
 
 ### How do I connect Bluetooth headphones to a PS5?
 
-The PS5 does not normally support Bluetooth headphones. On a jailbroken PS5, tap "Find headphones" in this payload's panel. It is meant for headphones with standard Bluetooth audio (A2DP, SBC), AirPods included. This came with panel34 and has not been tried on a real PS5 yet.
+The PS5 does not normally support Bluetooth headphones. On a jailbroken PS5, tap "Find headphones" in this payload's panel. It is meant for headphones with standard Bluetooth audio (A2DP, SBC), AirPods included. This came with panel34 and was tried for a short time on a real PS5 with panel41.
 
 ### Do Switch, PS4 or 8BitDo controllers work on a PS5?
 

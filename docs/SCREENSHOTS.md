@@ -84,7 +84,7 @@ At `http://PS5_IP:8095/play`. The computer's keyboard and mouse go to the PS5.
 
 ## Headphones
 
-Bluetooth headphones, 3.5 mm headphones in a controller, USB headphones. Not tried on a real PS5 yet.
+Bluetooth headphones, 3.5 mm headphones in a controller, USB headphones. Bluetooth headphones were tried for a short time on a real PS5, the others were not.
 
 <img src="img/panel40/kulaklik-en.png" width="340" alt="Headphones">
 

@@ -6,7 +6,8 @@ Her sürüm numarası `0.6.0-panelN` biçimindedir. Yalnızca elimde hem derleme
 
 | Sürüm | Derleme | Kaynak kod |
 |---|---|---|
-| panel40 (son) | [ELF](versions/panel40/Owers-Bitterpanda-x-controller-panel40.elf) | [kaynak](versions/panel40/source-panel40.tar.gz) |
+| panel41 (son) | [ELF](versions/panel41/Owers-Bitterpanda-x-controller-panel41.elf) | [kaynak](versions/panel41/source-panel41.tar.gz) |
+| panel40 | [ELF](versions/panel40/Owers-Bitterpanda-x-controller-panel40.elf) | [kaynak](versions/panel40/source-panel40.tar.gz) |
 | panel39 | [ELF](versions/panel39/Owers-Bitterpanda-x-controller-panel39.elf) | [kaynak](versions/panel39/source-panel39.tar.gz) |
 | panel37 | [ELF](versions/panel37/Owers-Bitterpanda-x-controller-panel37.elf) | [kaynak](versions/panel37/source-panel37.tar.gz) |
 | panel35 | [ELF](versions/panel35/Owers-Bitterpanda-x-controller-panel35.elf) | [kaynak](versions/panel35/source-panel35.tar.gz) |
@@ -104,8 +105,12 @@ AnyController 0.6.0 üzerine: web paneli (port 8095), PS5 Medya bölümünde sim
 - Düzeltme: bir kulaklık ya da kol bağlanırken kapanırsa program olmayan bağlantıyı bekleyip bütün Bluetooth cihazlarını engelleyebiliyordu.
 - Düzeltme: yeniden eşleşen kulaklık kol diye kaydedilip bir daha çalışmayabiliyordu.
 
+## panel41
+- Bluetooth kulaklık bağlıyken DualSense ya da DualShock 4'ün bağlanamaması ve kopması için düzeltme: bağlı kol yokken kulaklığın sesi 20 saniye bekler, kol o arada bağlanır. Kol bağlıyken kulaklık Bluetooth'u daha az meşgul eder.
+- Ses çalarken sonradan kol bağlamak için önce panelde **DualSense'e yol ver**'e bas.
+
 ### Ne denendi?
-Gerçek PS5'te (14.42) Xbox, Nintendo Switch, PS4 kolları ve DualSense çalışıyor. Xbox ve PS4'te Bluetooth titreşimi doğrulandı; Xbox'ta pil yüzdesi görünüyor (doğruluğu kontrol edilmedi). Diğer kollar, özelliklerin çoğu ve panel28'den sonra eklenenler yalnızca simülasyonla sınandı.
+Gerçek PS5'te (14.42) Xbox, Nintendo Switch, PS4 kolları ve DualSense çalışıyor. Xbox ve PS4'te Bluetooth titreşimi doğrulandı; Xbox'ta pil yüzdesi görünüyor (doğruluğu kontrol edilmedi). panel41'de Bluetooth kulaklık kollarla birlikte kısa süre denendi, sorun görülmedi. Diğer kollar, özelliklerin çoğu ve panel28'den sonra eklenenler yalnızca simülasyonla sınandı.
 
 ---
 
@@ -129,5 +134,6 @@ Builds are numbered `0.6.0-panelN`. Files are published only for versions whose 
 - **panel36–37:** the running game is recognised and the keys of its PC version load by themselves, borrowed from a similar game where there is no set; a key card for the phone; each game's keys are kept on their own; one key for several buttons.
 - **panel38–39:** extra buttons (M1, M2, paddles) that press one or several PS5 buttons; buttons of unknown controllers can be taught, over Bluetooth too.
 - **panel40:** two Bluetooth fixes: a device switched off while connecting could block all others, and headphones paired again could be saved as a controller.
+- **panel41:** Fix for a DualSense or DualShock 4 that could not connect, or dropped, next to Bluetooth headphones: with no controller connected the sound waits 20 seconds so that one can. While controllers are connected, headphones take less of the Bluetooth air.
 
-**Tested on a real PS5 (14.42):** Xbox, Nintendo Switch, PS4 and DualSense controllers work. Bluetooth vibration confirmed for Xbox and PS4; Xbox pads show a battery percentage (accuracy not checked). Other controllers, most features, and everything added after panel28 were only simulated.
+**Tested on a real PS5 (14.42):** Xbox, Nintendo Switch, PS4 and DualSense controllers work. Bluetooth vibration confirmed for Xbox and PS4; Xbox pads show a battery percentage (accuracy not checked). In panel41, Bluetooth headphones next to controllers were tried for a short time without trouble. Other controllers, most features, and everything added after panel28 were only simulated.

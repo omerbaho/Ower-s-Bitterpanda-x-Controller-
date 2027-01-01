@@ -122,6 +122,12 @@
 #define T_LOST_ACCEPT   1500
 #define T_LOOKED_AT     3000    /* the first moments, when they still ask things */
 #define T_THERE_ALONE  15000    /* between two looks whether headphones are there, with no pad of ours */
+#define T_THERE_PADS   30000    /* ... and while a controller of the PS5's is connected, whose events are then read */
+#ifndef T_CALM
+#define T_CALM         20000    /* headphones: no sound this long once no controller is left, so that one can connect */
+#endif
+#define T_MUTE_MOST    20000    /* ... nor longer than this while one does, */
+#define T_MUTE_AGAIN   10000    /* ... and then it plays this long at least */
 #define T_LINKED_WAIT   2500    /* ... and a pad that the chip says is linked already called again */
 #define HOST_MINE          8
 #define T_CFG_RESEND    1200
@@ -356,6 +362,9 @@ typedef struct {
     int in_at, n_in;
     long t_stuck, rest_until;
     unsigned packets, silent, lost, stalls;
+    int pads;                       /* controllers connected, ours and the PS5's, when last looked; -1: not yet */
+    long quiet_from, calm_until;    /* no sound goes out since then; none is left: the next one gets the air */
+    int quiet;
 } a2dp_link;
 
 typedef struct {

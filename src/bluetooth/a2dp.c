@@ -54,6 +54,8 @@
 #define T_PAUSED       6000     /* it paused the stream: we begin again after that */
 #define T_HP_INFLIGHT  60
 #define HP_INFLIGHT    5        /* packets on their way at most; the chip has 8 for everybody */
+#define HP_INFLIGHT_PADS 3      /* ... and while controllers are connected */
+#define HP_BITPOOL_PADS 34      /* more would take air that they need */
 #define T_HP_GAP       90       /* nothing to play for this long: silence is sent */
 #define T_HP_STALL     120      /* the chip takes no packet: out of range */
 #define T_HP_REST      700
@@ -509,6 +511,7 @@ void a2dp_play(host_t *h, link_t *l)
     if (a->frames < 1) { a2dp_failed(h, l, "its packets are too small", 1); return; }
     sbc_start(&a->sbc, a->rate, a->bitpool);
     a->n_in = 0;
+    if (!l->ready) { a->pads = -1; a->quiet = 0; a->quiet_from = a->calm_until = 0; }
     a->t_sent = a->t_there = now_ms();
     if (!l->ready) a->t_play = a->t_sent;
     if (!l->ready) {
@@ -625,17 +628,81 @@ static int room(host_t *h, a2dp_link *a, long now)
         return 0;
     }
     a->t_stuck = 0;
-    return a->n_in < HP_INFLIGHT && h->br.credits >= 2;
+    return a->n_in < (a->pads > 0 ? HP_INFLIGHT_PADS : HP_INFLIGHT) && h->br.credits >= 2;
+}
+
+/* Controllers that are connected, the PS5's own and ours. */
+static int controllers(const host_t *h)
+{
+    int i, n = h->system_pads;
+
+    for (i = 0; i < HOST_MAX_PADS; i++)
+        n += h->links[i].used && !h->links[i].audio && h->links[i].ready && !h->links[i].disconnecting;
+    return n;
+}
+
+/* Whether the sound waits. While packets of sound go out all the time, a controller
+ * that calls gets too little of the air and of the chip's buffers, and its link comes
+ * to nothing (seen on a real PS5: DualSense and DualShock 4). One of the PS5's own is
+ * not heard of before it is there, so its chance comes when no controller is left. */
+static int sound_waits(host_t *h, link_t *l, long now)
+{
+    a2dp_link *a = &l->hp;
+    int i, busy, n = controllers(h);
+
+    if (n != a->pads) {
+        if (n > a->pads && a->pads >= 0) a->calm_until = 0;     /* it is there */
+        else if (n == 0) {
+            a->calm_until = now + T_CALM;
+            log_line("no controller is connected: the sound waits for one");
+        }
+        a->pads = n;
+        /* Less for the sound while there are any. */
+        if (a->cfg[3] > HP_BITPOOL_PADS) {
+            int most = l->intr.mtu < HP_PACKET ? l->intr.mtu : HP_PACKET, bp = a->cfg[3];
+
+            if (n && bp > HP_BITPOOL_PADS) bp = a->cfg[2] > HP_BITPOOL_PADS ? a->cfg[2] : HP_BITPOOL_PADS;
+            if ((int)h->acl_mtu - 4 < most) most = (int)h->acl_mtu - 4;
+            if (bp != a->bitpool) {
+                a->bitpool = bp;
+                a->frames = (most - RTP_HEADER) / sbc_frame_bytes(bp);
+                if (a->frames > 15) a->frames = 15;
+                if (a->frames < 1) a->frames = 1;
+                sbc_start(&a->sbc, a->rate, bp);
+            }
+        }
+    }
+    if (now < a->calm_until) return 1;
+    /* ... the PS5 is left alone on purpose, or its new controller is being checked */
+    busy = h->call_held || h->call_until || now < h->yield_until;
+    for (i = 0; i < HOST_MAX_PADS; i++)
+        busy |= h->links[i].used && !h->links[i].audio && !h->links[i].ready && !h->links[i].disconnecting;
+    if (!busy) {
+        if (a->quiet_from && now - a->quiet_from >= T_MUTE_MOST + T_MUTE_AGAIN) a->quiet_from = 0;
+        else if (a->quiet_from && now - a->quiet_from < T_MUTE_MOST) a->quiet_from = 0;
+        return 0;
+    }
+    if (!a->quiet_from || now - a->quiet_from >= T_MUTE_MOST + T_MUTE_AGAIN) a->quiet_from = now;
+    return now - a->quiet_from < T_MUTE_MOST;
 }
 
 /* Called whenever the host has a moment, from within its waits too. */
 void a2dp_pump(host_t *h, link_t *l, long now)
 {
     a2dp_link *a = &l->hp;
-    int need = a->frames * SBC_FRAMES;
+    int need;
 
     if (a->stage != A_PLAY || l->intr.st != CH_OPEN || !h->ev.sound || l->disconnecting) return;
     pool_expire(&h->br);
+    a->quiet = sound_waits(h, l, now);
+    need = a->frames * SBC_FRAMES;
+    if (a->quiet) {                             /* what the game plays meanwhile is not heard later */
+        float pcm[2 * SBC_FRAMES];
+
+        while (h->ev.sound(h->ev.ud, NULL, 0) >= SBC_FRAMES && h->ev.sound(h->ev.ud, pcm, SBC_FRAMES) > 0) {}
+        a->t_sent = now;
+        return;
+    }
     while (room(h, a, now)) {
         float pcm[2 * SBC_FRAMES];
         unsigned char p[HP_PACKET + 8];
@@ -741,4 +808,5 @@ void host_headset_get(const host_t *h, host_headset *out)
     out->lost = l->hp.lost;
     out->stalls = l->hp.stalls;
     out->bitpool = l->hp.bitpool;
+    out->calm = l->ready && l->hp.calm_until > now_ms() ? (int)((l->hp.calm_until - now_ms() + 999) / 1000) : 0;
 }
