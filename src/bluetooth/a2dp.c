@@ -622,8 +622,12 @@ static int room(host_t *h, link_t *l, long now)
 {
     a2dp_link *a = &l->hp;
     int asks = hfp_listens(l, now);
+    /* With the speaker's sound in the air too (see host_sound_report()), packets the
+     * chip never says are through count as sent sooner, as in pool_expire(). Otherwise
+     * the headphones run behind, and the sound skips to catch up. */
+    long gone = h->br.quick ? T_HP_INFLIGHT / 2 : T_HP_INFLIGHT;
 
-    while (a->n_in && now - a->t_in[(a->in_at + HP_RING - a->n_in) % HP_RING] >= T_HP_INFLIGHT) a->n_in--;
+    while (a->n_in && now - a->t_in[(a->in_at + HP_RING - a->n_in) % HP_RING] >= gone) a->n_in--;
     if (now < a->rest_until) return 0;
     if (h->hci.ops->acl_ready && !h->hci.ops->acl_ready(h->hci.ctx)) {
         if (!a->t_stuck) a->t_stuck = now;
