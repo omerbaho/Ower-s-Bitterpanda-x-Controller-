@@ -55,6 +55,7 @@
 #define T_HP_INFLIGHT  60
 #define HP_INFLIGHT    5        /* packets on their way at most; the chip has 8 for everybody */
 #define HP_INFLIGHT_PADS 3      /* ... and while controllers are connected */
+#define HP_LEAD        5        /* packets of silence first: what the headphones have in hand when one is late */
 #define HP_BITPOOL_PADS 34      /* more would take air that they need */
 #define T_HP_GAP       90       /* nothing to play for this long: silence is sent */
 #define T_HP_STALL     120      /* the chip takes no packet: out of range */
@@ -471,6 +472,7 @@ void a2dp_begin(link_t *l)
 {
     memset(&l->hp, 0, sizeof l->hp);
     l->hp.n_seps = -1;
+    hfp_begin(l);
     l->ctrl.psm = l->intr.psm = PSM_AVDTP;
 }
 
@@ -514,6 +516,7 @@ void a2dp_play(host_t *h, link_t *l)
     if (!l->ready) { a->pads = -1; a->quiet = 0; a->quiet_from = a->calm_until = 0; }
     a->t_sent = a->t_there = now_ms();
     if (!l->ready) a->t_play = a->t_sent;
+    a->lead = HP_LEAD;
     if (!l->ready) {
         /* A link that is gone may hold the chip's buffers until the chip gives it up,
          * which it does after 20 s: nobody's controller could be sent anything. */
@@ -614,8 +617,12 @@ void a2dp_sent(link_t *l, int n)
     l->hp.n_in = l->hp.n_in > n ? l->hp.n_in - n : 0;
 }
 
-static int room(host_t *h, a2dp_link *a, long now)
+/* While its battery is asked for, two of the chip's buffers are left for that. */
+static int room(host_t *h, link_t *l, long now)
 {
+    a2dp_link *a = &l->hp;
+    int asks = hfp_listens(l, now);
+
     while (a->n_in && now - a->t_in[(a->in_at + HP_RING - a->n_in) % HP_RING] >= T_HP_INFLIGHT) a->n_in--;
     if (now < a->rest_until) return 0;
     if (h->hci.ops->acl_ready && !h->hci.ops->acl_ready(h->hci.ctx)) {
@@ -628,7 +635,7 @@ static int room(host_t *h, a2dp_link *a, long now)
         return 0;
     }
     a->t_stuck = 0;
-    return a->n_in < (a->pads > 0 ? HP_INFLIGHT_PADS : HP_INFLIGHT) && h->br.credits >= 2;
+    return a->n_in < (asks ? 4 : a->pads > 0 ? HP_INFLIGHT_PADS : HP_INFLIGHT) && h->br.credits >= (asks ? 3 : 2);
 }
 
 /* Controllers that are connected, the PS5's own and ours. */
@@ -701,14 +708,16 @@ void a2dp_pump(host_t *h, link_t *l, long now)
 
         while (h->ev.sound(h->ev.ud, NULL, 0) >= SBC_FRAMES && h->ev.sound(h->ev.ud, pcm, SBC_FRAMES) > 0) {}
         a->t_sent = now;
+        a->lead = HP_LEAD;
         return;
     }
-    while (room(h, a, now)) {
+    while (room(h, l, now)) {
         float pcm[2 * SBC_FRAMES];
         unsigned char p[HP_PACKET + 8];
-        int at = RTP_HEADER, real = h->ev.sound(h->ev.ud, NULL, 0) >= need;
+        int at = RTP_HEADER, real = !a->lead && h->ev.sound(h->ev.ud, NULL, 0) >= need;
 
-        if (!real && now - a->t_sent < T_HP_GAP) return;
+        if (a->lead) a->lead--;
+        else if (!real && now - a->t_sent < T_HP_GAP) return;
         p[0] = 0x80;
         p[1] = 0x60;
         p[2] = (unsigned char)(a->seq >> 8);
@@ -728,7 +737,7 @@ void a2dp_pump(host_t *h, link_t *l, long now)
         a->seq++;
         a->stamp += (uint32_t)need;
         /* Silence keeps the pace of what would be played. */
-        a->t_sent = real ? now : a->t_sent + need * 1000L / a->rate;
+        a->t_sent = real || a->lead || !a->packets ? now : a->t_sent + need * 1000L / a->rate;
         a->silent += !real;
         a->packets++;
         if (!l2_send(h, l, l->intr.dcid, p, at)) { a->lost++; continue; }
@@ -756,7 +765,7 @@ void host_headset_allow(host_t *h, int on, int high)
         h->hp_call_at = 0;
         h->hp_left = 0;
         if (h->search_audio) h->pair_until = h->search_at = 0;
-        if (l && !l->disconnecting) link_disconnect(h, l, "headphones switched off");
+        if (l && !l->disconnecting) { hfp_begin(l); link_disconnect(h, l, "headphones switched off"); }
     }
     h->hp_on = on;
 }
@@ -785,7 +794,7 @@ void host_headset_end(host_t *h)
 
     h->hp_call_at = 0;
     h->hp_left = 0;
-    if (l && !l->disconnecting) link_disconnect(h, l, "headphones let go");
+    if (l && !l->disconnecting) { hfp_begin(l); link_disconnect(h, l, "headphones let go"); }
 }
 
 void host_headset_get(const host_t *h, host_headset *out)
@@ -793,6 +802,7 @@ void host_headset_get(const host_t *h, host_headset *out)
     const link_t *l = headset(h);
 
     memset(out, 0, sizeof *out);
+    out->battery = -1;
     if (!h) return;
     out->why = h->hp_why;
     if (!l || l->disconnecting) {
@@ -808,5 +818,6 @@ void host_headset_get(const host_t *h, host_headset *out)
     out->lost = l->hp.lost;
     out->stalls = l->hp.stalls;
     out->bitpool = l->hp.bitpool;
+    if (l->ready) out->battery = l->hfp.battery;
     out->calm = l->ready && l->hp.calm_until > now_ms() ? (int)((l->hp.calm_until - now_ms() + 999) / 1000) : 0;
 }

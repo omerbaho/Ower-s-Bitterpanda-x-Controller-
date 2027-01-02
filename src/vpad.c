@@ -5,6 +5,7 @@
 #include "../include/vpad.h"
 
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/ioctl.h>
@@ -107,6 +108,13 @@ int vpad_submit_input(Vpad *vpad, const NormalizedInput *input)
 {
     if (!vpad || !vpad->active) return -1;
     vpad->last = *input;
+    if (input->has_motion) {
+        const float gyro[3] = { input->gyro_x, input->gyro_y, input->gyro_z };
+        const float accel[3] = { input->accel_x / 9.80665f, input->accel_y / 9.80665f, input->accel_z / 9.80665f };
+        struct timespec now;
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        motion_step(&vpad->motion, gyro, accel, (uint64_t)now.tv_sec * 1000000u + (uint64_t)now.tv_nsec / 1000u);
+    }
     if (touched(input)) vpad->used = ++g_used;
     return vpad_again(vpad);
 }
@@ -158,6 +166,17 @@ static int submit(Vpad *vpad, const NormalizedInput *input)
         rpt->orient_y = input->orient_y;
         rpt->orient_z = input->orient_z;
         rpt->orient_w = input->orient_w;
+    } else if (vpad->motion.on) {
+        const Motion *m = &vpad->motion;
+
+        rpt->orient_x = m->q[0];
+        rpt->orient_y = m->q[1];
+        rpt->orient_z = m->q[2];
+        rpt->orient_w = m->q[3];
+        for (int i = 0; i < 3; i++) {
+            rpt->accel[i] = m->accel[i];
+            rpt->gyro[i] = input->has_motion ? m->gyro[i] : 0;      /* let go of: nothing turns on */
+        }
     }
 
     HidRequest req;
@@ -166,6 +185,20 @@ static int submit(Vpad *vpad, const NormalizedInput *input)
     req.data = rpt;
 
     return ioctl(g_hid_fd, HID_INSERT_DATA, &req);
+}
+
+bool vpad_triggers(uint8_t *l2, uint8_t *r2)
+{
+    bool any = false;
+
+    *l2 = *r2 = 0;
+    for (int i = 0; i < MAX_CONTROLLERS; i++) {
+        if (!g_vpads[i].active) continue;
+        any = true;
+        if (g_vpads[i].report.l2_analog > *l2) *l2 = g_vpads[i].report.l2_analog;
+        if (g_vpads[i].report.r2_analog > *r2) *r2 = g_vpads[i].report.r2_analog;
+    }
+    return any;
 }
 
 void vpad_destroy(Vpad *vpad)

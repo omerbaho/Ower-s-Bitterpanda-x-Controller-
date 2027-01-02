@@ -88,6 +88,7 @@ typedef struct {
     const char *why;            /* the last try failed: "none", "format", "setup", else "" */
     unsigned packets, silent, lost, stalls;
     int bitpool;
+    int battery;                /* per cent, -1: not known */
     int calm;                   /* seconds its sound still waits for a controller to connect */
 } host_headset;
 void host_headset_get(const host_t *h, host_headset *out);
@@ -112,6 +113,8 @@ void host_rumble(host_t *h, int slot, uint8_t strong, uint8_t weak);
 
 /* AnyController: sound for a pad's own jack, a whole output report. 0: not now. */
 int  host_sound_report(host_t *h, int slot, const unsigned char *r, int n);
+/* Headphones play and a pad's speaker as well: see ds4_share_air(). */
+void host_share_air(host_t *h, int on);
 
 /* For how long no controller of the PS5's own could have called, ms. Searching and
  * pairing shut the door on them; one that is not heard gives up after some 5 s. */

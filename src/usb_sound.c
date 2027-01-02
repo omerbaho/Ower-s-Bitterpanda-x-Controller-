@@ -28,6 +28,7 @@ struct UsbSound {
     char            name[16];
     UsbSoundFormat  f;
     int             client;             /* of an Xbox pad */
+    bool            speaker;            /* what the game plays on the pad itself */
     uint8_t         seq;
     SoundTap        tap;
     bool            primed;
@@ -217,12 +218,12 @@ UsbSound *usb_sound_open(const char *name, int client, int rate)
     }
     high = is_high_speed(u->fd, NULL);
     len = read_config(u->fd, cfg);
-    if (client ? !usb_sound_find_gip(cfg, len, &u->f) : !usb_sound_find(cfg, len, high, &u->f)) {
+    if (client > 0 ? !usb_sound_find_gip(cfg, len, &u->f) : !usb_sound_find(cfg, len, high, &u->f)) {
         log_line("usb sound %s: it has no way in for two channels", name);
         goto fail;
     }
-    u->client = client;
-    if (client)
+    u->client = client > 0 ? client : 0;
+    if (client > 0)
         u->f.rate = rate;
     /* The PS5's own sound driver may have it. */
     i = u->f.iface_index;
@@ -269,7 +270,11 @@ UsbSound *usb_sound_open(const char *name, int client, int rate)
             goto fail;
         }
     }
-    sound_tap_open(&u->tap, u->f.rate);
+    u->speaker = client == USB_SOUND_SPEAKER;
+    if (u->speaker)
+        sound_out_speaker_tap(&u->tap, u->f.rate);
+    else
+        sound_tap_open(&u->tap, u->f.rate);
     u->t_moved = now_ms();
     log_line("usb sound %s: %d Hz, %d bits, endpoint %d, packets of up to %d bytes, %d a ms", name, u->f.rate,
              8 * u->f.bytes, u->f.ep, u->f.max, u->f.per_ms);
@@ -354,7 +359,7 @@ static void fill(UsbSound *u, int piece)
         if (!u->primed)
             u->primed = sound_tap_ready(&u->tap) >= u->f.rate * 30 / 1000;
         if (u->primed) {
-            if (sound_tap_read(&u->tap, pcm, frames, sound_out_gain()) < frames)
+            if (sound_tap_read(&u->tap, pcm, frames, u->speaker ? sound_out_speaker_gain() : sound_out_gain()) < frames)
                 u->primed = false;
         } else {
             memset(pcm, 0, (size_t)frames * 2 * sizeof(*pcm));
@@ -370,7 +375,8 @@ bool usb_sound_tick(UsbSound *u, long now)
     struct usb_fs_complete done;
     struct usb_fs_start st;
 
-    sound_out_listens(now);
+    if (!u->speaker)
+        sound_out_listens(now);
     sound_tap_hurry(&u->tap, 100, 35);
     for (;;) {
         memset(&done, 0, sizeof(done));

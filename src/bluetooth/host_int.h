@@ -35,6 +35,8 @@
 #define OP_READ_BUFFER_SIZE     0x1005
 #define OP_READ_BD_ADDR         0x1009
 #define OP_READ_RSSI            0x1405
+#define OP_ROLE_DISCOVERY       0x0809
+#define OP_SWITCH_ROLE          0x080B
 #define OP_READ_ENC_KEY_SIZE    0x1408
 #define OP_READ_SCAN_ENABLE     0x0C19
 #define OP_READ_AUTH_ENABLE     0x0C1F
@@ -51,6 +53,8 @@
 #define CID_SDP         0x0040
 #define CID_CTRL        0x0041
 #define CID_INTR        0x0042
+#define CID_FIND        0x0043          /* headphones: see hfp.c */
+#define CID_PORT        0x0044
 
 /* L2CAP signaling codes. */
 #define SIG_REJECT      0x01
@@ -120,6 +124,7 @@
 #define T_AUTH_STALL    3000    /* ... and an authentication started again */
 #define T_LOST_CALL     6500    /* headphones: no word of the link by then, though a call ends after 5.1 s */
 #define T_LOST_ACCEPT   1500
+#define T_SSP_ENDS      5000
 #define T_LOOKED_AT     3000    /* the first moments, when they still ask things */
 #define T_THERE_ALONE  15000    /* between two looks whether headphones are there, with no pad of ours */
 #define T_THERE_PADS   30000    /* ... and while a controller of the PS5's is connected, whose events are then read */
@@ -149,7 +154,7 @@
 #define T_REPAGE_WAIT     500   /* between a failed call and the next */
 #define PS_OURS_INTERVAL 0x0080 /* listening for calls ourselves: 11 ms every 80 */
 #define PS_OURS_WINDOW   0x0012
-#define PS_PLAY_INTERVAL 0x0100 /* ... every 160 while pads of ours are connected */
+#define PS_PLAY_INTERVAL 0x0200 /* ... every 320 while pads of ours are connected */
 #define PS_SYS_INTERVAL     668 /* the system's own setting, if it cannot be told any more */
 #define PS_SYS_WINDOW       334
 #define INQUIRY_LEN         8   /* in units of 1.28 s */
@@ -260,6 +265,7 @@ typedef struct {
     int credits, max;
     long inflight[INFLIGHT_MAX];
     int head, count;
+    int quick;                      /* taken as sent after half the time, see host_sound_report() */
 } acl_pool;
 
 #define LE_MAX_CHARS 24
@@ -362,10 +368,25 @@ typedef struct {
     int in_at, n_in;
     long t_stuck, rest_until;
     unsigned packets, silent, lost, stalls;
+    int lead;                       /* silent packets still to go out ahead */
     int pads;                       /* controllers connected, ours and the PS5's, when last looked; -1: not yet */
     long quiet_from, calm_until;    /* no sound goes out since then; none is left: the next one gets the air */
     int quiet;
 } a2dp_link;
+
+/* ... and how full they are, see hfp.c. */
+typedef struct {
+    int step, tries, asked;
+    long t_first, t_step, t_again;
+    chan find, port;
+    int dlci, mtu, flow;            /* flow: each side says how much it takes */
+    int may, given;                 /* frames we may send; that they still may */
+    int battery;                    /* per cent, -1: not known */
+    int last, nudges;
+    int n_said, n_out, n_text, n_line;
+    unsigned char out[640];
+    char text[400], line[120];
+} hfp_link;
 
 typedef struct {
     int used;
@@ -447,6 +468,7 @@ typedef struct {
     int called;                     /* we made the link */
     int looked;                     /* for a link nobody told us of */
     a2dp_link hp;
+    hfp_link hfp;
 } link_t;
 
 struct host {
@@ -457,6 +479,7 @@ struct host {
     char ban_path[256];             /* ban.txt: addresses the search must never look at */
     unsigned char ban[16][6];
     int n_ban;
+    unsigned char hfp_bad[6];       /* headphones that leave when asked for their battery */
     unsigned char collision_addr[6];
     int collision_blocked;          /* retry only on an explicit new search */
     unsigned char mine[HOST_MINE][6];   /* AnyController: pads found by a search, so not the system's */
@@ -472,6 +495,9 @@ struct host {
     int cc_len;
 
     unsigned acl_mtu;
+    long quick_at;
+    long roles_at;                  /* who leads each link: looked at last */
+    int roles_n;
     acl_pool br;                    /* the controller's ACL buffers */
 
     /* Bluetooth LE (le.c) */
@@ -604,6 +630,14 @@ void chan_tick(host_t *h, link_t *l, chan *c, long now);
 
 /* a2dp.c */
 int  class_is_headset(uint32_t cod);
+void chan_init(chan *c, unsigned psm, unsigned scid);
+void chan_close(host_t *h, link_t *l, chan *c);
+void hfp_begin(link_t *l);
+chan *hfp_channel(link_t *l, unsigned cid);
+int  hfp_data(link_t *l, const chan *c, const unsigned char *d, int n);
+int  hfp_listens(const link_t *l, long now);
+void hfp_over(host_t *h, const link_t *l);
+void hfp_step(host_t *h, link_t *l, long now);
 void a2dp_begin(link_t *l);
 chan *a2dp_channel(link_t *l, unsigned psm);
 void a2dp_sdp(host_t *h, link_t *l, const unsigned char *d, int len);

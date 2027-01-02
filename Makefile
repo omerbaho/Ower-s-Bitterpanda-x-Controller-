@@ -20,6 +20,8 @@ SRCS = \
     src/main.c \
     src/controller.c \
     src/vpad.c \
+    src/motion.c \
+    src/trigger_fx.c \
     src/players.c \
     src/game_rumble.c \
     src/web.c \

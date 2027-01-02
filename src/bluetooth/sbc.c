@@ -47,7 +47,7 @@ static const float k_cos[8][16] = {
 };
 
 /* Table 12.22 for 48 or 44.1 kHz, and for 32: what the ear needs less of, by subband. */
-static const signed char k_loud[2][8] = { { -4, 0, 0, 0, 0, 0, 1, 2 }, { -3, 0, 0, 0, 0, 0, 1, 2 } };
+static const signed char k_loud[3][8] = { { -4, 0, 0, 0, 0, 0, 1, 2 }, { -3, 0, 0, 0, 0, 0, 1, 2 }, { -2, 0, 0, 0, 0, 0, 0, 1 } };
 
 int sbc_frame_bytes(int bitpool)
 {
@@ -85,13 +85,13 @@ static int scale_factor(float most)
 }
 
 /* How many bits each subband of the two channels gets (12.6.3.2). */
-static void allocate(const int f[2][8], int rate, int bitpool, int bits[2][8])
+static void allocate(const int f[2][8], int rate, int bitpool, int bits[2][8], int from, int to)
 {
     int need[2][8], most = 0, slice, count = 0, taken = 0;
 
-    for (int c = 0; c < 2; c++)
+    for (int c = from; c < to; c++)
         for (int b = 0; b < 8; b++) {
-            int loud = f[c][b] - k_loud[rate == 32000][b];
+            int loud = f[c][b] - k_loud[rate == 16000 ? 2 : rate == 32000][b];
             need[c][b] = !f[c][b] ? -5 : loud > 0 ? loud / 2 : loud;
             if (need[c][b] > most)
                 most = need[c][b];
@@ -101,7 +101,7 @@ static void allocate(const int f[2][8], int rate, int bitpool, int bits[2][8])
         slice--;
         count += taken;
         taken = 0;
-        for (int c = 0; c < 2; c++)
+        for (int c = from; c < to; c++)
             for (int b = 0; b < 8; b++)
                 if (need[c][b] > slice + 1 && need[c][b] < slice + 16)
                     taken++;
@@ -112,13 +112,13 @@ static void allocate(const int f[2][8], int rate, int bitpool, int bits[2][8])
         count += taken;
         slice--;
     }
-    for (int c = 0; c < 2; c++)
+    for (int c = from; c < to; c++)
         for (int b = 0; b < 8; b++) {
             int n = need[c][b] < slice + 2 ? 0 : need[c][b] - slice;
             bits[c][b] = n > 16 ? 16 : n;
         }
     for (int b = 0; count < bitpool && b < 8; b++)
-        for (int c = 0; count < bitpool && c < 2; c++)
+        for (int c = from; count < bitpool && c < to; c++)
             if (bits[c][b] >= 2 && bits[c][b] < 16) {
                 bits[c][b]++;
                 count++;
@@ -127,7 +127,7 @@ static void allocate(const int f[2][8], int rate, int bitpool, int bits[2][8])
                 count += 2;
             }
     for (int b = 0; count < bitpool && b < 8; b++)
-        for (int c = 0; count < bitpool && c < 2; c++)
+        for (int c = from; count < bitpool && c < to; c++)
             if (bits[c][b] < 16) {
                 bits[c][b]++;
                 count++;
@@ -161,10 +161,16 @@ void sbc_start(sbc_t *s, int rate, int bitpool)
     s->bitpool = bitpool;
 }
 
+void sbc_start_ds4(sbc_t *s, int rate)
+{
+    sbc_start(s, rate, 25);
+    s->dual = 1;
+}
+
 int sbc_encode(sbc_t *s, const float *stereo, uint8_t *out)
 {
     float sb[2][SBC_BLOCKS][8], most[2][8] = { { 0 } };
-    int f[2][8], bits[2][8], n = sbc_frame_bytes(s->bitpool);
+    int f[2][8], bits[2][8], n = s->dual ? 12 + 4 * s->bitpool : sbc_frame_bytes(s->bitpool);
     unsigned joint = 0;
     uint8_t sum = 0x0F;
     Bits w = { out, 32 };
@@ -186,7 +192,7 @@ int sbc_encode(sbc_t *s, const float *stereo, uint8_t *out)
             f[c][b] = scale_factor(most[c][b]);
         }
     /* Middle and side where that is smaller; never the last subband. */
-    for (int b = 0; b < 7; b++) {
+    for (int b = 0; b < 7 && !s->dual; b++) {
         float m = 0, d = 0;
         int fm, fd;
         for (int t = 0; t < SBC_BLOCKS; t++) {
@@ -209,16 +215,23 @@ int sbc_encode(sbc_t *s, const float *stereo, uint8_t *out)
         f[1][b] = fd;
         joint |= 1u << (7 - b);
     }
-    allocate(f, s->rate, s->bitpool, bits);
+    if (s->dual) {
+        allocate(f, s->rate, s->bitpool, bits, 0, 1);
+        allocate(f, s->rate, s->bitpool, bits, 1, 2);
+    } else {
+        allocate(f, s->rate, s->bitpool, bits, 0, 2);
+    }
 
     memset(out, 0, (size_t)n);
     out[0] = 0x9C;
-    out[1] = (uint8_t)((s->rate == 32000 ? 0x40 : s->rate == 44100 ? 0x80 : 0xC0) | 0x30 | 0x0C | 0x01);     /* 16 blocks, joint stereo, loudness, 8 */
+    out[1] = (uint8_t)((s->rate == 16000 ? 0 : s->rate == 32000 ? 0x40 : s->rate == 44100 ? 0x80 : 0xC0) | 0x30 | (s->dual ? 0x04 : 0x0C) | 0x01);     /* 16 blocks, joint stereo, loudness, 8 */
     out[2] = (uint8_t)s->bitpool;
     sum = crc(sum, out[1], 8);
     sum = crc(sum, out[2], 8);
-    put(&w, joint, 8);
-    sum = crc(sum, joint, 8);
+    if (!s->dual) {
+        put(&w, joint, 8);
+        sum = crc(sum, joint, 8);
+    }
     for (int c = 0; c < 2; c++)
         for (int b = 0; b < 8; b++) {
             put(&w, (unsigned)f[c][b], 4);

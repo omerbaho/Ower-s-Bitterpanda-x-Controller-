@@ -24,6 +24,7 @@ bool usb_sound_find_gip(const uint8_t *cfg, int len, UsbSoundFormat *f);
 
 typedef struct UsbSound UsbSound;
 /* name: "B.A". client: 0, or an Xbox pad's headset and then `rate` is what it agreed to. */
+#define USB_SOUND_SPEAKER (-2)          /* as client: a pad's own speaker */
 UsbSound *usb_sound_open(const char *name, int client, int rate);
 bool usb_sound_tick(UsbSound *u, long now);     /* false: it is gone */
 void usb_sound_close(UsbSound *u, bool give_back);

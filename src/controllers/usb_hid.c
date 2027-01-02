@@ -2,6 +2,8 @@
  * USB HID gamepads (see usb_hid.h).
  */
 
+#include "../../include/sound_out.h"
+#include "../../include/usb_sound.h"
 #include "../../include/controllers/usb_hid.h"
 #include "../../include/pad_convert.h"
 #include "../../include/transport/usb.h"
@@ -17,6 +19,7 @@ typedef struct {
     const pad_profile *profile;
     pad_state          state;
     bool               loud;
+    bool speaker;                       /* ... and its speaker */
     union { uint8_t bytes[PROFILE_CTX_MAX]; uint64_t align; } ctx;
 } UsbHidPrivate;
 
@@ -183,17 +186,27 @@ static int usb_hid_phones(Controller *ctrl, long now, int *rate)
     const UsbDevice *dev = usb_device(ctrl->fd);
     UsbHidPrivate *priv = ctrl->priv;
 
-    (void)now;
     (void)rate;
     if (!dev || !priv || !usb_hid_is_ds4(dev->vendor_id, dev->product_id))
         return -1;
     if (!priv->state.phones) {
         priv->loud = false;
-        return -1;
+        /* Nothing is plugged in: its own speaker, while there is something for it. */
+        if (!sound_out_speaker_plays(now)) {
+            return -1;
+        }
+        if (!priv->speaker) {
+            uint8_t m[32] = { 0x05, 0x80 };
+            m[22] = 0x4F;
+            send_report(ctrl, m, sizeof(m));
+            priv->speaker = true;
+        }
+        return USB_SOUND_SPEAKER;
     }
+    priv->speaker = false;
     if (!priv->loud) {
         uint8_t m[32] = { 0x05, 0x30 };         /* only the loudness, left and right */
-        m[19] = m[20] = 0x50;
+        m[19] = m[20] = 0x4F;
         send_report(ctrl, m, sizeof(m));
         priv->loud = true;
     }

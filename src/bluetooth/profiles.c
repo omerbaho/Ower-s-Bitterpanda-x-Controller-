@@ -64,6 +64,44 @@ static void read_motion(const uint8_t *gyro, const uint8_t *accel, pad_state *st
     st->has_motion = 1;
 }
 
+/* Counts of another maker's sensor as Sony's. */
+static int16_t sony_count(int v, float by)
+{
+    float f = (float)v * by;
+
+    return (int16_t)(f > 32767.0f ? 32767 : f < -32768.0f ? -32768 : (int)f);
+}
+
+/* A Joy-Con's sensors: `half` as they are held upright beside the other, and turned a
+ * quarter with the pad when it is used alone, as SDL turns them. */
+static void joycon_motion(pad_state *st, int right, const int16_t gyro[3], const int16_t accel[3])
+{
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        const int16_t *v = i ? accel : gyro;
+        int16_t *half = i ? st->half_accel : st->half_gyro, *own = i ? st->accel : st->gyro;
+
+        memcpy(half, v, 3 * sizeof *v);
+        own[0] = sony_count(right ? -v[2] : v[2], 1.0f);
+        own[1] = v[1];
+        own[2] = sony_count(right ? v[0] : -v[0], 1.0f);
+    }
+    st->has_motion = 1;
+}
+
+/* One sample of a Switch controller's sensors, accelerometer first. Its axes are others:
+ * Z is up, X points away from the player, Y to the left (SDL turns them like this). */
+static void switch_motion(const uint8_t *s, int16_t gyro[3], int16_t accel[3])
+{
+    accel[0] = sony_count(-les16(s + 2), 2.0f);             /* 4096 a g */
+    accel[1] = sony_count(les16(s + 4), 2.0f);
+    accel[2] = sony_count(-les16(s), 2.0f);
+    gyro[0] = sony_count(-les16(s + 8), 1.12f);             /* 14.3 a degree per second */
+    gyro[1] = sony_count(les16(s + 10), 1.12f);
+    gyro[2] = sony_count(-les16(s + 6), 1.12f);
+}
+
 static void sony_basic(const uint8_t *sticks, const uint8_t *buttons,
                        uint8_t l2, uint8_t r2, pad_state *st)
 {
@@ -112,6 +150,7 @@ static int ds4_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
             st->charging = (uint8_t)(cable && level < full);
             st->has_battery = 1;
             st->phones = r[30] >> 5 & 1;
+            read_motion(r + 13, r + 19, st);
         }
         return PARSE_OK;
     }
@@ -141,6 +180,16 @@ static int ds4_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
  *   [1] 0xC0 | report interval  [2] 0x20  [3] 0xF3 (rumble, light bar)
  *   [4] 0x04  [6] weak motor  [7] strong motor  [8..10] light bar RGB
  *   [21] [22] loudness of the jack, left and right */
+static int ds4_every = 8;               /* ms between its input reports */
+
+int ds4_share_air(int on)
+{
+    int was = ds4_every;
+
+    ds4_every = on ? 15 : 8;
+    return ds4_every != was;
+}
+
 static int ds4_output(void *ctx, const pad_output *o, uint8_t *b, int max)
 {
     const int len = 1 + 73 + 4;
@@ -149,7 +198,7 @@ static int ds4_output(void *ctx, const pad_output *o, uint8_t *b, int max)
     if (max < len) return 0;
     memset(b, 0, (size_t)len);
     b[0] = 0x11;
-    b[1] = 0xC0 | 0x08;                 /* 0x08: 125 Hz input reports */
+    b[1] = (uint8_t)(0xC0 | ds4_every); /* 8: 125 Hz input reports */
     b[2] = 0x20;
     b[3] = 0xF3;
     b[4] = 0x04;
@@ -158,7 +207,8 @@ static int ds4_output(void *ctx, const pad_output *o, uint8_t *b, int max)
     b[8] = o->r;
     b[9] = o->g;
     b[10] = o->b;
-    b[21] = b[22] = 0x50;               /* its jack, all the way: sound_out.c is quieter */
+    b[21] = b[22] = b[24] = 0x4F;       /* its jack and speaker, all the way: sound_out.c is quieter */
+    b[25] = 0x85;                       /* as the PS4 sends with it */
     crc32_seal_output(b, len);
     return len;
 }
@@ -183,6 +233,12 @@ static int ds4_init(void *ctx, int step, const pad_output *o, uint8_t *b, int ma
 static const uint16_t ds3_ids[][2] = {
     { DS3_VID, DS3_PID },
 };
+
+/* 512 at rest, 123 more for turning clockwise by 90 degrees a second, as RPCS3 has it. */
+static int16_t ds3_turn(int v)
+{
+    return v > 0 && v < 1024 ? sony_count(512 - v, 16.0f * 90 / 123) : 0;
+}
 
 static int ds3_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
 {
@@ -210,6 +266,17 @@ static int ds3_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
     if ((b & PAD_L2) && !st->l2) st->l2 = 255;      /* clones without pressure */
     if ((b & PAD_R2) && !st->r2) st->r2 = 255;
     st->buttons = b | trigger_buttons(st->l2, st->r2);
+    if (n >= 49 && (r[41] | r[42] | r[43] | r[44])) {
+        /* High byte first, 511 at rest, 113 a g; one gyroscope only, for turning left
+         * and right, see ds3_turn(). */
+        const float g = 8192.0f / 113;
+        st->accel[0] = sony_count((r[41] << 8 | r[42]) - 511, g);
+        st->accel[1] = sony_count(511 - (r[45] << 8 | r[46]), g);
+        st->accel[2] = sony_count(511 - (r[43] << 8 | r[44]), g);
+        st->gyro[0] = st->gyro[2] = 0;
+        st->gyro[1] = ds3_turn(r[47] << 8 | r[48]);
+        st->has_motion = 1;
+    }
     if (n > 30) {
         st->charging = r[30] == 0xEE;
         /* while it charges (0xEE) it does not say how full it is: 255 */
@@ -745,12 +812,8 @@ static int switch_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
         st->has_battery = 1;
     }
     if (n >= 25) {
-        /* First IMU sample: accel then gyro, 16-bit each. */
-        int i;
-        for (i = 0; i < 3; i++) {
-            st->accel[i] = les16(r + 13 + 2 * i);
-            st->gyro[i] = les16(r + 19 + 2 * i);
-        }
+        /* The first of three samples. */
+        switch_motion(r + 13, st->gyro, st->accel);
         st->has_motion = 1;
     }
     return PARSE_FULL;
@@ -976,6 +1039,17 @@ static int joycon_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
     st->l2 = b & PAD_L2 ? 255 : 0;
     st->r2 = b & PAD_R2 ? 255 : 0;
     st->buttons = b;
+    if (n >= 25) {
+        int16_t gyro[3], accel[3];
+        switch_motion(r + 13, gyro, accel);
+        if (c->right) {                     /* its sensor sits the other way round */
+            gyro[0] = sony_count(-gyro[0], 1.0f);
+            gyro[1] = sony_count(-gyro[1], 1.0f);
+            accel[0] = sony_count(-accel[0], 1.0f);
+            accel[1] = sony_count(-accel[1], 1.0f);
+        }
+        joycon_motion(st, c->right, gyro, accel);
+    }
     {
         unsigned level = r[2] >> 5;
         st->battery_pct = (uint8_t)(level * 25);
@@ -1154,6 +1228,20 @@ static int ns2_parse(void *ctx, const uint8_t *rep, int n, pad_state *st)
             st->half_buttons |= PAD_TOUCHPAD;
         } else {
             st->buttons |= PAD_TOUCHPAD;
+        }
+    }
+    if (got != PARSE_NONE && rep[0] == 0x05 && n >= 0x3D && (rep[0x2B] | rep[0x2C] | rep[0x2D] | rep[0x2E])) {
+        /* Its sensors, with a clock that runs once they do. Axes and scale as in SDL:
+         * 4096 a g, 16.4 a degree per second. */
+        const uint8_t *s = rep + 0x31;
+        int16_t gyro[3] = { sony_count(les16(s + 6), 0.975f), sony_count(les16(s + 10), 0.975f), sony_count(-les16(s + 8), 0.975f) };
+        int16_t accel[3] = { sony_count(les16(s), 2.0f), sony_count(les16(s + 4), 2.0f), sony_count(-les16(s + 2), 2.0f) };
+        if (c->joycon) {
+            joycon_motion(st, st->joycon == JOYCON_RIGHT, gyro, accel);
+        } else {
+            memcpy(st->gyro, gyro, sizeof gyro);
+            memcpy(st->accel, accel, sizeof accel);
+            st->has_motion = 1;
         }
     }
     if (got != PARSE_NONE && !c->joycon) {

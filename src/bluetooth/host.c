@@ -73,7 +73,7 @@ link_t *link_by_handle(host_t *h, unsigned handle)
     return NULL;
 }
 
-static void chan_init(chan *c, unsigned psm, unsigned scid)
+void chan_init(chan *c, unsigned psm, unsigned scid)
 {
     memset(c, 0, sizeof *c);
     c->psm = psm;
@@ -135,6 +135,7 @@ void link_free(host_t *h, link_t *l)
         }
     }
     if (h->asked == l) h->asked = NULL;
+    hfp_over(h, l);
     if (l->audio && l->ready && h->ev.on_headset) h->ev.on_headset(h->ev.ud, 0);
     if (l->announced && h->ev.on_disconnect) h->ev.on_disconnect(h->ev.ud, slot_of(h, l));
     memset(l, 0, sizeof *l);
@@ -278,7 +279,7 @@ void pool_expire(acl_pool *p)
 {
     long now = now_ms();
 
-    while (p->count && now - p->inflight[p->head] > INFLIGHT_MS) {
+    while (p->count && now - p->inflight[p->head] > (p->quick ? INFLIGHT_MS / 2 : INFLIGHT_MS)) {
         p->head = (p->head + 1) % INFLIGHT_MAX;
         p->count--;
         if (p->credits < p->max) p->credits++;
@@ -390,7 +391,7 @@ static chan *chan_by_scid(link_t *l, unsigned cid)
     if (l->sdp.st != CH_CLOSED && l->sdp.scid == cid) return &l->sdp;
     if (l->ctrl.st != CH_CLOSED && l->ctrl.scid == cid) return &l->ctrl;
     if (l->intr.st != CH_CLOSED && l->intr.scid == cid) return &l->intr;
-    return NULL;
+    return hfp_channel(l, cid);
 }
 
 static chan *chan_by_psm(link_t *l, unsigned psm)
@@ -443,7 +444,7 @@ void chan_connect(host_t *h, link_t *l, chan *c)
     sig_send(h, l, SIG_CONN_REQ, next_sig_id(h), r, 4);
 }
 
-static void chan_close(host_t *h, link_t *l, chan *c)
+void chan_close(host_t *h, link_t *l, chan *c)
 {
     unsigned char r[4];
 
@@ -460,7 +461,7 @@ static void chan_close(host_t *h, link_t *l, chan *c)
 static void chan_lost(host_t *h, link_t *l, chan *c)
 {
     chan_set(c, CH_CLOSED);
-    if (c != &l->sdp && l->ready) link_disconnect(h, l, "HID channel closed");
+    if (c != &l->sdp && l->ready && c != &l->hfp.find && c != &l->hfp.port) link_disconnect(h, l, "HID channel closed");
 }
 
 void chan_tick(host_t *h, link_t *l, chan *c, long now)
@@ -551,7 +552,7 @@ static void on_signaling(host_t *h, link_t *l, const unsigned char *d, int len)
                     link_disconnect(h, l, "no resources for a channel: a fresh link is made");
                     break;
                 }
-                if (ch->refused >= 8)
+                if (ch->refused >= 8 && ch != &l->hfp.find && ch != &l->hfp.port)
                     link_disconnect(h, l, "channel refused eight times");
                 break;
             }
@@ -1285,6 +1286,7 @@ static void on_frame(host_t *h, link_t *l, unsigned cid, const unsigned char *d,
     if (l->audio) {
         if (c == &l->sdp) a2dp_sdp(h, l, d, len);
         else if (c == &l->ctrl) a2dp_signal(h, l, d, len);
+        else hfp_data(l, c, d, len);
         return;                         /* nothing comes on the sound's */
     }
     if (c == &l->sdp) on_sdp(h, l, d, len);
@@ -2005,6 +2007,36 @@ void headset_there(host_t *h, link_t *l)
     link_free(h, l);
 }
 
+/* Headphones and controllers share the air best when we lead every link. One that leads
+ * us has its own clock, and the chip must go back and forth: gaps in the sound. */
+static void mind_the_roles(host_t *h, long now)
+{
+    link_t *hp = NULL;
+    int again = 0;
+
+    for (int i = 0; i < HOST_MAX_PADS; i++)
+        if (h->links[i].used && h->links[i].audio && h->links[i].ready && !h->links[i].disconnecting) hp = &h->links[i];
+    if (!hp) { h->roles_n = 0; return; }
+    if (hfp_listens(hp, now) || now - hp->hp.t_play < 12000 || h->roles_n >= 4 || now - h->roles_at < 20000) return;
+    h->roles_at = now;
+    h->roles_n += 10;                       /* once, and again while one of them leads */
+    for (int i = 0; i < HOST_MAX_PADS; i++) {
+        link_t *l = &h->links[i];
+        unsigned char p[7];
+
+        if (!l->used || l->le || !l->ready || l->disconnecting) continue;
+        put16(p, l->handle);
+        if (!ask(h, OP_ROLE_DISCOVERY, p, 2) || h->cc_op != OP_ROLE_DISCOVERY || h->cc_len < 9 || !l->used) continue;
+        if (h->roles_n == 10 || h->cc[8]) log_line("%s: %s", pad_label(l), h->cc[8] ? "leads its link: asked to let us" : "we lead its link");
+        if (!h->cc[8]) continue;
+        again = 1;
+        memcpy(p, l->addr, 6);
+        p[6] = 0;
+        send_cmd(h, OP_SWITCH_ROLE, p, 7);
+    }
+    if (again && h->roles_n < 13) h->roles_n -= 9;
+}
+
 /* Opens and shuts the door, while nothing else goes on. */
 static void mind_the_door(host_t *h, long now)
 {
@@ -2091,6 +2123,7 @@ static void hold_data(host_t *h, long until)
         if (!l->used || !l->ready || !l->announced || !h->ev.on_state) continue;
         idle.buttons = idle.half_buttons = 0;
         idle.half_rail = idle.l2 = idle.r2 = 0;
+        idle.has_motion = 0;
         idle.lx = idle.ly = idle.rx = idle.ry = idle.half_x = idle.half_y = 128;
         h->ev.on_state(h->ev.ud, i, &idle);
     }
@@ -2170,6 +2203,8 @@ static int data_reads(host_t *h, long now)
          * what we are. */
         fragile |= l->used && l->audio && !l->ready && !l->disconnecting;
         used |= l->used && l->audio && l->ready && !l->disconnecting && now - l->hp.t_play < T_LOOKED_AT;
+        used |= l->used && hfp_listens(l, now);
+        fragile |= l->used && hfp_listens(l, now);
         fragile |= l->used && l->le && !l->le_s.ns2 && !l->ready && !l->disconnecting;
     }
     if (!used) {
@@ -2317,7 +2352,7 @@ static void call_headset(host_t *h)
     memcpy(p, l->addr, 6);
     put16(p + 6, 0xCC18);               /* DM1..DH5 */
     p[8] = 1;                           /* it listens at least every 1.28 s */
-    p[12] = 1;                          /* allow role switch */
+    p[12] = 0;                          /* we stay the one that leads: see mind_the_roles() */
     send_cmd(h, OP_CREATE_CONNECTION, p, 13);
     log_line("headphones %s: calling", addr_str(l->addr));
 }
@@ -2970,6 +3005,15 @@ static void link_step(host_t *h, link_t *l, long now)
         } else if (l->auth_sent && !l->pairing && now - l->t_auth > T_AUTH_STALL) {
             log_line("pad %s: no word of the authentication, asking again", addr_str(l->addr));
             l->auth_sent = 0;
+        } else if (l->audio && l->pairing && l->ssp_stage == 3 && !l->t_key && now - l->t_ssp > T_SSP_ENDS) {
+            /* Every step was answered unheard and nothing came of it: a new link is quicker
+             * than the rest of the time for this one (seen on a real PS5: 30 s). */
+            if (h->fresh_left > 0 && memcmp(h->last_call, l->addr, 6) == 0) {
+                h->fresh_left--;
+                h->repage_at = now + T_FRESH_LINK;
+            }
+            link_disconnect(h, l, "the pairing did not end");
+            return;
         } else if (l->audio && l->auth_sent && l->pairing && !l->ssp_stage && !l->t_key && now - l->t_auth > T_AUTH_STALL) {
             /* The question for a key went to the system. Answered without: if it was never
              * put, the chip takes no notice. The next steps are seen to above. */
@@ -3017,6 +3061,7 @@ static void link_step(host_t *h, link_t *l, long now)
     }
     if (l->audio) {
         a2dp_step(h, l, now);
+        if (l->used) hfp_step(h, l, now);
         return;
     }
 
@@ -3177,6 +3222,7 @@ void host_poll(host_t *h, int timeout_ms)
 
     pump(h, timeout_ms);
     now = now_ms();
+    if (h->br.quick && now - h->quick_at > 300) h->br.quick = 0;
     /* Event reads: all of them while pairing or waiting for a reply, none
      * while idle. */
     if (!h->dead) {
@@ -3204,6 +3250,7 @@ void host_poll(host_t *h, int timeout_ms)
             (h->links[i].le ? h->links[i].connected : h->links[i].pairing || h->links[i].audio)))) linking = 1;
     }
     le_poll(h, now);
+    if (!linking) mind_the_roles(h, now);
     if (h->door != DOOR_SYSTEM || h->reads_now > 0) h->system_since = 0;
     else if (!h->system_since) h->system_since = now;
     else if (now - h->system_since >= T_HEARD) h->heard_at = now;
@@ -3581,16 +3628,33 @@ void host_rumble(host_t *h, int slot, uint8_t strong, uint8_t weak)
     else l->out_due = 1;
 }
 
+void host_share_air(host_t *h, int on)
+{
+    if (!h || !ds4_share_air(on)) return;
+    log_line("DualShock 4: %s", on ? "fewer inputs while two sounds are in the air" : "inputs as usual");
+    for (int i = 0; i < HOST_MAX_PADS; i++) {
+        link_t *l = &h->links[i];
+        if (l->used && l->ready && !l->le && l->vid == 0x054C && (l->pid == 0x05C4 || l->pid == 0x09CC)) l->out_due = 1;
+    }
+}
+
 int host_sound_report(host_t *h, int slot, const unsigned char *r, int n)
 {
     unsigned char buf[600];
     link_t *l;
+    int phones = 0;
 
     if (!h || h->dead || slot < 0 || slot >= HOST_MAX_PADS || n > (int)sizeof buf - 1) return 0;
     l = &h->links[slot];
     if (!l->used || !l->ready || l->le || l->off_at || l->disconnecting) return 0;
     /* The motors and the others' packets come first. */
     pool_expire(&h->br);
+    for (int i = 0; i < HOST_MAX_PADS; i++)
+        phones |= h->links[i].used && h->links[i].audio && h->links[i].ready;
+    /* The word that a packet has gone is often read by the system's driver. With two kinds
+     * of sound in the air, waiting so long for it leaves the chip empty: gaps in the sound. */
+    h->br.quick = phones;
+    h->quick_at = now_ms();
     if (h->br.credits < 3 || (h->hci.ops->acl_ready && !h->hci.ops->acl_ready(h->hci.ctx))) return 0;
     buf[0] = HID_DATA_OUTPUT;
     memcpy(buf + 1, r, (size_t)n);

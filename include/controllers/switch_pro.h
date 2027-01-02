@@ -66,8 +66,8 @@
 #define SWITCH_STICK_MAX     3584
 
 /* IMU sensitivity defaults */
-#define SWITCH_ACCEL_SCALE   (8192.0f)   /* LSB per g (±4g range) */
-#define SWITCH_GYRO_SCALE    (13371.0f)  /* LSB per dps (±2000dps range) */
+#define SWITCH_ACCEL_SCALE   (4096.0f)   /* LSB per g */
+#define SWITCH_GYRO_SCALE    (13371.0f / 936.0f)  /* LSB per degree a second */
 
 /* Raw 0x30 report layout */
 typedef struct __attribute__((packed)) {

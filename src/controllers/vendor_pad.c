@@ -25,6 +25,20 @@ static int16_t s16(uint8_t lo, uint8_t hi) { return (int16_t)(lo | hi << 8); }
 static uint8_t axis(int16_t v)     { return (uint8_t)(((int)v + 32768) >> 8); }
 static uint8_t axis_inv(int16_t v) { return (uint8_t)((32767 - (int)v) >> 8); }
 
+/* Turning in degrees a second and pull in g, in the axes of Sony's controllers. */
+static void motion(NormalizedInput *in, float gx, float gy, float gz, float ax, float ay, float az)
+{
+    const float turn = 0.01745329252f, pull = 9.80665f;
+
+    in->has_motion = true;
+    in->gyro_x = gx * turn;
+    in->gyro_y = gy * turn;
+    in->gyro_z = gz * turn;
+    in->accel_x = ax * pull;
+    in->accel_y = ay * pull;
+    in->accel_z = az * pull;
+}
+
 static void down(NormalizedInput *in, bool on, int code)
 {
     if (on) extras_add(&in->extras, EXTRA_NAMED + code);
@@ -81,6 +95,11 @@ bool vendor_parse(int kind, const uint8_t *r, int len, NormalizedInput *out)
         out->right_stick_y = axis_inv(s16(r[9], r[10]));
         out->l2_analog = r[15];
         out->r2_analog = r[16];
+        {
+            const float turn = 2000.0f / 32768, pull = 1.0f / 4096;
+            motion(out, s16(r[17], r[18]) * turn, s16(r[21], r[22]) * turn, -s16(r[19], r[20]) * turn,
+                   s16(r[23], r[24]) * pull, s16(r[27], r[28]) * pull, -s16(r[25], r[26]) * pull);
+        }
         return true;
     case VENDOR_GAMESIR: {
         static const int code4[8] = { EX_L5, EX_R5, EX_L6, EX_R6, EX_L7, EX_R7, EX_L8, EX_R8 };
@@ -116,6 +135,9 @@ bool vendor_parse(int kind, const uint8_t *r, int len, NormalizedInput *out)
         out->right_stick_y = axis_inv(s16(d[11], d[10]));
         out->l2_analog = d[12];
         out->r2_analog = d[13];
+        if (len >= 2 + 26)
+            motion(out, s16(d[21], d[20]) / 16.0f, s16(d[23], d[22]) / 16.0f, s16(d[25], d[24]) / 16.0f,
+                   s16(d[15], d[14]) / 8192.0f, s16(d[17], d[16]) / 8192.0f, s16(d[19], d[18]) / 8192.0f);
         return true;
     }
     default:

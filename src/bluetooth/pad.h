@@ -35,7 +35,7 @@ typedef struct {
     uint8_t  lx, ly, rx, ry;        /* 0..255, 128 centred, y grows downwards */
     uint8_t  l2, r2;                /* 0..255 */
 
-    uint8_t  has_motion;            /* raw sensor counts, as the pad sends them */
+    uint8_t  has_motion;            /* as Sony's pads count: 16 a degree per second, 8192 a g, and their axes */
     int16_t  gyro[3], accel[3];
 
     uint8_t  has_touch;
@@ -51,6 +51,7 @@ typedef struct {
     uint32_t half_buttons;
     uint8_t  half_x, half_y;        /* its stick */
     uint8_t  half_rail;             /* SL and SR both held */
+    int16_t  half_gyro[3], half_accel[3];   /* its sensors, where has_motion */
     Extras   extras;                /* AnyController: buttons that no PlayStation pad has */
 } pad_state;
 

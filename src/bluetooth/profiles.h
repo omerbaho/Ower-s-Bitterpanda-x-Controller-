@@ -62,6 +62,11 @@ typedef struct pad_profile {
     int by_control;
 } pad_profile;
 
+/* A DualShock 4's input takes a third of the air at its usual 125 reports a second: with
+ * sound for its speaker and for headphones beside it there is not enough. Half as many
+ * then. Returns whether that is news: the pads have to be told. */
+int ds4_share_air(int on);
+
 const pad_profile *profile_find(uint16_t vid, uint16_t pid);
 
 /* Whether this very model has motors that can be driven here. */

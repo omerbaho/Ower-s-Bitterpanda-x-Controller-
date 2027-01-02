@@ -17,47 +17,77 @@
 #define RING        32768u              /* frames, 0.68 s; a power of two */
 #define T_IDLE_STOP 4000                /* ms the thread goes on with nobody listening */
 
-static float    ring[2 * RING];
-static uint32_t ring_end;               /* frames written so far */
+struct SoundRing {
+    float    data[2 * RING];
+    uint32_t end;                       /* frames written so far */
+};
+static struct SoundRing console, speaker;
+static bool shared;
+static long heard_at;                   /* on the speaker */
 
-void sound_ring_put(const float *stereo, int frames)
+static float put(struct SoundRing *r, const float *stereo, int frames)
 {
-    uint32_t at = ring_end;             /* one writer */
+    uint32_t at = r->end;               /* one writer */
+    float most = 0;
 
     for (int i = 0; i < frames; i++) {
         uint32_t k = 2 * ((at + (uint32_t)i) % RING);
         for (int c = 0; c < 2; c++) {
             float v = stereo[2 * i + c];
-            ring[k + (uint32_t)c] = v > -4.0f && v < 4.0f ? v : 0;     /* no NaN either */
+            v = v > -4.0f && v < 4.0f ? v : 0;                  /* no NaN either */
+            r->data[k + (uint32_t)c] = v;
+            most = v > most ? v : -v > most ? -v : most;
         }
     }
-    __atomic_store_n(&ring_end, at + (uint32_t)frames, __ATOMIC_RELEASE);
+    __atomic_store_n(&r->end, at + (uint32_t)frames, __ATOMIC_RELEASE);
+    return most;
 }
 
-static uint32_t end(void) { return __atomic_load_n(&ring_end, __ATOMIC_ACQUIRE); }
+void sound_ring_put(const float *stereo, int frames) { put(&console, stereo, frames); }
+
+void sound_speaker_put(const float *stereo, int frames, long now)
+{
+    if (put(&speaker, stereo, frames) > (shared ? 0.025f : 0.002f))
+        heard_at = now;
+}
+
+bool sound_speaker_heard(long now) { return heard_at && now - heard_at < (shared ? 250 : 400); }
+
+void sound_speaker_shared(bool on) { shared = on; }
+
+static uint32_t end(const SoundTap *t) { return __atomic_load_n(&t->from->end, __ATOMIC_ACQUIRE); }
 
 /* ---- a listener ---------------------------------------------------------- */
 
-void sound_tap_open(SoundTap *t, int rate)
+static void tap_open(SoundTap *t, const struct SoundRing *from, int rate)
 {
     memset(t, 0, sizeof(*t));
+    t->from = from;
     t->rate = rate;
     t->step = ((uint64_t)SOUND_RATE << 32) / (uint64_t)rate;
     t->fir = rate == SOUND_RATE ? NULL : rate > 36000 ? fir_44 : rate > 28000 ? fir_32 : fir_24;
-    t->at = t->seen = end();
+    t->at = t->seen = end(t);
     t->seen_ms = now_ms();
+}
+
+void sound_tap_open(SoundTap *t, int rate) { tap_open(t, &console, rate); }
+
+void sound_tap_speaker(SoundTap *t, int rate)
+{
+    tap_open(t, &speaker, rate);
+    t->at -= t->at < SOUND_RATE / 25 ? t->at : SOUND_RATE / 25;
 }
 
 /* Frames of the ring it has not used. */
 static uint32_t behind(SoundTap *t)
 {
-    uint32_t n = end() - t->at;
+    uint32_t n = end(t) - t->at;
 
     if ((int32_t)n < 0) {               /* it had to look ahead: not yet there */
         return 0;
     }
     if (n > RING - 4096) {              /* overtaken */
-        t->at = end() - SOUND_RATE / 50;
+        t->at = end(t) - SOUND_RATE / 50;
         t->skipped++;
         n = SOUND_RATE / 50;
     }
@@ -80,15 +110,15 @@ void sound_tap_hurry(SoundTap *t, int most_ms, int keep_ms)
     uint32_t n = behind(t);
 
     if (n > (uint32_t)(most_ms * (SOUND_RATE / 1000))) {
-        t->at = end() - (uint32_t)(keep_ms * (SOUND_RATE / 1000));
+        t->at = end(t) - (uint32_t)(keep_ms * (SOUND_RATE / 1000));
         t->skipped++;
     }
 }
 
 bool sound_tap_idle(SoundTap *t, long now, int ms)
 {
-    if (t->seen != end()) {
-        t->seen = end();
+    if (t->seen != end(t)) {
+        t->seen = end(t);
         t->seen_ms = now;
     }
     return now - t->seen_ms >= ms;
@@ -103,8 +133,8 @@ int sound_tap_read(SoundTap *t, float *out, int frames, float gain)
     for (int i = 0; i < n; i++) {
         if (!t->fir) {
             uint32_t k = 2 * (t->at++ % RING);
-            out[2 * i] = bounded(ring[k] * gain);
-            out[2 * i + 1] = bounded(ring[k + 1] * gain);
+            out[2 * i] = bounded(t->from->data[k] * gain);
+            out[2 * i + 1] = bounded(t->from->data[k + 1] * gain);
             continue;
         }
         uint32_t phase = t->frac >> 27;                     /* of FIR_PHASES */
@@ -113,8 +143,8 @@ int sound_tap_read(SoundTap *t, float *out, int frames, float gain)
         for (uint32_t k = 0; k < FIR_TAPS; k++) {
             float h = a[k] + (b[k] - a[k]) * part;
             uint32_t at = 2 * ((t->at + k) % RING);
-            l += h * ring[at];
-            r += h * ring[at + 1];
+            l += h * t->from->data[at];
+            r += h * t->from->data[at + 1];
         }
         out[2 * i] = bounded(l * gain);
         out[2 * i + 1] = bounded(r * gain);

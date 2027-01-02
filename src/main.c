@@ -5,6 +5,7 @@
  * as DualSense devices at the PS5 system level.
  */
 
+#include "../include/trigger_fx.h"
 #include "../include/sound_out.h"
 #include "../include/usb_sound.h"
 #include "../include/anycontroller.h"
@@ -182,6 +183,7 @@ static bool      vpad_failure_notified;
 
 #define PHONES_USB     MAX_CONTROLLERS          /* USB headphones, taken over if that is chosen */
 #define PHONES_GONE_MS 600                      /* a loose plug is no end */
+#define SPEAKER_GONE_MS 20000                   /* the next sound comes soon: not opened anew for each */
 #define PHONES_SCAN_MS 2000
 
 static struct {
@@ -189,7 +191,7 @@ static struct {
     char      name[16];
     long      there_ms, retry_ms;
     int       failed;
-    bool      told;
+    bool      told, speaker;
 } phones[MAX_CONTROLLERS + 1];
 
 static void phones_stop(int i, bool give_back)
@@ -218,31 +220,42 @@ static void phones_pads(long now)
         const UsbDevice *dev = usb_device(ctrl->fd);
         int client = -1, rate = 0;
 
-        if (ctrl->state == CTRL_STATE_CONNECTED && dev && ctrl->driver->phones && sound_out_jacks())
+        if (ctrl->state == CTRL_STATE_CONNECTED && dev && ctrl->driver->phones)
             client = ctrl->driver->phones(ctrl, now, &rate);
-        if (client >= 0)
+        if (client >= 0 && !sound_out_jacks())
+            client = -1;
+        bool there = client >= 0 || client == USB_SOUND_SPEAKER;
+        if (phones[i].u && there && phones[i].speaker != (client == USB_SOUND_SPEAKER))
+            there = false;                          /* plugged in or out meanwhile */
+        else if (there)
             phones[i].there_ms = now;
         if (phones[i].u) {
             bool runs = usb_sound_tick(phones[i].u, now);
-            if (!runs || now - phones[i].there_ms > PHONES_GONE_MS) {
+            if (runs && phones[i].speaker && client >= 0) {     /* headphones were plugged in */
+                phones_stop(i, false);
+                phones[i].retry_ms = now + 50;
+            } else if (!runs || now - phones[i].there_ms > (phones[i].speaker ? SPEAKER_GONE_MS : PHONES_GONE_MS)) {
                 bool told = phones[i].told && client >= 0;
                 phones_stop(i, false);
                 phones[i].told = told;
                 phones[i].retry_ms = now + 1000;
             }
-        } else if (client >= 0 && now >= phones[i].retry_ms && phones[i].failed < 5) {
+        } else if (there && now >= phones[i].retry_ms && phones[i].failed < 5) {
             phones[i].u = usb_sound_open(dev->name, client, rate);
             phones[i].retry_ms = now + 3000;
             if (!phones[i].u) {
                 phones[i].failed++;
                 continue;
             }
+            phones[i].speaker = client == USB_SOUND_SPEAKER;
+            if (phones[i].speaker)
+                continue;
             sound_out_shows(i, usb_hid_is_ds4(dev->vendor_id, dev->product_id) ? "ds4" : client ? "xbox" : "pad",
                             usb_hid_is_ds4(dev->vendor_id, dev->product_id) ? "DualShock 4" : ctrl->driver->name);
             if (!phones[i].told)
                 notice("Kulaklık kolda bulundu. Ses oradan da gelecek");
             phones[i].told = true;
-        } else if (client < 0) {
+        } else if (!there) {
             phones[i].failed = 0;
             phones[i].told = false;
         }
@@ -1034,6 +1047,11 @@ static void service_usb(void)
             poll_slot(i, now);
     expire_grace(now);
     phones_tick();
+    {
+        uint8_t l2, r2;
+        bool pad = vpad_triggers(&l2, &r2);
+        trigger_fx_poll(now_ms(), pad, l2, r2);
+    }
 }
 
 /* The time to stop is over, whatever still goes on. The virtual pads outlive
@@ -1067,6 +1085,7 @@ static bool console_awake(void)
                     drop_slot(i, "rest mode");
             kbm_let_go(false);
             phones_stop(PHONES_USB, true);
+            trigger_fx_stop();
             bt_sleep();
             sound_out_stop();
             break;
@@ -1170,6 +1189,7 @@ int main(void)
             drop_slot(i, "shutdown");
     kbm_let_go(true);
     inputs_shutdown();
+    trigger_fx_stop();
     phones_stop(PHONES_USB, true);
     bt_shutdown();
     sound_out_stop();

@@ -2,15 +2,15 @@
 
 **Türkçe** | [English](README.en.md) | [Web sitesi](https://omerbaho.github.io/Ower-s-Bitterpanda-x-Controller-/)
 
-Jailbreak'li PS5'te Xbox, Switch, PS4, 8BitDo ve başka kolları **DualSense gibi** kullandıran, Bluetooth kulaklık, klavye, mouse ve direksiyon da bağlayan ücretsiz bir program (ELF payload). Kol, PS5'in kendi Bluetooth'una ya da USB'ye bağlanır. Oyunları yamalamaya gerek yoktur.
+Jailbreak'li PS5'te Xbox, Switch, PS4, 8BitDo ve başka kolları **DualSense gibi** kullandıran, Bluetooth kulaklık, klavye, mouse ve direksiyon da bağlayan ücretsiz bir program (ELF payload). Kol, PS5'in kendi Bluetooth'una ya da USB'ye bağlanır. Oyun dosyalarını yamalamaya gerek yoktur.
 
 <img src="docs/img/panel-tr.png" width="640" alt="Eşleştirme, bağlandı ve kulaklık ekranları">
 
 *Gerçek arayüz; bilgisayarda, taklit cihazlarla alınmıştır.*
 
-**Son sürüm: 0.6.0-panel41.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
+**Son sürüm: 0.6.0-panel56.** [Sürüm geçmişi ve eski sürümler](CHANGELOG.md). Kaynak kod açıktır (GPL-3.0).
 
-panel41 gerçek PS5'te Bluetooth kulaklık ve kollarla kısa süre denendi, sorun görülmedi. Diğer yeni özellikler yalnızca simülasyonla sınandı. Sorun çıkarırsa [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf) sürümüne dön.
+Kol hoparlörü ve tetik düzeltmesi gerçek PS5'te Astro Bot ile denendi, Bluetooth kulaklık da gerçek PS5'te çalışıyor. panel56'nın kendisi ve diğer yeni özellikler yalnızca simülasyonla sınandı. Sorun çıkarırsa [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf) sürümüne dön.
 
 ## Nasıl çalışır?
 
@@ -63,12 +63,22 @@ Hepsi panelden açılır, başlangıçta kapalıdır.
 - Kola takılan 3,5 mm kulaklık: DualShock 4'te kablolu ve Bluetooth, Xbox ve Switch 2 Pro'da yalnızca USB kablosuyla. Xbox kolu Bluetooth'ta ses taşımaz.
 - PS5'in kendisinin çalmadığı USB kulaklıklar için deneme seçeneği.
 - Bilinen sınır: DualSense Bluetooth'tayken PS5 oyunlarının titreşimi kulaklık sesini kesebilir. DualSense'i kabloyla kullan.
+- Kulaklık şarjını bildiriyorsa yüzdesi panelde görünür.
+- Kulaklık ve kol hoparlörü birlikte çalarken kısa kesintiler olabilir.
 - Televizyonun sesi açık kalır, mikrofon çalışmaz, Bluetooth'ta ses biraz geç gelir.
 
 <p>
 <img src="docs/img/panel40/kulaklik-tr.png" width="32%" alt="Kulaklık">
 <img src="docs/img/panel40/kulaklik-kol-tr.png" width="32%" alt="Kola takılan ve USB kulaklık">
 </p>
+
+## Kol hoparlörü, tetikler ve gyro
+
+- **Kol hoparlörü (DualShock 4):** Oyunun DualSense hoparlörüne gönderdiği sesler koldan gelir. Panelde "Oyunun tüm sesi" de seçilebilir. Astro Bot'ta denendi, diğer oyunlar henüz denenmedi.
+- **Astro Bot kurbağa eldivenleri:** Uyarlanabilir tetiği olmayan kollarla da yumruk atılır.
+- **Gyro:** DualShock 4, DualSense, Switch Pro, Joy-Con ve başka kolların hareket sensörü PS5 oyunlarına aktarılır.
+
+> **Uyarı:** Kol hoparlörü ve tetik düzeltmesi açık oyunun belleğini değiştirir. Çevrimiçi oynamadan önce panelde Hangi oyunlarda → **Yalnızca Astro**'yu seç ve oyunu yeniden başlat. Yoksa hesabın engellenebilir.
 
 ## Özellikler
 
@@ -100,7 +110,7 @@ Hepsi panelden açılır, başlangıçta kapalıdır.
 
 **Gerçek PS5'te (yazılım 14.42) çalışıyor: Xbox, Nintendo Switch, PlayStation 4 kolları ve DualSense.**
 
-Xbox ve PS4 kolunda Bluetooth titreşimi de doğrulandı. Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Diğer kollar, ek tuşlar, klavye, fare, direksiyon, kulaklık ve GTA VI kısmı yalnızca bilgisayardaki simülasyonla sınandı, gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
+Xbox ve PS4 kolunda Bluetooth titreşimi de doğrulandı. Xbox kollarında pil yüzdesi görünüyor, doğruluğu henüz kontrol edilmedi. Diğer kollar, ek tuşlar, klavye, fare, direksiyon ve GTA VI kısmı yalnızca bilgisayardaki simülasyonla sınandı, gerçek cihazda denenmedi. Sorun görürsen Issues bölümüne yaz.
 
 ## Sık sorulanlar
 
@@ -110,7 +120,7 @@ Jailbreak'li PS5'te bu programla doğrudan Bluetooth'tan ya da USB kablosuyla ba
 
 ### PS5'e Bluetooth kulaklık nasıl bağlanır?
 
-PS5 normalde Bluetooth kulaklık desteklemez. Jailbreak'li PS5'te bu programın panelinden "Kulaklık ara" ile bağlanır, AirPods dahil standart Bluetooth ses (A2DP, SBC) kullanan kulaklıklar hedeflenir. Bu özellik panel34 ile geldi, panel41'de gerçek PS5'te kısa süre denendi.
+PS5 normalde Bluetooth kulaklık desteklemez. Jailbreak'li PS5'te bu programın panelinden "Kulaklık ara" ile bağlanır, AirPods dahil standart Bluetooth ses (A2DP, SBC) kullanan kulaklıklar hedeflenir. Bu özellik panel34 ile geldi, gerçek PS5'te denendi.
 
 ### PS5'te Switch, PS4 ya da 8BitDo kolu çalışır mı?
 

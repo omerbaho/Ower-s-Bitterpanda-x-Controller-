@@ -37,10 +37,18 @@ The tile in Media (`src/tile.c`) and the page that the PS5's browser keeps for i
 (`panel/start.html`) work as OmniPad CE's by Spaced1127 and AnyPad PS5's by
 elmonomalvad0 do (both GPL-3.0). The cats are drawn after the user's own.
 
-Headphones (`a2dp.c`, `sbc.c`, `src/sound_source.c`, `src/sound_out.c`) are our own
+Headphones (`a2dp.c`, `hfp.c`, `sbc.c`, `src/sound_source.c`, `src/sound_out.c`) are our own
 code. How the console's sound is captured was learnt from
 [FGG-PlayPods](https://github.com/FGGstore/FGG-PlayPods),
 [BlueV](https://github.com/0xZ3n0x/BlueV) and
 [HearBridge](https://github.com/X-F1REBALL-X/HearBridge-PS5) (GPL-3.0), what the
 PS5's chip can take beside controllers from their users' reports, and report 0x17 of
 the DualShock 4 from [DS4AudioStreamer](https://github.com/nefarius/DS4AudioStreamer) (MIT).
+
+What a DualShock 4's speaker takes (32 kHz, dual channel, bitpool 25) was learnt from
+SensePost's "Dual-Pod-Shock" and the ds4drv discussion on audio.
+
+`src/trigger_fx.c` and `tools/trigger_fx_code.c`: what Astro Bot asks the triggers, and the
+answers, are as [PoorDS4](https://github.com/ItsBlurf/PoorDS4) (GPL-3.0) and the [Astro Bot PC port](https://github.com/imnotsharingmyname/pcportastrobot) found them
+out. `src/pad_sound_game.h` and `tools/pad_sound_code.c`: the layouts of sceAudioOut2 are as
+[AnyPS5](https://github.com/boykopovar/AnyPS5) found them out.

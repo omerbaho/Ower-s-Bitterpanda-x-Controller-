@@ -24,7 +24,7 @@
 #define CLIENTS      8
 #define REQUEST_MAX  4096
 #define BODY_MAX     32768
-#define LOG_TAIL     8192
+#define LOG_TAIL     16000
 #define T_CLIENT     6000       /* ms for a request and its reply */
 #define T_REOPEN     3000
 #define PIECES       4          /* sent to one client in one round, at most */

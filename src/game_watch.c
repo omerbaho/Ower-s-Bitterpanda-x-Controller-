@@ -37,9 +37,22 @@ static Seen          seen[2];
 static volatile int  shown = -1;        /* which of the two is complete */
 static volatile bool wanted;
 
-/* For hub/kbm_gta6_rawaim.c (see the Makefile). */
+static void find_app_info(void)
+{
+    static const uint32_t kernels[] = { 0x2001, 0x1 };
+    static int tries;
+
+    for (int i = 0; i < 2 && !app_info && tries < 6; i++, tries++)
+        *(intptr_t *)&app_info = kernel_dynlib_dlsym(-1, kernels[i], "sceKernelGetAppInfo");
+}
+
+/* For trigger_fx.c and hub/kbm_gta6_rawaim.c (see the Makefile). In the main thread. */
 int game_app_info(pid_t pid, void *info);
-int game_app_info(pid_t pid, void *info) { return app_info ? app_info(pid, info) : -1; }
+int game_app_info(pid_t pid, void *info)
+{
+    find_app_info();                    /* the watch itself only runs with a keyboard */
+    return app_info ? app_info(pid, info) : -1;
+}
 
 static void *watch(void *arg)
 {
@@ -87,12 +100,10 @@ static void *watch(void *arg)
 static bool start(void)
 {
     static const char *const paths[] = { "libSceSystemService.sprx", "/system/common/lib/libSceSystemService.sprx" };
-    static const uint32_t kernels[] = { 0x2001, 0x1 };
     pthread_t thread;
     void *lib = NULL;
 
-    for (int i = 0; i < 2 && !app_info; i++)
-        *(intptr_t *)&app_info = kernel_dynlib_dlsym(-1, kernels[i], "sceKernelGetAppInfo");
+    find_app_info();
     for (int i = 0; i < 2 && !lib; i++)
         lib = dlopen(paths[i], RTLD_NOW);
     if (lib) {

@@ -39,6 +39,18 @@ void pad_to_normalized(const pad_state *st, NormalizedInput *out)
     out->l2_analog = (b & PAD_L2) && !st->l2 ? 255 : st->l2;
     out->r2_analog = (b & PAD_R2) && !st->r2 ? 255 : st->r2;
 
+    if (st->has_motion) {
+        const float turn = 0.01745329252f / 16.0f, pull = 9.80665f / 8192.0f;
+
+        out->has_motion = true;
+        out->gyro_x  = st->gyro[0] * turn;
+        out->gyro_y  = st->gyro[1] * turn;
+        out->gyro_z  = st->gyro[2] * turn;
+        out->accel_x = st->accel[0] * pull;
+        out->accel_y = st->accel[1] * pull;
+        out->accel_z = st->accel[2] * pull;
+    }
+
     out->battery_level = st->battery_pct;
     out->has_battery   = st->has_battery;
     out->charging      = st->charging;

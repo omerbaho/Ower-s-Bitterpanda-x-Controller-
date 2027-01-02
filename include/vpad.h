@@ -13,6 +13,7 @@
 #include "anycontroller.h"
 #include "sce_pad.h"
 #include "controller.h"
+#include "motion.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -66,12 +67,13 @@ typedef struct __attribute__((packed)) {
     uint8_t  reserved1;         /* 0x16 */
     uint8_t  active;            /* 0x17: libScePad always writes 1 */
     uint8_t  reserved2[0x60];   /* 0x18 */
-    float    orient_x;          /* 0x78: motion block, eight floats */
+    float    orient_x;          /* 0x78: motion block */
     float    orient_y;
     float    orient_z;
     float    orient_w;
-    float    motion_rest[4];    /* 0x88 */
-    uint8_t  reserved3[0x08];   /* 0x98 */
+    /* The fields follow each other in ScePadData as well, and fill the report to its end. */
+    float    accel[3];          /* 0x88: g */
+    float    gyro[3];           /* 0x94: rad/s */
 } VpadReport;
 
 _Static_assert(sizeof(VpadReport) == 0xA0, "kernel reads a 0xA0-byte report");
@@ -82,6 +84,7 @@ typedef struct {
     bool        active;
     VpadReport  report;
     NormalizedInput last;       /* what its controller sent, before anything was mixed in */
+    Motion      motion;         /* its sensors, if it has them */
     unsigned    used;           /* when somebody last pressed or moved something on it, counted */
 } Vpad;
 
@@ -104,6 +107,10 @@ int  vpad_again(Vpad *vpad);
 /* The pad in use: the one touched last, or any if none was. not: leave that one out.
  * *used: its count, to tell whether another pad was used since. */
 Vpad *vpad_in_use(const Vpad *not, unsigned *used);
+
+/* How far L2 and R2 are pulled on whichever pad pulls them most, as the PS5 was told.
+ * False: there is no pad. */
+bool vpad_triggers(uint8_t *l2, uint8_t *r2);
 
 /* Remove a virtual pad. A pad left registered outlives the payload. */
 void vpad_destroy(Vpad *vpad);

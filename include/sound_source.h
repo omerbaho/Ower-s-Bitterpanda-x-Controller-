@@ -22,6 +22,13 @@ const char *sound_source_status(void);
 /* ---- for tests, and what the thread does with the samples ---- */
 void sound_ring_put(const float *stereo, int frames);
 
+/* What a game plays on the controller's own speaker, found by haptics.c. */
+void sound_speaker_put(const float *stereo, int frames, long now);
+/* Something could be heard there within the last moments. */
+bool sound_speaker_heard(long now);
+/* Headphones share the air: what can hardly be heard is left out. */
+void sound_speaker_shared(bool on);
+
 /* ---- one listener ---- */
 
 typedef struct {
@@ -33,10 +40,13 @@ typedef struct {
     uint32_t seen;              /* the ring's end when it last grew, */
     long     seen_ms;           /* ... and when that was */
     unsigned skipped;           /* times it was too far behind */
+    const struct SoundRing *from;
 } SoundTap;
 
 /* rate: what the headphones play at. Begins with what comes now. */
 void sound_tap_open(SoundTap *t, int rate);
+/* The same for the speaker's sound, beginning with what came just now. */
+void sound_tap_speaker(SoundTap *t, int rate);
 /* Frames at its own rate that can be read. */
 int  sound_tap_ready(SoundTap *t);
 /* More than most_ms behind: goes on keep_ms behind. */

@@ -115,14 +115,14 @@ static int parse_full_report(Controller *ctrl, const SwitchFullReport *rpt,
     if (priv->imu_enabled) {
         out->has_motion = true;
 
-        /* Convert raw IMU to physical units */
-        out->accel_x = (float)rpt->imu[0][0] / SWITCH_ACCEL_SCALE * 9.81f;
-        out->accel_y = (float)rpt->imu[0][1] / SWITCH_ACCEL_SCALE * 9.81f;
-        out->accel_z = (float)rpt->imu[0][2] / SWITCH_ACCEL_SCALE * 9.81f;
+        /* Physical units, in the axes of Sony's controllers (as SDL turns them) */
+        out->accel_x = -(float)rpt->imu[0][1] / SWITCH_ACCEL_SCALE * 9.81f;
+        out->accel_y = (float)rpt->imu[0][2] / SWITCH_ACCEL_SCALE * 9.81f;
+        out->accel_z = -(float)rpt->imu[0][0] / SWITCH_ACCEL_SCALE * 9.81f;
 
-        out->gyro_x  = (float)rpt->imu[0][3] / SWITCH_GYRO_SCALE * (M_PI / 180.0f);
-        out->gyro_y  = (float)rpt->imu[0][4] / SWITCH_GYRO_SCALE * (M_PI / 180.0f);
-        out->gyro_z  = (float)rpt->imu[0][5] / SWITCH_GYRO_SCALE * (M_PI / 180.0f);
+        out->gyro_x  = -(float)rpt->imu[0][4] / SWITCH_GYRO_SCALE * (M_PI / 180.0f);
+        out->gyro_y  = (float)rpt->imu[0][5] / SWITCH_GYRO_SCALE * (M_PI / 180.0f);
+        out->gyro_z  = -(float)rpt->imu[0][3] / SWITCH_GYRO_SCALE * (M_PI / 180.0f);
     }
 
     /* --- Battery --- */

@@ -12,6 +12,7 @@
 #define HAPTICS_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /* ---- the signal (haptic_map.c, needs no console) ---- */
@@ -83,6 +84,12 @@ void haptics_sound(long now, uint8_t *large, uint8_t *small);
 /* "off", "blocked", "own" (the game sends vibration itself), "learn" (not known
  * yet), "on" (hits come from the sound), "none" (its sound was not found). */
 const char *haptics_sound_status(void);
+/* ---- what a game plays on the controller's speaker ----
+ * The daemon has an output for it as well, among others. choice: as SPEAKER_* in
+ * sound_out.h. The speaker's output is silent most of the time while the game itself is
+ * not. What it plays goes to sound_speaker_put(). */
+void haptics_speaker(long now, bool wanted, int choice, uint32_t device);
+size_t haptics_speaker_state(char *out, size_t max);
 void haptics_close(void);
 /* For the panel: "off", "blocked" (it did not end well last time), "wait" (no
  * signal found yet), "found", "felt" (a game has sent some). */

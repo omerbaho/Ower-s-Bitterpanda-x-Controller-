@@ -11,6 +11,7 @@
 #include "../../include/controllers/wheel.h"
 #include "../../include/battery_notice.h"
 #include "../../include/haptics.h"
+#include "../../include/trigger_fx.h"
 #include "../../include/sound_out.h"
 #include "../../include/tile.h"
 #include "../../include/pad_convert.h"
@@ -41,6 +42,7 @@
 #define DB_PATH        STATE_DIR "/pads.db"
 #define OFF_FLAG       STATE_DIR "/no_bluetooth"
 #define HAPTICS_PATH   STATE_DIR "/haptics.txt"
+#define TRIGGER_PATH   STATE_DIR "/trigger.txt"
 #define REMAP_PATH     STATE_DIR "/buttons.txt"
 #define EXTRAS_PATH    STATE_DIR "/extras.txt"
 #define PHONES_PATH    STATE_DIR "/headphones.txt"
@@ -154,6 +156,8 @@ typedef struct {
     long      refused_since;    /* 0: input is accepted */
     long      connected_ms;
     long      touched_ms;       /* last time a control was away from rest */
+    long motion_ms;                 /* when its sensors were last noted in the log */
+    int motion_said;
     pad_state state;
 
     /* Joy-Cons. A left and a right one are played as one controller, on the
@@ -377,6 +381,11 @@ static void merge(const Pad *a, const Pad *b, pad_state *out)
     out->has_battery = low->has_battery;
     out->battery_pct = low->battery_pct;
     out->charging = l->charging || r->charging;
+    /* One of the two aims: the right one, as on the Switch. */
+    const pad_state *aims = r->has_motion ? r : l;
+    out->has_motion = aims->has_motion;
+    memcpy(out->gyro, aims->half_gyro, sizeof(out->gyro));
+    memcpy(out->accel, aims->half_accel, sizeof(out->accel));
     out->extras = l->extras;
     for (int i = 0; i < r->extras.n; i++)
         extras_add(&out->extras, r->extras.code[i]);
@@ -639,6 +648,14 @@ static void on_state(void *ud, int slot, const pad_state *st)
         return;                     /* its battery */
     taught_extras(slot, now);
     st = &p->state;
+    if (st->has_motion && p->motion_said < 2 && (!p->motion_said || now - p->motion_ms > 10000)) {
+        /* Lying on a table: about 0, 1000, 0 and next to no turning. */
+        p->motion_said++;
+        p->motion_ms = now;
+        log_line("slot %d: motion sensors: pull %d %d %d (of 1000), turning %d %d %d degrees a second", slot,
+                 st->accel[0] * 1000 / 8192, st->accel[1] * 1000 / 8192, st->accel[2] * 1000 / 8192,
+                 st->gyro[0] / 16, st->gyro[1] / 16, st->gyro[2] / 16);
+    }
     if (in_use(st))
         p->touched_ms = now;
     if (!p->typed)
@@ -1150,6 +1167,8 @@ static void battery_tell(long now)
     }
 }
 
+static void speakers_tick(long now);
+
 static void rumble(long now)
 {
     battery_tell(now);
@@ -1174,6 +1193,7 @@ static void rumble(long now)
         if (cable[u].touched_ms > touched)
             touched = cable[u].touched_ms;
     }
+    speakers_tick(now);
     haptics_poll(now, wanted, touched);
     if (now < next_ms)
         return;
@@ -1318,6 +1338,8 @@ static long  phones_until_ms;           /* searching until then, 0: no */
 static long  phones_next_ms;
 static bool  phones_played, phones_tried;
 static struct { Ds4Sound s; long there_ms; } jacks[HOST_MAX_PADS];
+static union { Ds4Sound ds4; WiiSound wii; } speakers[HOST_MAX_PADS];
+static unsigned spk_sent, spk_waited;
 
 static void on_headset(void *ud, int rate)
 {
@@ -1338,6 +1360,81 @@ static void phones_drop(int slot)
     memset(&jacks[slot], 0, sizeof(jacks[slot]));
 }
 
+/* Controllers with a speaker: the DualShock 4 and the Wii Remote, of which the Wii U Pro
+ * (it tells its battery) has none. A DualSense's is the PS5's own. */
+static int speaker_kind(const Pad *p)
+{
+    if (p->vid == 0x054C && (p->pid == 0x05C4 || p->pid == 0x09CC))
+        return 1;
+    return p->vid == 0x057E && (p->pid == 0x0306 || p->pid == 0x0330) && !p->state.has_battery ? 2 : 0;
+}
+
+static void speakers_tick(long now)
+{
+    uint8_t r[DS4_SOUND_REPORT];
+    bool any = false, ds4 = false;
+    uint32_t device = 0;
+
+    for (int i = 0; i < HOST_MAX_PADS; i++)
+        if (pads[i].used && pads[i].vpad && speaker_kind(&pads[i])) {
+            device = any ? device : (uint32_t)pads[i].vpad->handle;
+            any = true;
+            ds4 |= speaker_kind(&pads[i]) == 1;
+        }
+    for (int u = 0; u < BT_USB_PADS; u++)
+        if (cable[u].used && cable[u].vid == 0x054C && (cable[u].pid == 0x05C4 || cable[u].pid == 0x09CC)) {
+            device = any ? device : (uint32_t)cable[u].handle;
+            any = true;
+        }
+    bool tone = any && sound_out_tone(now);
+    /* Bluetooth headphones and the speaker share the air. The headphones go first: one
+     * packet at a time for the speaker, and none for a while after the air was full. */
+    static unsigned stalls;
+    static long rest_until;
+    bool shared = phones.stage == HEADSET_PLAYS;
+    if (shared && phones.stalls > stalls) {
+        rest_until = now + 5000;
+        log_line("the air is full: the controller's speaker rests for the headphones");
+    }
+    stalls = shared ? phones.stalls : 0;
+    /* Not back and forth with every sound: until it has been still for a while. */
+    static long played_at;
+    if (sound_speaker_heard(now))
+        played_at = now;
+    sound_speaker_shared(shared);
+    host_share_air(host, shared && ds4 && played_at && now - played_at < 20000);
+    /* Nothing that takes time while headphones are being connected. */
+    bool linking = phones_until_ms || (phones.stage != HEADSET_NONE && phones.stage != HEADSET_PLAYS);
+    pad_sound_all(sound_out_speaker_all());
+    pad_sound_want(any && sound_out_speaker() == SPEAKER_AUTO);
+    haptics_speaker(now, any && !linking && !(pad_sound_has() && sound_out_speaker() == SPEAKER_AUTO), sound_out_speaker(), device);
+    if (!tone && sound_out_speaker() == SPEAKER_OFF)
+        return;
+    if (shared && now < rest_until) {
+        memset(speakers, 0, sizeof(speakers));
+        return;
+    }
+    for (int i = 0; i < HOST_MAX_PADS; i++) {
+        const Pad *p = &pads[i];
+        int kind = p->used && p->vpad ? speaker_kind(p) : 0, n;
+
+        if (!kind || (kind == 1 && p->state.phones))
+            memset(&speakers[i], 0, sizeof(speakers[i]));
+        else if (kind == 1)
+            for (int k = 0; k < (shared ? 1 : 3) && (n = ds4_speaker(&speakers[i].ds4, now, r)) > 0; k++) {
+                if (host_sound_report(host, i, r, n)) {
+                    spk_sent++;
+                    continue;
+                }
+                spk_waited++;
+                ds4_sound_keep(&speakers[i].ds4, r);
+                break;
+            }
+        else if (kind == 2 && (n = wii_speaker(&speakers[i].wii, now, p->strong >= 40 || p->weak >= 60, r)) > 0)
+            host_sound_report(host, i, r, n);
+    }
+}
+
 static bool phones_paired(const unsigned char *addr)
 {
     host_saved d;
@@ -1350,6 +1447,27 @@ static bool phones_paired(const unsigned char *addr)
 
 static void phones_bluetooth(long now)
 {
+    static long last, from, worst, late;
+
+    /* For the log: a pause of this program is one in the sound. */
+    if (phones.stage == HEADSET_PLAYS && last) {
+        if (now - last > worst)
+            worst = now - last;
+        late += now - last > 40;
+        if (now - from > 30000) {
+            static unsigned sent, silent, lost;
+            if (late || spk_sent || phones.silent > silent + 20 || phones.lost != lost)
+                log_line("headphones, 30 s: %u packets, %u silent, %u lost; speaker %u, waited %u; late %ld times, %ld ms at most",
+                         phones.packets - sent, phones.silent - silent, phones.lost - lost, spk_sent, spk_waited, late, worst);
+            sent = phones.packets;
+            silent = phones.silent;
+            lost = phones.lost;
+            spk_sent = spk_waited = 0;
+            from = now;
+            worst = late = 0;
+        }
+    }
+    last = now;
     int was = phones.stage;
 
     host_headset_allow(host, sound_out_bluetooth(), sound_out_high());
@@ -1426,7 +1544,10 @@ static void phones_wireless(long now)
             hooks.notify("Kulaklık kolda bulundu. Ses oradan da gelecek");
         }
         for (int k = 0; k < 3 && ds4_sound(&jacks[i].s, now, r); k++)
-            host_sound_report(host, i, r, sizeof(r));
+            if (!host_sound_report(host, i, r, sizeof(r))) {
+                ds4_sound_keep(&jacks[i].s, r);
+                break;
+            }
     }
 }
 
@@ -1444,11 +1565,12 @@ static void phones_closed(void)
 static size_t phones_state(char *out, size_t max, long now)
 {
     size_t n = sound_out_state(out, max);
-    int k = snprintf(out + n, max - n, ",\"stage\":%d,\"why\":\"%s\",\"name\":\"%s\",\"left\":%ld,\"known\":%s}",
+    int k = snprintf(out + n, max - n, ",\"stage\":%d,\"why\":\"%s\",\"name\":\"%s\",\"left\":%ld,\"known\":%s,\"battery\":%d}",
                      state == BT_OPEN ? phones.stage : 0, state == BT_OPEN && phones.why ? phones.why : "",
                      phones.stage && sound_out_bt_name(phones.addr)[0] ? sound_out_bt_name(phones.addr) : "",
                      phones_until_ms > now ? (phones_until_ms - now + 999) / 1000 : 0,
-                     state == BT_OPEN && phones_paired(sound_out_bt_addr()) ? "true" : "false");
+                     state == BT_OPEN && phones_paired(sound_out_bt_addr()) ? "true" : "false",
+                     state == BT_OPEN && phones.stage == HEADSET_PLAYS ? phones.battery : -1);
 
     return n + (k > 0 ? (size_t)k < max - n ? (size_t)k : max - n - 1 : 0);
 }
@@ -1666,6 +1788,7 @@ static size_t panel_state(char *out, size_t max)
         off_by_file ? "true" : "false", game_rumble_status(), ui_slot, state == BT_OPEN ? others() : 0,
         tile_status());
     PUT(",\"haptics\":{\"level\":%d,\"state\":\"%s\"}", haptics_level(), haptics_status());
+    PUT(",\"trig\":{\"on\":%d,\"state\":\"%s\"}", trigger_fx_allowed(), trigger_fx_status());
     PUT(",\"sound\":{\"mode\":%d,\"state\":\"%s\"}", haptics_sound_mode(), haptics_sound_status());
     n += phones_state(out + n, max - n, now);
     if (lesson_slot >= 0 && lesson.state != LEARN_DONE)
@@ -1811,6 +1934,12 @@ static bool panel_command(const char *name, const char *arg)
     }
     if (strcmp(name, "headphones") == 0)
         return sound_out_command(arg);
+    if (strcmp(name, "trigger") == 0) {
+        if (strcmp(arg, "on=0") != 0 && strcmp(arg, "on=1") != 0)
+            return false;
+        trigger_fx_allow(arg[3] == '1');
+        return true;
+    }
     for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); i++)
         ok |= strcmp(name, known[i]) == 0;
     if (!ok || n_commands == (int)(sizeof(commands) / sizeof(commands[0])))
@@ -2032,6 +2161,7 @@ void bt_init(const BtHooks *h)
     }
     disabled = off_by_file = access(OFF_FLAG, F_OK) == 0;
     haptics_load(HAPTICS_PATH);
+    trigger_fx_load(TRIGGER_PATH);
     sound_out_load(PHONES_PATH);
     phones_closed();
     remap_load(REMAP_PATH);

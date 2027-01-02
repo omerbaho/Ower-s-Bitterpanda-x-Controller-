@@ -35,7 +35,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid currentColor;outlin
 .sign[data-c=bad]{--field:var(--bad)}
 .now li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem 1rem;margin-top:.6rem;padding:.6rem .8rem;border:2px solid currentColor;border-radius:.6rem;font-weight:700}
 .now span{display:flex;align-items:center;gap:.45rem;font-variant-numeric:tabular-nums}
+.now .ear{display:flex;align-items:center;gap:.45rem}
 .now svg{width:2.1rem;height:1.05rem;fill:currentColor;flex:none}
+.now .ear svg{width:1.35rem;height:1.35rem}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:1.25rem;font-weight:700;line-height:1.25}
 .lang{background:none;border:0;padding:.5rem;margin:-.5rem;line-height:1.25;flex:none;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
 
@@ -210,7 +212,7 @@ h2{font-size:1.3125rem;font-weight:700;letter-spacing:-.01em;line-height:1.2}
 .small:disabled{opacity:.5;cursor:default}
 .small.sure{background:var(--bad);border-color:var(--bad);color:#fff}
 .more{margin-top:.9rem}
-#hapNow,#sndNow,#hpJNow,#hpUNow,#hpHigh+.hint{margin-top:.75rem}
+#hapNow,#sndNow,#spkNow,#trigNow,#hpJNow,#hpUNow,#hpHigh+.hint{margin-top:.75rem}
 .duo{display:flex;gap:1.25rem;margin:.9rem 0 .8rem}.duo svg{width:min(10.5rem,calc(50% - .625rem));height:auto;aspect-ratio:200/130;overflow:visible}
 #sSnd h3,#sHp h3{font-size:1rem;font-weight:700;margin:1.5rem 0 0}
 .small[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--ground)}
@@ -323,6 +325,8 @@ html.tv .hint,html.tv .who span{font-size:1.0625rem}
     <h3 id="hCombo"></h3><p class="hint" id="pCombo"></p><ul class="rows" id="combos"></ul><div class="chips" id="comboPick" role="group" aria-labelledby="hCombo"></div><div class="more btns" id="comboWhere"></div><div class="more btns" id="comboDo"></div><p class="hint" id="comboNow" aria-live="polite"></p>
     <h3 id="hWh"></h3><div class="duo" aria-hidden="true"><svg viewBox="0 0 200 130"><use href="#c-wheel"/></svg></div><p class="hint" id="pWh"></p><div class="more btns" id="whOn" role="group" aria-labelledby="hWh"></div><p class="hint" id="whNow"></p><div id="whLive" hidden><b id="whName"></b><span id="whAngle"></span><i class="turn"><i id="whTurn"></i></i><div id="whBars"></div></div><div id="whTeach"></div><div id="whSet"></div><p class="hint" id="dsHint"></p></section>
   <section id="sHap"><h2 id="hHap"></h2><p class="hint" id="pHap"></p><div class="more btns" id="hap" role="group" aria-labelledby="hHap"></div><p class="hint" id="hapNow"></p><div id="sSnd"><h3 id="hSnd"></h3><p class="hint" id="pSnd"></p><div class="more btns" id="snd" role="group" aria-labelledby="hSnd"></div><p class="hint" id="sndNow"></p></div></section>
+  <section id="sSpk" hidden><h2 id="hSpk"></h2><p class="hint" id="pSpk"></p><div id="spk"></div><p class="hint" id="spkNow" aria-live="polite"></p></section>
+  <section id="sTrig" hidden><h2 id="hTrig"></h2><p class="hint" id="pTrig"></p><div class="more btns" id="trig" role="group" aria-labelledby="hTrig"></div><p class="hint" id="trigNow" aria-live="polite"></p></section>
   <section id="sSaved"><h2 id="hSaved"></h2><p class="hint" id="pSaved"></p><ul class="rows" id="saved"></ul><div class="more" id="wipe"></div></section>
   <section id="sRoom"><h2 id="hRoom"></h2><p class="hint" id="pRoom"></p><div class="more btns" id="room"></div></section>
   <section><details id="det"><summary id="hLog"></summary><p class="hint" id="pLog"></p><pre id="log" tabindex="0"></pre><button class="small" id="copy" type="button"></button></details></section>
@@ -334,6 +338,10 @@ html.tv .hint,html.tv .who span{font-size:1.0625rem}
 'use strict';
 var T={
 tr:{other:'English',about:function(v){return 'Sürüm '+v+'. AnyController projesinden uyarlandı, GPL-3.0 lisanslı.'},
+ spk:{h:'Kol hoparlörü',p:'Oyunların kolun hoparlöründen çaldığı sesleri verir. DualShock 4’te kablolu ve kablosuz, Wii Remote’ta kablosuz çalışır. Xbox, Switch ve 8BitDo kollarında hoparlör yoktur. Kola kulaklık takılıyken hoparlör susar.',
+  on:'Ses',ons:['Kapalı','Otomatik','Oyunun tüm sesi'],ch:'Ses kanalı',chP:'Otomatik’te ses gelmiyorsa oyunda koldan ses çıkması gereken bir yerde kanalları sırayla dene.',vol:'Ses düzeyi',tone:'Deneme sesi',play:'Çal',all:'Hangi oyunlarda',alls:['Yalnızca Astro','Bütün oyunlar'],allP:'Ses, açık oyunun belleğine küçük bir ek konarak alınır. Çevrimiçi oynarken Yalnızca Astro’yu seç, yoksa hesabın engellenebilir.',low:'Kablosuz ses',lows:['Normal','Az yer kaplar'],on1:'Kol hoparlörüne ses gidiyor.',on0:'Şu an kol için ses yok.',tv:' (TV)'},
+ trig:{h:'Uyarlanabilir tetik bekleyen oyunlar',p:'Astro Bot, kurbağa eldivenlerinde tetiğin durumunu DualSense’e sorar. Diğer kollar yanıt veremediği için yumruk çıkmaz. Açıkken yanıtı program verir. Tetikler yalnızca Astro Bot ve Astro’s Playroom’da çalışır. Açık oyunun belleğini değiştirir, kol hoparlörü de bunu kullanır. Denemeden önce oyunu kaydet.',ons:['Kapalı','Açık'],
+  s:{none:'Oyun bekleniyor.',wait:'Oyun bulundu, hazırlanıyor. Yarım dakika sürebilir.',on:'Hazır.',used:'Çalışıyor, oyun tetikleri soruyor.',failed:'Bu oyun sürümünde kullanılamadı. Teknik kaydı gönder.',blocked:'Geçen sefer beklenmedik şekilde kapandığı için kapalı. Yeniden denemek için Açık’ı seç.'}},
  hp:{h:'Kulaklık',p:'Oyunun sesini kulaklığa verir. Televizyonun sesi açık kalır, istersen televizyondan kıs. Mikrofon çalışmaz.',
   src:{none:'Bu konsolda oyunun sesi alınamadı.',wait:'Oyunun sesi bekleniyor. Bir oyun aç.'},
   vol:'Ses düzeyi',bt:'Bluetooth kulaklık',find:'Kulaklık ara',again:'Kulaklık ara',call:function(n){return(n||'Son kulaklık')+' ile bağlan'},end:'Bağlantıyı kes',quit:'Vazgeç',
@@ -423,6 +431,10 @@ tr:{other:'English',about:function(v){return 'Sürüm '+v+'. AnyController proje
  l3:['Sol çubuğun üstüne bastır','Tık sesi gelene kadar içeri bastır.','sol çubuğa basma'],r3:['Sağ çubuğun üstüne bastır','Tık sesi gelene kadar içeri bastır.','sağ çubuğa basma'],
  create:['Ortadaki sol küçük tuşa bas','Select, Share ya da View yazabilir.','ortadaki sol tuş'],options:['Ortadaki sağ küçük tuşa bas','Start, Options ya da Menu yazabilir.','ortadaki sağ tuş'],ps:['Ana menü tuşuna bas','Ortadaki logo ya da Home tuşu.','ana menü tuşu']}},
 en:{other:'Türkçe',about:function(v){return 'Version '+v+'. Adapted from the AnyController project, GPL-3.0 licence.'},
+ spk:{h:'Controller speaker',p:'Plays the sounds a game sends to the controller’s speaker. Works on the DualShock 4 with or without its cable, and on the Wii Remote over Bluetooth. Xbox, Switch and 8BitDo controllers have no speaker. It goes silent while headphones are plugged into the controller.',
+  on:'Sound',ons:['Off','Automatic','All game sound'],ch:'Sound channel',chP:'If Automatic stays silent, try the channels one by one at a point where the game plays something on the controller.',vol:'Volume',tone:'Test sound',play:'Play',all:'In which games',alls:['Astro only','All games'],allP:'The sound is taken by putting a small addition into the running game’s memory. Choose Astro only when you play online, or your account could be banned.',low:'Wireless sound',lows:['Normal','Less data'],on1:'Sound is going to the controller’s speaker.',on0:'Nothing for the controller right now.',tv:' (TV)'},
+ trig:{h:'Games that need adaptive triggers',p:'For its frog gloves, Astro Bot asks a DualSense how its triggers stand. Other controllers cannot answer, so the punch never comes. When this is on, the program answers. The triggers only act in Astro Bot and Astro’s Playroom. It changes the running game’s memory, and the controller speaker needs it too. Save your game before trying it.',ons:['Off','On'],
+  s:{none:'Waiting for the game.',wait:'Game found, preparing. This can take half a minute.',on:'Ready.',used:'Working, the game is asking about the triggers.',failed:'Could not be used with this version of the game. Send the technical log.',blocked:'Off, because things stopped unexpectedly last time. Choose On to try again.'}},
  hp:{h:'Headphones',p:'Sends the game’s sound to headphones. The TV keeps playing, so turn it down there if you like. The microphone does not work.',
   src:{none:'The game’s sound could not be captured on this console.',wait:'Waiting for the game’s sound. Start a game.'},
   vol:'Volume',bt:'Bluetooth headphones',find:'Find headphones',again:'Find headphones',call:function(n){return'Connect '+(n||'the last pair')},end:'Disconnect',quit:'Cancel',
@@ -682,9 +694,11 @@ function show(){
   document.querySelector('meta[name=theme-color]').content=COLOR[v.c];
   text($('big'),v.h);catIs(v.cat);
   redraw('say',lang+v.p.join('|'),function(el){v.p.forEach(function(x){if(x){var p=document.createElement('p');p.textContent=x;el.appendChild(p)}})});
-  redraw('now',lang+live.map(function(p){return[p.slot,p.name,p.vid,p.pid,p.battery,p.charge].join()}).join(';'),function(el){
-    live.forEach(function(p){var li=document.createElement('li'),b=document.createElement('b'),n=document.createElement('span');
-      b.textContent=nameOf(p);li.appendChild(b);
+  var hp=s&&s.hp&&s.hp.stage===4?[{name:s.hp.name||t.hp.h,hp:1,battery:s.hp.battery===undefined?-1:s.hp.battery,charge:-1}]:[];
+  redraw('now',lang+live.concat(hp).map(function(p){return[p.slot,p.name,p.vid,p.pid,p.battery,p.charge].join()}).join(';'),function(el){
+    live.concat(hp).forEach(function(p){var li=document.createElement('li'),b=document.createElement('b'),n=document.createElement('span');
+      if(p.hp){b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="2" y="13" width="5.5" height="8" rx="2"/><rect x="16.5" y="13" width="5.5" height="8" rx="2"/></svg>';b.className='ear';b.appendChild(document.createTextNode(p.name))}
+      else b.textContent=nameOf(p);li.appendChild(b);
       if(p.battery>=0){n.innerHTML=batteryIcon(p.battery,p.charge>=0);n.appendChild(document.createTextNode('%'+p.battery))}
       else n.textContent=p.charge>=0?t.charge(p.charge):isKbm(p)||p.name==='Direksiyon'?'':t.noBatt;
       li.appendChild(n);el.appendChild(li)})});
@@ -819,7 +833,7 @@ function drawPhones(s){
   text($('hHpJ'),x.j);text($('pHpJ'),x.jP);text($('hHpU'),x.u);text($('pHpU'),x.uP);
   redraw('hpVol',lang+h.volume,function(el){var g=row(el,x.vol),o=document.createElement('output'),a=btn('−','small',send('volume='+Math.max(0,h.volume-10))),b=btn('+','small',send('volume='+Math.min(100,h.volume+10)));
     a.setAttribute('aria-label',x.vol+': '+x.less);b.setAttribute('aria-label',x.vol+': '+x.more);a.disabled=h.volume<=0;b.disabled=h.volume>=100;o.textContent=h.volume;g.append(a,o,b)});
-  text($('hpNow'),h.stage===4?x.plays(h.name):h.stage?x.busy:h.left?x.looking(h.left):x.why[h.why]||x.idle);
+  text($('hpNow'),h.stage===4?x.plays(h.name)+(h.battery>=0?' '+t.battery(h.battery).replace(/^./,function(c){return c.toUpperCase()})+'.':''):h.stage?x.busy:h.left?x.looking(h.left):x.why[h.why]||x.idle);
   redraw('hpDo',[lang,h.stage,!!h.left,h.known,h.last,s.phase==='opening'||s.phase==='error'].join(),function(el){
     if(h.stage||h.left){el.appendChild(btn(h.stage===4?x.end:x.quit,'small',send('end')));return}
     var a=btn(x.find,'small',send('search'));el.appendChild(a);
@@ -829,6 +843,19 @@ function drawPhones(s){
   redraw('hpJ',lang+h.jacks,function(el){two(el,x.js,h.jacks,'jacks')});
   redraw('hpU',lang+h.usb,function(el){two(el,x.us,h.usb,'usb')});
   var j=h.on.filter(function(o){return o.kind!=='usb'}).map(function(o){return o.name}),u=h.on.filter(function(o){return o.kind==='usb'})[0];
+  var k=t.spk;$('sSpk').hidden=h.spk===undefined;text($('hSpk'),k.h);text($('pSpk'),k.p);
+  redraw('spk',[lang,h.spk,h.spkvol,h.spklow,h.spkall,(h.spkOut||[]).map(function(o){return o[2]}).join()].join(),function(el){
+    two(row(el,k.on),k.ons,h.spk,'spk');
+    var g=row(el,k.vol),o=document.createElement('output'),a=btn('−','small',send('spkvol='+Math.max(0,h.spkvol-10))),b=btn('+','small',send('spkvol='+Math.min(100,h.spkvol+10)));
+    a.setAttribute('aria-label',k.vol+': '+x.less);b.setAttribute('aria-label',k.vol+': '+x.more);a.disabled=h.spkvol<=0;b.disabled=h.spkvol>=100;o.textContent=h.spkvol;g.append(a,o,b);
+    two(row(el,k.all),k.alls,h.spkall,'spkall');var q=document.createElement('p');q.className='hint';q.textContent=k.allP;el.appendChild(q);
+    two(row(el,k.low),k.lows,h.spklow||0,'spklow');
+    row(el,k.tone).appendChild(btn(k.play,'small',send('tone')));
+    if(h.spkOut&&h.spkOut.length){var c=row(el,k.ch),p=document.createElement('p');h.spkOut.forEach(function(o,i){var b=btn(i+1+(o[2]?k.tv:''),'small',send('spk='+(i+3)));b.setAttribute('aria-pressed',h.spk===i+3);c.appendChild(b)});p.className='hint';p.textContent=k.chP;el.appendChild(p)}});
+  text($('spkNow'),h.spk?h.spkOn?k.on1:k.on0:'');
+  var r=s.trig,y=t.trig;$('sTrig').hidden=!r;
+  if(r){text($('hTrig'),y.h);text($('pTrig'),y.p);text($('trigNow'),y.s[r.state]||'');
+    redraw('trig',lang+r.on,function(el){y.ons.forEach(function(l,k){var b=btn(l,'small',function(){post('trigger','on='+k)});b.setAttribute('aria-pressed',k===+r.on);el.appendChild(b)})})}
   text($('hpJNow'),j.length?x.jNow(j.join(', ')):'');text($('hpUNow'),u?x.jNow(u.name||x.u):h.usb?x.uNo:'');
 }
 /* The game's keys at a glance: the PS5's button on the left, what to press on the right. */

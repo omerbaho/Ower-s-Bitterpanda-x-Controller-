@@ -2,15 +2,15 @@
 
 [Türkçe](README.md) | **English** | [Website](https://omerbaho.github.io/Ower-s-Bitterpanda-x-Controller-/README.en.html)
 
-A free ELF payload that lets you use Xbox, Switch, PS4, 8BitDo and other controllers on a jailbroken PS5 **as if they were a DualSense**, and connects Bluetooth headphones, keyboards, mice and wheels. They connect to the PS5's own Bluetooth or to USB. Games need no patching.
+A free ELF payload that lets you use Xbox, Switch, PS4, 8BitDo and other controllers on a jailbroken PS5 **as if they were a DualSense**, and connects Bluetooth headphones, keyboards, mice and wheels. They connect to the PS5's own Bluetooth or to USB. Game files need no patching.
 
 <img src="docs/img/panel-en.png" width="640" alt="Pairing, connected and headphones screens">
 
 *The real panel, captured on a computer with simulated devices.*
 
-**Latest version: 0.6.0-panel41.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
+**Latest version: 0.6.0-panel56.** [Version history and older builds](CHANGELOG.md#version-history). Open source (GPL-3.0).
 
-panel41 was tried for a short time on a real PS5 with Bluetooth headphones and controllers, without trouble. The other new features were only simulated. If it gives you trouble, go back to [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf).
+The controller speaker and the trigger fix were tried on a real PS5 with Astro Bot, and Bluetooth headphones work on a real PS5 too. panel56 itself and the other new features were only simulated. If it gives you trouble, go back to [panel27](versions/panel27/Owers-Bitterpanda-x-controller-panel27.elf).
 
 ## How it works
 
@@ -63,12 +63,22 @@ All of these are off until you switch them on in the panel.
 - 3.5 mm headphones in a controller: DualShock 4 by cable and Bluetooth, Xbox and Switch 2 Pro by USB cable only. An Xbox controller carries no sound over Bluetooth.
 - An option to try USB headphones that the PS5 does not play to by itself.
 - Known limit: with a DualSense on Bluetooth, vibration in PS5 games can break up the headphones' sound. Use the DualSense on its cable.
+- The battery shows in the panel if the headphones report it.
+- With the controller speaker playing too, the sound can have short breaks.
 - The TV keeps playing, there is no microphone, and Bluetooth sound is a little late.
 
 <p>
 <img src="docs/img/panel40/kulaklik-en.png" width="32%" alt="Headphones">
 <img src="docs/img/panel40/kulaklik-kol-en.png" width="32%" alt="Headphones in a controller, USB headphones">
 </p>
+
+## Controller speaker, triggers and gyro
+
+- **Controller speaker (DualShock 4):** what a game sends to the DualSense's speaker plays on the controller. The panel can also send the whole game sound. Tried with Astro Bot, other games have not been tried yet.
+- **Astro Bot's frog gloves:** the punch works with controllers that have no adaptive triggers.
+- **Gyro:** motion sensors of the DualShock 4, DualSense, Switch Pro, Joy-Con and others reach PS5 games.
+
+> **Warning:** the controller speaker and the trigger fix change the running game's memory. Before you play online, choose In which games → **Astro only** in the panel and restart the game. Otherwise your account could be banned.
 
 ## Features
 
@@ -100,7 +110,7 @@ All of these are off until you switch them on in the panel.
 
 **Working on a real PS5 (firmware 14.42): Xbox, Nintendo Switch, PlayStation 4 and DualSense controllers.**
 
-Bluetooth vibration is also confirmed for Xbox and PS4 pads. Xbox pads show a battery percentage; its accuracy is not yet checked. Other controllers, extra buttons, keyboards, mice, wheels, headphones and the GTA VI part were only tested in simulation on a computer, not on real hardware. Please open an issue if something fails.
+Bluetooth vibration is also confirmed for Xbox and PS4 pads. Xbox pads show a battery percentage; its accuracy is not yet checked. Other controllers, extra buttons, keyboards, mice, wheels and the GTA VI part were only tested in simulation on a computer, not on real hardware. Please open an issue if something fails.
 
 ## Frequently asked questions
 
@@ -110,7 +120,7 @@ On a jailbroken PS5, this payload connects it directly over Bluetooth or a USB c
 
 ### How do I connect Bluetooth headphones to a PS5?
 
-The PS5 does not normally support Bluetooth headphones. On a jailbroken PS5, tap "Find headphones" in this payload's panel. It is meant for headphones with standard Bluetooth audio (A2DP, SBC), AirPods included. This came with panel34 and was tried for a short time on a real PS5 with panel41.
+The PS5 does not normally support Bluetooth headphones. On a jailbroken PS5, tap "Find headphones" in this payload's panel. It is meant for headphones with standard Bluetooth audio (A2DP, SBC), AirPods included. This came with panel34 and works on a real PS5.
 
 ### Do Switch, PS4 or 8BitDo controllers work on a PS5?
 
