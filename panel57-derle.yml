@@ -1,0 +1,42 @@
+name: panel57 derle (deneme)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: SDK kaynagi (14.42 destekli)
+        uses: actions/checkout@v4
+        with:
+          repository: ps5-payload-dev/sdk
+          ref: dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0
+          path: sdk-src
+      - name: 14.42 destegi var mi
+        run: grep -qi 14420000 sdk-src/crt/kernel.c
+      - name: Araclar
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 make cmake wget unzip zip libc++-18-dev
+      - name: SDK'yi derle
+        run: |
+          export LLVM_CONFIG=/usr/bin/llvm-config-18
+          cd sdk-src
+          sudo -E make DESTDIR=/opt/ps5-payload-sdk install
+          sudo chmod -R a+rX /opt/ps5-payload-sdk
+          export PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk
+          sudo -E ./libcxx.sh
+      - name: Payload derle
+        run: |
+          export PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk
+          export PATH=/opt/ps5-payload-sdk/bin:$PATH
+          make clean
+          make -j4
+          ls -l anycontroller.elf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bitterpanda-panel57-deneme
+          path: anycontroller.elf
+          if-no-files-found: error
