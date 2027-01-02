@@ -6,7 +6,8 @@ Her sürüm numarası `0.6.0-panelN` biçimindedir. Yalnızca elimde hem derleme
 
 | Sürüm | Derleme | Kaynak kod |
 |---|---|---|
-| panel56 (son) | [ELF](versions/panel56/Owers-Bitterpanda-x-controller-panel56.elf) | [kaynak](versions/panel56/source-panel56.tar.gz) |
+| panel57 (yayımlanmadı) | henüz yok | henüz yok |
+| panel56 | [ELF](versions/panel56/Owers-Bitterpanda-x-controller-panel56.elf) | [kaynak](versions/panel56/source-panel56.tar.gz) |
 | panel41 | [ELF](versions/panel41/Owers-Bitterpanda-x-controller-panel41.elf) | [kaynak](versions/panel41/source-panel41.tar.gz) |
 | panel40 | [ELF](versions/panel40/Owers-Bitterpanda-x-controller-panel40.elf) | [kaynak](versions/panel40/source-panel40.tar.gz) |
 | panel39 | [ELF](versions/panel39/Owers-Bitterpanda-x-controller-panel39.elf) | [kaynak](versions/panel39/source-panel39.tar.gz) |
@@ -80,7 +81,7 @@ AnyController 0.6.0 üzerine: web paneli (port 8095), PS5 Medya bölümünde sim
 - Direksiyon bütün oyunlarda kolla birlikte çalışır, sürüşü gaz pedalından ya da direksiyonun dönmesinden anlar.
 - Daha çok direksiyon: Logitech G25, G27, G920, G923 (Xbox), Driving Force serisi, MOMO, PRO; Thrustmaster T150, TMX, T248, TX, T500, TS serisi; Fanatec; Moza, Simagic, PXN ve başkaları.
 - Tanınmayan direksiyonun pedalları ve tuşları panelden öğretilebilir.
-- Panelde direksiyonun açısı ve pedallar canlı görünür.
+- Panelde direksiyonun açısı ve pedalları canlı görünür.
 
 ## panel34
 - Bluetooth kulaklık: oyunun sesi kulaklığa gider. Televizyonun sesi açık kalır, mikrofon çalışmaz, ses biraz geç gelir.
@@ -111,6 +112,10 @@ AnyController 0.6.0 üzerine: web paneli (port 8095), PS5 Medya bölümünde sim
 - Ses çalarken sonradan kol bağlamak için önce panelde **DualSense'e yol ver**'e bas.
 
 ### Ne denendi?
+
+## panel57 (yayımlanmadı, deneme)
+- **Düzeltme (gerçek PS5'te denenmedi):** Bluetooth kulaklık ve kol hoparlörü birlikte çalarken olan kısa ses kesintileri için. Kol hoparlörü de çalarken program, gönderildiği bildirilmeyen ses paketini 60 ms yerine 30 ms sonra gitmiş sayıyordu. Kulaklığın kendi hesabı 60 ms'de kalmıştı; bu yüzden ses geride kalıp ileri atlıyordu. Artık kulaklık da kol hoparlörü çalarken 30 ms sayıyor.
+- Kesinti sürerse ya da başka sorun çıkarsa panel56'ya dön.
 
 ## panel56
 - **Kol hoparlörü:** Oyunun DualSense hoparlörüne gönderdiği sesler DualShock 4'ün hoparlöründen gelir. İstersen oyunun bütün sesini de verir. Gerçek PS5'te Astro Bot'ta denendi. Diğer oyunlar henüz denenmedi.
@@ -148,5 +153,6 @@ Builds are numbered `0.6.0-panelN`. Files are published only for versions whose 
 - **panel40:** two Bluetooth fixes: a device switched off while connecting could block all others, and headphones paired again could be saved as a controller.
 - **panel41:** Fix for a DualSense or DualShock 4 that could not connect, or dropped, next to Bluetooth headphones: with no controller connected the sound waits 20 seconds so that one can. While controllers are connected, headphones take less of the Bluetooth air.
 - **panel56:** Controller speaker on the DualShock 4 with the sounds a game sends to the DualSense; Astro Bot's frog gloves work with other controllers; motion sensors for the DualShock 4, DualSense, Switch and others; battery of Bluetooth headphones. Choose Astro only in the panel before playing online.
+- **panel57 (unreleased, experimental):** Fix for short breaks in the sound while Bluetooth headphones and the controller speaker play together: with the speaker playing, a packet the chip does not report as sent now counts as sent after 30 ms for the headphones too, not 60 ms. Not tested on a real PS5.
 
 **Tested on a real PS5 (14.42):** Xbox, Nintendo Switch, PS4 and DualSense controllers work. Bluetooth vibration confirmed for Xbox and PS4; Xbox pads show a battery percentage (accuracy not checked). In panel41, Bluetooth headphones next to controllers were tried for a short time without trouble. Other controllers, most features, and everything added after panel28 were only simulated.
